@@ -930,8 +930,8 @@ WHAT_RX = re.compile(r"\b(?:cases?|deaths?|infections?|outbreaks?|transmission)\
 WHAT_VERB_RX = re.compile(r"\b(?:reported|notified|confirmed|informed|received|declared|detected|identified|recorded|registered|ongoing|continues?|remains?|increas\w+|spread\w*|affected|there (?:is|are|has|have))\b", re.I)
 WHAT_COUNT_RX = re.compile(r"\b\d[\d,. ]*\s(?:\w+[- ]){0,3}(?:cases?|deaths?|infections?)\b", re.I)
 # Sentences that lean on the one before them, deny something, or are about a part of the cases or about the web page.
-WHAT_SKIP_RX = re.compile(r"^(?:of|among|while|however|this|these|those|they|it|such|in addition|additionally|moreover|furthermore|therefore)\b"
-                          r"|\b(?:also|no|not|none|neither|if|(?-i:may)|might|could|would|these diseases|the public|web ?page|website)\b", re.I)
+WHAT_SKIP_RX = re.compile(r"^(?:of|among|while|however|this|these|those|they|it|such|during the same|in the same|in addition|additionally|moreover|furthermore|therefore)\b"
+                          r"|\b(?:also|no(?!-)|not(?! (?:previously )?recommended)|none|neither|if|(?-i:may)|might|could|would|these diseases|the public|web ?page|website)\b", re.I)
 WHAT_METHOD = {"name": "first_statement_quote", "version": "1", "max_chars": 280, "newest_notices": 3}
 
 

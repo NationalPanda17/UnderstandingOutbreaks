@@ -1366,6 +1366,10 @@ def test_what_happened_is_one_unchanged_sentence_about_the_outbreak():
     assert _what(lead, "WHO advises routine vaccination for travellers.") == lead
     may = "On 5 May 2026, the Ministry of Health of Kenya notified WHO of 12 confirmed cases of measles."
     assert _what(may) == may
+    for title, text in (("Yellow fever - Kenya", "The Ministry of Health has reported cases of yellow fever in Nairobi, where vaccine was previously not recommended."),
+                        ("Malaria - Kenya", "Increased cases of malaria have been reported in areas of Kenya that were previously considered no-risk."),
+                        ("Avian Influenza A(H5N1) - Kenya", "On 4 November 2026, Kenya notified WHO of three laboratory-confirmed human infections with influenza A(H5) virus.")):
+        assert _what(text, title=title) == text
 
 
 @pytest.mark.parametrize("text", [
@@ -1375,6 +1379,7 @@ def test_what_happened_is_one_unchanged_sentence_about_the_outbreak():
     "On 5 December 2026, the Ministry of Health of Kenya declared the end of the measles outbreak.",
     "On 5 December 2026, 14 confirmed cases of cholera were reported in Kenya.",   # another disease
     "On 5 December 2026, 14 confirmed cases of measles were reported in Nigeria.",   # another country
+    "During the same period, 300 confirmed cases of measles were reported in Kenya.",   # which period?
     # sentences chosen from real notices of December 2026 by a first version of the rule
     "The public is informed through the Disease Outbreak News (DON) web page and emergency situation reports.",
     "Chinese authorities state that no epidemiological link among the three cases has been identified thus far.",
