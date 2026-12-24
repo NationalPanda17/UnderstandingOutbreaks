@@ -37,7 +37,7 @@ written with the failing source, the error, the last good snapshot and a schema 
   up to seven hours late. A small external timer (`scheduler/`, a Cloudflare Worker with cron triggers) therefore
   starts both workflows at the times above. The schedules in the workflow files remain as a fallback; a fallback
   full update is skipped when another full update ran in the previous three hours.
-- So a new official notice normally appears on the site within about an hour and a quarter of the source listing
+- So a new official notice normally appears on the site within about two hours and a quarter of the source listing
   it. Edits to a notice already on the site are picked up by the next six-hourly run.
 
 ## Normalization

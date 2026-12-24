@@ -1,12 +1,13 @@
 name: Check for new notices
-# Hourly, cheap check of the official notice feeds (WHO Disease Outbreak News, CDC travel notices, ECDC updates).
+# Cheap check, every two hours, of the official notice feeds (WHO Disease Outbreak News, CDC travel notices, ECDC updates).
 # When a feed lists a notice the live site does not have yet, it starts the full "Update data and deploy" workflow.
-# It changes nothing itself: no data is written, no pull request is opened. The hours of the six-hourly full update
-# are left out, since that run reads the same feeds.
-# An external timer (scheduler/) starts this on time; the schedule below is the fallback for when it is unavailable.
+# It changes nothing itself: no data is written, no pull request is opened. Every two hours keeps the
+# project inside the free Actions minutes of a private repository; it never falls in an hour of the full update.
+# An external timer (scheduler/) starts this on time; the schedule below is the fallback, four times a day, for when the
+# timer is unavailable.
 on:
   schedule:
-    - cron: "47 0-4,6-10,12-16,18-22 * * *"
+    - cron: "7 1,7,13,19 * * *"
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: pip install --quiet requests==2.34.2 PyYAML==6.0.3
       - id: check
         working-directory: pipeline

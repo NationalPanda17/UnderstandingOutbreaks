@@ -463,13 +463,15 @@ describe('external timer (scheduler/)', () => {
   const WF = join(ROOT, '..', '.github', 'workflows');
   it('its cron triggers, its plan and the fallback schedules in the workflows are the same', async () => {
     // @ts-ignore plain JavaScript module outside the site's TypeScript project
-    const { PLAN } = await import('../../scheduler/src/index.js');
+    const { PLAN, ALARM_CRON } = await import('../../scheduler/src/index.js');
     const crons = (text: string) => Array.from(text.matchAll(/"((?:[\d*,/-]+ ){4}[\d*,/-]+)"/g)).map((m) => m[1]);
     const toml = crons(readFileSync(join(SCHED, 'wrangler.toml'), 'utf8')).sort();
-    expect(toml).toEqual(Object.keys(PLAN).sort());
+    expect(toml).toEqual([...Object.keys(PLAN), ALARM_CRON].sort());
     for (const [cron, plan] of Object.entries(PLAN) as [string, { workflow: string; inputs: Record<string, string> }][]) {
       const wf = readFileSync(join(WF, plan.workflow), 'utf8');
-      expect(crons(wf.slice(0, wf.indexOf('workflow_dispatch')))).toContain(cron);
+      const fallback = crons(wf.slice(0, wf.indexOf('workflow_dispatch')));
+      // the notice check has a sparser fallback of its own, to save Actions minutes
+      if (plan.workflow === 'check-notices.yml') expect(fallback).toHaveLength(1); else expect(fallback).toContain(cron);
       for (const input of Object.keys(plan.inputs)) expect(wf).toContain(`${input}:`);
     }
   });
@@ -492,6 +494,41 @@ describe('external timer (scheduler/)', () => {
     expect(calls.length).toBe(1);
     await expect(dispatch({}, planFor('17 5 * * *'), answer([204]))).rejects.toThrow(/not configured/);
     expect(planFor('0 0 * * *')).toBeNull();
+  });
+});
+
+describe('alarm when the live site is not updated (scheduler/)', () => {
+  const env = { GITHUB_TOKEN: 't', GITHUB_REPOSITORY: 'example/repo', MANIFEST_URL: 'https://example.org/manifest.json', MAX_AGE_HOURS: '36' };
+  const now = Date.parse('2026-12-24T12:00:00Z');
+  const world = (o: { written?: string; status?: number; open?: string[]; create?: number }) => {
+    const posts: { url: string; body: any }[] = [];
+    const f = async (url: string, init: any = {}) => {
+      if (url === env.MANIFEST_URL) return { ok: (o.status ?? 200) === 200, status: o.status ?? 200, json: async () => ({ generated_at: o.written }) } as any;
+      if (init.method === 'POST') { posts.push({ url, body: JSON.parse(init.body) }); const s = url.includes('github') ? o.create ?? 201 : 200; return { ok: s < 300, status: s } as any; }
+      return { ok: true, status: 200, json: async () => (o.open ?? []).map((title) => ({ title })) } as any;
+    };
+    return { f, posts };
+  };
+  it('stays silent while data is fresh and opens one issue when it is not', async () => {
+    // @ts-ignore plain JavaScript module outside the site's TypeScript project
+    const { checkLiveSite, ALARM_TITLE } = await import('../../scheduler/src/index.js');
+    const fresh = world({ written: '2026-12-23T05:30:00Z' });
+    expect(await checkLiveSite(env, now, fresh.f)).toBe('fresh');
+    expect(fresh.posts).toHaveLength(0);
+    const old = world({ written: '2026-12-22T05:30:00Z' });
+    expect(await checkLiveSite(env, now, old.f)).toMatch(/alarm \(github\): The data on the live site is 55 hours old/);
+    expect(old.posts[0].body.title).toBe(ALARM_TITLE);
+    const again = world({ written: '2026-12-22T05:30:00Z', open: [ALARM_TITLE] });
+    await checkLiveSite(env, now, again.f);
+    expect(again.posts).toHaveLength(0);
+  });
+  it('speaks up when the site cannot be read, and uses the webhook when GitHub refuses', async () => {
+    // @ts-ignore plain JavaScript module outside the site's TypeScript project
+    const { checkLiveSite } = await import('../../scheduler/src/index.js');
+    expect(await checkLiveSite(env, now, world({ status: 500 }).f)).toMatch(/status 500/);
+    const refused = world({ status: 500, create: 401 });
+    expect(await checkLiveSite({ ...env, ALARM_WEBHOOK_URL: 'https://hooks.example.org/x' }, now, refused.f)).toMatch(/alarm \(webhook\)/);
+    await expect(checkLiveSite(env, now, world({ status: 500, create: 401 }).f)).rejects.toThrow(/could not be delivered/);
   });
 });
 
