@@ -3,6 +3,7 @@
   "chain.iso2_to_iso3": "Two-letter country codes were converted to ISO 3166 three-letter codes.",
   "chain.week_end_to_week_start": "Weeks labelled by their last day were relabelled by their first day (Monday).",
   "chain.sum_daily_to_iso_week": "Daily values were added up into ISO weeks (Monday to Sunday). An unfinished final week was left out.",
+  "chain.sum_daily_to_month": "Daily values were added up into calendar months.",
   "chain.sum_surveillance_systems": "Values from sentinel, non-sentinel and unspecified surveillance systems were added together. The separate series remain available.",
   "chain.dengue_annual_mixed": "One yearly value per country was chosen: a yearly record where the source has one, otherwise the sum of 12 monthly or at least 52 weekly records, using the broadest case definition available.",
   "method.window_rate": "Reported values in the most recent complete periods were added up and divided by population (or by samples tested, for influenza).",

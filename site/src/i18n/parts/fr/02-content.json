@@ -3,6 +3,7 @@
   "chain.iso2_to_iso3": "Les codes pays à deux lettres ont été convertis en codes ISO 3166 à trois lettres.",
   "chain.week_end_to_week_start": "Les semaines désignées par leur dernier jour ont été désignées par leur premier jour (lundi).",
   "chain.sum_daily_to_iso_week": "Les valeurs quotidiennes ont été additionnées par semaine ISO (du lundi au dimanche). Une dernière semaine inachevée a été écartée.",
+  "chain.sum_daily_to_month": "Les valeurs quotidiennes ont été additionnées par mois civil.",
   "chain.sum_surveillance_systems": "Les valeurs des systèmes de surveillance sentinelle, non sentinelle et non précisé ont été additionnées. Les séries distinctes restent disponibles.",
   "chain.dengue_annual_mixed": "Une valeur annuelle a été retenue par pays : un enregistrement annuel lorsque la source en fournit un, sinon la somme de 12 enregistrements mensuels ou d’au moins 52 hebdomadaires, avec la définition de cas la plus large disponible.",
   "method.window_rate": "Les valeurs notifiées sur les périodes complètes les plus récentes ont été additionnées puis divisées par la population (ou par le nombre d’échantillons analysés, pour la grippe).",

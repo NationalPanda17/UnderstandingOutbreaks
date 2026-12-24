@@ -3,6 +3,16 @@
 Versioned log of method changes. Each entry starts with `## YYYY-MM-DD — title`. Method versions appear in every trace
 panel and export, so a change here must come with a version bump in the code.
 
+## 2026-12-24 — Recent weeks, places in titles, mpox by month, checks before publishing
+
+- `revision_lag` v2: measured on recent periods only, over all values, and counted from the source's newest period. v1
+  used the age of revised values alone, from the calendar date. Corrections to values from 2023 and 2024 gave ages of
+  117 weeks (COVID-19) and 167 weeks (influenza), so both series were cut off at the maximum of 12 weeks.
+- `title_place` v2 (was unversioned) and `group_by_disease_place_gap` v4: see METHODOLOGY, "Events".
+- `sum_daily_to_month` v1 (new): mpox by month, now the default mpox series. The weekly series is unchanged.
+- Weekly briefing: yearly figures are no longer listed, and the previous figure is the source's own (`prev_value`).
+- Checks before publishing (new): see METHODOLOGY.
+
 ## 2026-12-24 — When an outbreak counts as declared over
 
 - `status_from_notice` v2 (was unversioned): the end of an outbreak is read country by country, from whole sentences,

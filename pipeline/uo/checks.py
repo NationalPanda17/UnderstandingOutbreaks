@@ -1,0 +1,100 @@
+"""Checks of what the site is about to say, run on every update.
+
+The other tests show that the site works. These look for statements that are probably wrong. A doubtful change is held:
+the last published value stays, the rest of the update goes on, and one GitHub issue asks a person to look. A person
+answers in ``config/status_reviews.yaml``.
+"""
+from __future__ import annotations
+
+from .events import TRAVEL_TITLE_RX, id_fits, rank_event
+
+# Cases that grew by at least this much between the last two notices with a count are "still rising".
+RISING = {"min_share": 0.05, "min_cases": 10}
+# A headline may trail the newest well-reported period by this many periods. Two weeks is the configured minimum lag
+# for weekly sources, and revisions normally add up to two more; monthly sources settle within two months. A dataset
+# with a slower routine sets its own ``headline_max_behind`` in config/datasets.yaml.
+HEADLINE_MAX_BEHIND = {"W": 4, "M": 2, "Y": 1}
+
+
+def cases_rising(event: dict) -> tuple[int, int] | None:
+    """(previous, latest) case count when the newest notice with a count is clearly above the one before it."""
+    counts = [r["counts"]["cases"]["value"] for r in event["reports"] if (r.get("counts") or {}).get("cases")]
+    if len(counts) < 2:
+        return None
+    a, b = counts[-2:]
+    return (a, b) if b - a >= max(RISING["min_cases"], RISING["min_share"] * a) else None
+
+
+def hold_doubtful_closures(events: list[dict], history: dict, reviews: list[dict]) -> tuple[list[str], list[str]]:
+    """Keep an event open when it would close while its case count is still rising, until a person decides.
+
+    Changes the events in place. Returns (doubtful closures, reviews that match no event). A review reads
+    ``{event_id, status: declared_over, action: approve | reject, reviewed, note}``; ``reject`` also keeps an event open
+    that no check doubts.
+    """
+    by_id: dict[str, dict] = {}
+    problems = []
+    for rv in reviews:
+        if rv.get("status") != "declared_over" or rv.get("action") not in ("approve", "reject") or not rv.get("event_id"):
+            problems.append(f"{rv.get('event_id')}: needs event_id, status: declared_over and action: approve or reject")
+        else:
+            by_id[rv["event_id"]] = rv
+    known = {e["event_id"] for e in events} | {o for e in events for o in e.get("supersedes", [])}
+    problems += [f"{i}: the review names an event that does not exist" for i in sorted(set(by_id) - known)]
+    held = []
+    for e in events:
+        if e["status"] != "declared_over":
+            continue
+        rv = next((by_id[i] for i in [e["event_id"], *e.get("supersedes", [])] if i in by_id), None)
+        past = [h for h in history.get(e["event_id"], [])]
+        already = bool(past) and past[-1].get("status") == "declared_over"
+        rise = None if already else cases_rising(e)
+        if rv and rv["action"] == "approve":
+            e["review"] = {"status": "declared_over", "action": "approved", "date": str(rv.get("reviewed", ""))}
+            continue
+        if not (rv or rise):
+            continue
+        quote = e["status_quote"]
+        before = past[-1]["status"] if past and past[-1].get("status") in ("reported", "ongoing") else "reported"
+        e.update(status=before, status_basis="source-stated" if before == "ongoing" else "source-published", status_quote=None)
+        e["quality_flags"] = [*e["quality_flags"], "ending-held-for-review" if not rv else "ending-rejected-by-review"]
+        e["rank"] = rank_event(e)
+        if not rv:
+            held.append(f"`{e['event_id']}`: a notice says “{quote}”, but reported cases went from {rise[0]:,} to {rise[1]:,} between its last two notices with a count. "
+                        f"It stays “{before}”. See {e['reports'][-1]['url']}")
+    return held, problems
+
+
+def unplaced_titles(reports: list[dict]) -> list[str]:
+    """Notices whose title names a country the site did not place them in (titles about travellers are expected)."""
+    return sorted(f"{r['report_id']}: “{r['title']}” names {', '.join(r['status_scope'])}" for r in reports
+                  if not r["countries"] and r.get("status_scope") and not TRAVEL_TITLE_RX.search(r["title"]))
+
+
+def inconsistent_events(events: list[dict]) -> list[str]:
+    """Events whose id, countries and notices do not agree."""
+    out = []
+    for e in events:
+        named = {c for r in e["reports"] if not r.get("broad") for c in r["countries"]}
+        extra = [c for c in e["countries"] if c not in named]
+        if extra:
+            out.append(f"`{e['event_id']}`: no notice of this event names {', '.join(extra)}")
+        if not id_fits(e["event_id"], e["countries"]):
+            out.append(f"`{e['event_id']}`: its address names a place that is not among its countries ({', '.join(e['countries']) or 'none'})")
+    return out
+
+
+def headline_behind(newest_well_reported: str | None, anchor: str, ptype: str, limit: int | None = None) -> int:
+    """How many periods a headline trails the newest well-reported period beyond what is normal (0 when it is fine)."""
+    from .timeseries import periods_between
+    if not newest_well_reported or newest_well_reported <= anchor:
+        return 0
+    n = periods_between(anchor, newest_well_reported, ptype)
+    return n if n > (limit if limit is not None else HEADLINE_MAX_BEHIND[ptype]) else 0
+
+
+def newest_well_reported(n_by_period: dict[str, int], usual: float | None, share: float = 0.9) -> str | None:
+    """The newest period that at least ``share`` of the usual number of places have reported."""
+    if not usual:
+        return None
+    return max((p for p, n in n_by_period.items() if n >= share * usual), default=None)

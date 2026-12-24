@@ -575,3 +575,12 @@ describe('context for a figure: the same period in earlier years, and the range 
     expect(rangeOver(p, [null, null, null, null, 4], 4, 5)).toBeNull();
   });
 });
+
+describe('changes shown in a weekly briefing', () => {
+  const m = { disease: 'd', iso3: 'AAA', period: '2026-11-30', value: 500, prev_period: '2026-11-23', change_pct: 400, abs_change: 400 };
+  const type = (k: string) => ({ w: 'W', y: 'Y' }[k]);
+  it('never lists yearly figures or a previous figure the source did not state', async () => {
+    const { shownMovers } = await import('../src/lib/series');
+    expect(shownMovers([{ ...m, skey: 'w', prev_value: 100 }, { ...m, skey: 'y', prev_value: 100 }, { ...m, skey: 'w' }, { ...m, skey: 'gone', prev_value: 100 }], type)).toHaveLength(1);
+  });
+});

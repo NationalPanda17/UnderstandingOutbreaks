@@ -1,0 +1,15 @@
+# A person's decision on an outbreak that would close (status "declared over").
+#
+# The program closes an event when official notices state the end of the outbreak in every country it covers. When the
+# reported cases were still rising between the last two notices, it keeps the event open and opens a GitHub issue. An
+# entry here settles it. Entries are applied on every update and are never written by the pipeline.
+#
+#   - event_id: ebola-cod-202605-69a17d   # the last part of the outbreak page's address
+#     status: declared_over
+#     action: approve                     # approve: show it as declared over
+#                                         # reject:  keep it open, also when no check doubts the ending
+#     reviewed: "2026-12-24"              # the date of the review
+#     note: "WHO notice DON636"           # optional
+#
+# An entry that names no event changes nothing and is reported as a GitHub issue.
+reviews: []

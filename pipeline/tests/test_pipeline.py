@@ -79,7 +79,7 @@ def test_who_mpox_sums_days_into_iso_weeks_and_drops_undated_and_partial_weeks()
     rows = [{"ISO3": "COD", "DATE": f"2026-09-{d:02d}", "NEW_CONF_CASES": 1, "NEW_PROB_CASES": 0, "NEW_CONF_DEATHS": 0} for d in range(14, 24)]
     rows.append({"ISO3": "COD", "DATE": None, "NEW_CONF_CASES": 3989, "NEW_PROB_CASES": 0, "NEW_CONF_DEATHS": 0})
     df = C.parse_who_mpox(DS(derived=True), json.dumps({"value": rows}).encode(), "f1", REF)
-    cases = df[(df.metric == "cases") & (df.case_definition == "confirmed")]
+    cases = df[(df.metric == "cases") & (df.case_definition == "confirmed") & (df.period_type == "W")]
     assert cases["period"].tolist() == ["2026-09-14"] and cases["value"].tolist() == [7.0]  # week of the 21st is incomplete
     assert (df["origin_type"] == "site-derived").all()
 
@@ -186,23 +186,6 @@ def test_quarantined_datasets_are_not_recorded_as_removed():
 
 
 # ----------------------------------------------------------------------------- reporting lag
-
-def test_lag_uses_default_until_enough_history_then_estimates():
-    assert S.estimate_lag(None, "W", 2, {})["basis"] == "configured-default"
-    rows, snaps = [], {}
-    base = dt.date(2026, 1, 5)
-    for k in range(6):
-        sid = f"S{k}"
-        snaps[sid] = (base + dt.timedelta(days=7 * (k + 10))).isoformat()
-        for i in range(40):  # 40 series; each period is revised upward in the three snapshots after it first appears
-            for age in range(0, 4):
-                wk = k + 10 - age
-                rows.append({"series_id": f"s{i}", "period": (base + dt.timedelta(days=7 * wk)).isoformat(), "snapshot_id": sid, "value": 100.0 * (1 + 0.2 * age)})
-    h = pd.DataFrame(rows)
-    est = S.estimate_lag(h, "W", 1, snaps)
-    assert est["basis"] == "estimated-from-revisions" and est["lag_periods"] == 3 and est["n_snapshots"] == 6
-    assert S.incomplete_from("2026-03-02", "W", 2) == "2026-02-16"
-
 
 # ----------------------------------------------------------------------------- signal flags
 
@@ -1106,3 +1089,235 @@ def test_names_of_pathogens_do_not_name_countries():
     g = E.Geocoder({**PLACES, "SDN": {"name": "Sudan", "centroid": [0, 0]}}, ALIASES, GAZ)
     assert g.countries("Crimean-Congo haemorrhagic fever") == [] and g.countries("Ebola disease caused by Sudan ebolavirus, Sudan virus disease") == []
     assert g.countries("Cholera in Sudan and the Congo") == ["SDN", "COG"]
+
+# ---------------------------------------------------------------- places in titles (title_place v2)
+# Titles as WHO, CDC and ECDC published them. Before v2 none of these was placed.
+
+WORLD = {k: {"iso3": k, "name": n, "centroid": [0, 0]} for k, n in {
+    "IND": "India", "NGA": "Nigeria", "GIN": "Guinea", "GNB": "Guinea-Bissau", "TLS": "Timor Leste", "OMN": "Oman", "ARE": "United Arab Emirates",
+    "SAU": "Saudi Arabia", "TZA": "Tanzania", "RWA": "Rwanda", "DEU": "Germany", "COD": "Democratic Republic of the Congo", "UGA": "Uganda",
+    "KEN": "Kenya", "SSD": "South Sudan", "SDN": "Sudan", "ISR": "Israel", "PNG": "Papua New Guinea", "MRT": "Mauritania", "SEN": "Senegal",
+    "ETH": "Ethiopia", "BOL": "Bolivia", "USA": "United States", "GBR": "United Kingdom", "CHN": "China", "MEX": "Mexico", "FRA": "France",
+    "CPV": "Cabo Verde", "SYR": "Syria", "COL": "Colombia", "IRQ": "Iraq", "COG": "Republic of the Congo", "CUB": "Cuba", "VNM": "Vietnam"}.items()}
+
+
+def _world_events(rows, ids=None, today=dt.date(2026, 12, 24)):
+    """rows: (id, date, title[, country list of the feed])"""
+    g = E.Geocoder(WORLD, core.load_yaml(core.CONFIG / "country_aliases.yaml"), {"admin1": {}, "cities": {}})
+    reps = [{**_rep_t(r[0], r[2], r[1]), "countries_hint": r[3] if len(r) > 3 else None} for r in rows]
+    reps, _ = E.normalize_reports(reps, E.DiseaseNormalizer(core.load_diseases()), g)
+    return reps, E.group_events(reps, ids if ids is not None else {}, today)
+
+
+@pytest.mark.parametrize("title,want", [
+    ("Nipah virus infection-India", ["IND"]),
+    ("Middle East respiratory syndrome coronavirus –Oman", ["OMN"]),
+    ("Middle East respiratory syndrome coronavirus –United Arab Emirates", ["ARE"]),
+    ("Middle East respiratory syndrome coronavirus-Kingdom of Saudi Arabia", ["SAU"]),
+    ("Marburg Virus Disease–United Republic of Tanzania", ["TZA"]),
+    ("Marburg virus disease– The Republic of Rwanda", ["RWA"]),
+    ("Mpox clade Ia, Germany", ["DEU"]),
+    ("Ebola disease caused by Bundibugyo virus, Democratic Republic of the Congo & Uganda", ["COD", "UGA"]),
+    ("Ebola disease caused by Bundibugyo virus- Democratic Republic of the Congo, Kenya and Nigeria", ["COD", "KEN", "NGA"]),
+    ("Level 2 - Yellow Fever in the Republic of South Sudan", ["SSD"]),
+    ("Level 2 - Meningococcal Disease in the Democratic Republic of the Congo", ["COD"]),
+    ("Circulating vaccine-derived poliovirus type 1- Israel", ["ISR"]),
+    ("Rift Valley fever- Mauritania and Senegal", ["MRT", "SEN"]),
+    ("Chapare haemorrhagic fever- the Plurinational State of Bolivia", ["BOL"]),
+    ("Influenza A (H1N2) variant virus-United States of America", ["USA"]),
+    ("Avian Influenza A(H9N2)- Viet Nam", ["VNM"]),
+    ("Upsurge of respiratory illnesses among children-Northern China", ["CHN"]),
+    ("Detection of circulating vaccine derived polio virus 2 (cVDPV2) in environmental samples– the United Kingdom of Great Britain and Northern Ireland and the United States of America", ["GBR", "USA"]),
+    ("Cholera-Guinea-Bissau", ["GNB"]),
+    ("Rabies- Timor-Leste", ["TLS"]),
+    ("Sudan virus disease-Uganda", ["UGA"]),
+    # already read correctly: must stay so
+    ("Ebola disease caused by Sudan ebolavirus – Uganda", ["UGA"]),
+    ("Crimean-Congo hemorrhagic fever - Iraq", ["IRQ"]),
+    # no place, or a country that is not where the outbreak is
+    ("Circulating vaccine-derived poliovirus", []),
+    ("Avian Influenza A(H10N5) and Influenza A(H3N2) coinfection", []),
+    ("Crimean-Congo haemorrhagic fever", []),
+    ("Dengue - Global situation", []),
+    ("Two cases of Middle East respiratory syndrome (MERS) in travellers returning to France from the Arabian Peninsula", []),
+    ("Epidemiological update: Shigellosis and other gastrointestinal infections in travellers returning from Cabo Verde", []),
+])
+def test_the_place_in_a_title_is_read_however_the_dash_is_written(title, want):
+    reps, _ = _world_events([("a", "2026-12-01", title)])
+    assert reps[0]["countries"] == want
+
+
+def test_notices_are_not_filed_under_another_country():
+    """UAE and Oman MERS notices were shown under Saudi Arabia, Tanzania's Marburg under Rwanda, Israel's polio under Papua New Guinea."""
+    _, ev = _world_events([
+        ("uae", "2026-07-24", "Middle East respiratory syndrome coronavirus –United Arab Emirates"), ("sau", "2026-08-29", "Middle East respiratory syndrome coronavirus - Saudi Arabia"),
+        ("rwa", "2026-09-30", "Marburg virus disease - Rwanda"), ("tza", "2026-10-14", "Marburg virus disease– United Republic of Tanzania"),
+        ("png", "2026-05-20", "Circulating vaccine-derived poliovirus type 2 - Papua New Guinea"), ("isr", "2026-08-20", "Circulating vaccine-derived poliovirus type 1- Israel")])
+    assert sorted((e["countries"], [r["report_id"] for r in e["reports"]]) for e in ev) == sorted(
+        [(["ARE"], ["uae"]), (["SAU"], ["sau"]), (["RWA"], ["rwa"]), (["TZA"], ["tza"]), (["PNG"], ["png"]), (["ISR"], ["isr"])])
+
+
+def test_a_global_notice_never_joins_a_single_country_event():
+    many = ", ".join(WORLD[k]["name"] for k in list(WORLD)[:14])
+    _, ev = _world_events([("g1", "2026-09-23", "Level 2 - Global Polio", many), ("syr", "2026-11-23", "Circulating vaccine-derived poliovirus type 1 – Syrian Arab Republic"),
+                           ("g2", "2026-12-09", "Level 2 - Global Polio", many), ("yg", "2026-06-24", "Yellow fever - Global"), ("yc", "2026-10-16", "Level 2 - Yellow Fever in Colombia"),
+                           ("om", "2026-08-23", "Oropouche virus disease - Region of the Americas"), ("oc", "2026-06-11", "Oropouche virus disease - Cuba")])
+    by = {tuple(r["report_id"] for r in e["reports"]): e for e in ev}
+    assert set(by) == {("g1", "g2"), ("syr",), ("yg",), ("yc",), ("om",), ("oc",)}
+    assert by[("syr",)]["last_report"] == "2026-11-23" and by[("g1", "g2")]["countries"] == []
+
+
+def test_a_multi_country_notice_joins_only_an_event_with_several_countries():
+    multi = ("m", "2026-10-19", "Ebola disease: Multi-country outbreak 2026")
+    _, one = _world_events([("a", "2026-10-01", "Ebola disease - Uganda"), multi])
+    _, two = _world_events([("a", "2026-10-01", "Ebola disease - Democratic Republic of the Congo and Uganda"), multi])
+    assert len(one) == 2 and len(two) == 1 and two[0]["countries"] == ["COD", "UGA"]
+
+
+def test_when_an_event_is_split_ids_name_the_right_country_and_old_addresses_still_lead_on():
+    ids = {"uae": "mers-sau-202608-17494c", "sau": "mers-sau-202608-17494c", "g1": "polio-afg-202609-7d9d7f", "syr": "polio-afg-202609-7d9d7f", "nga": "diphtheria-multi-202604-5d6651",
+           "x": "ebola-multi-202605-aaaaaa", "__superseded__": {"polio-old-202501-111111": "polio-afg-202609-7d9d7f"}}
+    many = ", ".join(WORLD[k]["name"] for k in list(WORLD)[:14])
+    rows = [("uae", "2026-07-24", "Middle East respiratory syndrome coronavirus –United Arab Emirates"), ("sau", "2026-08-29", "Middle East respiratory syndrome coronavirus - Saudi Arabia"),
+            ("g1", "2026-09-23", "Level 2 - Global Polio", many), ("syr", "2026-11-23", "Circulating vaccine-derived poliovirus type 1 – Syrian Arab Republic"),
+            ("nga", "2026-04-27", "Diphtheria-Nigeria")]
+    _, ev = _world_events(rows, ids)
+    by = {e["reports"][0]["report_id"]: e for e in ev}
+    assert by["sau"]["event_id"] == "mers-sau-202608-17494c"   # the country the id names keeps it
+    assert by["uae"]["event_id"].startswith("mers-are-202607-") and by["syr"]["event_id"].startswith("polio-syr-202611-")
+    assert by["g1"]["event_id"].startswith("polio-multi-202609-") and by["nga"]["event_id"].startswith("diphtheria-nga-202604-")
+    # the old address goes to the event the page was about, and an address retired before that follows it
+    assert by["syr"]["supersedes"] == ["polio-afg-202609-7d9d7f", "polio-old-202501-111111"] and by["nga"]["supersedes"] == ["diphtheria-multi-202604-5d6651"]
+    first = {e["event_id"] for e in ev}
+    _, again = _world_events(rows, ids)
+    assert {e["event_id"] for e in again} == first   # and nothing moves on the next run
+
+
+# ---------------------------------------------------------------- reporting lag v2
+
+def _history(series, snaps):
+    """series: {series_id: {period: [value per snapshot, None when not yet reported]}}; only changes are stored."""
+    rows = []
+    for sid, per in series.items():
+        for p, vals in per.items():
+            last = None
+            for s, v in zip(snaps, vals):
+                if v is not None and v != last:
+                    rows.append({"series_id": sid, "period": p, "snapshot_id": s, "value": float(v)})
+                    last = v
+    return pd.DataFrame(rows)
+
+
+def _weeks_back(end, n):
+    d = dt.date.fromisoformat(end)
+    return [(d - dt.timedelta(weeks=i)).isoformat() for i in range(n)]
+
+
+def test_corrections_to_old_data_do_not_hide_recent_weeks():
+    """COVID-19 and influenza were shown 12 weeks behind because years-old values were being corrected."""
+    snaps = {f"2026{d}": dt.date(2026, int(d[:2]), int(d[2:])) for d in ("1110", "1117", "1124", "1201", "1208", "1215")}
+    wk = _weeks_back("2026-11-02", 200)
+    series = {f"x.y.cases.c.s.W.A{chr(65 + i)}A": {p: [100] * 6 for p in wk[:60]} | {p: [50, 50, 90, 90, 90, 90] for p in wk[150:]} for i in range(20)}
+    est = S.estimate_lag(_history(series, list(snaps)), "W", 2, snaps)
+    assert est["lag_periods"] == 2 and est["basis"] == "estimated-from-revisions"
+
+
+def test_recent_weeks_that_still_grow_are_marked_incomplete_and_the_age_is_counted_from_the_newest_period():
+    snaps = {f"2026{d}": dt.date(2026, int(d[:2]), int(d[2:])) for d in ("1110", "1117", "1124", "1201", "1208", "1215")}
+    # the source publishes about three weeks late: its newest period at the first snapshot is 19 October
+    wk = _weeks_back("2026-10-19", 30)
+    grow = {0: [40, 70, 90, 100, 100, 100], 1: [60, 80, 95, 100, 100, 100], 2: [80, 90, 100, 100, 100, 100], 3: [90, 95, 100, 100, 100, 100]}
+    series = {f"x.y.cases.c.s.W.A{chr(65 + i)}A": {p: grow.get(a, [100] * 6) for a, p in enumerate(wk)} for i in range(20)}
+    est = S.estimate_lag(_history(series, list(snaps)), "W", 2, snaps)
+    assert est["lag_periods"] == 3   # ages 0 to 2 still moved by 5% or more; the three weeks of publishing delay are not added
+
+
+def test_lag_keeps_the_default_until_there_is_enough_follow_up():
+    snaps = {"20261210": dt.date(2026, 12, 10), "20261215": dt.date(2026, 12, 15)}
+    h = _history({"x.y.cases.c.s.W.AAA": {p: [1, 5] for p in _weeks_back("2026-12-07", 40)}}, list(snaps))
+    est = S.estimate_lag(h, "W", 2, snaps)
+    assert est["lag_periods"] == 2 and est["basis"] == "configured-default"
+
+
+# ---------------------------------------------------------------- changes shown in the weekly briefing
+
+def test_a_change_keeps_the_sources_own_previous_value():
+    from uo import signals
+    tr = signals.trend_summary(["2026-01-05", "2026-01-12"], [3064739.0, 10267077.0], "W", "2026-02-01")
+    assert tr["prev_value"] == 3064739.0 and tr["change_pct"] == 235.0
+
+
+def test_the_briefing_lists_only_changes_the_source_published_that_week():
+    from uo.publish import weekly_movers
+    base = {"disease": "d", "iso3": "AAA", "value": 500.0, "prev_value": 100.0, "change_pct": 400.0, "abs_change": 400.0, "prev_period": "2026-11-23"}
+    movers = [{**base, "skey": "a.W", "period": "2026-11-30", "period_type": "W"}, {**base, "skey": "b.W", "period": "2026-11-30", "period_type": "W"},
+              {**base, "skey": "c.Y", "period": "2024-01-01", "prev_period": "2023-01-01", "period_type": "Y"}]
+    hist = pd.DataFrame([{"series_id": "a.W.AAA", "period": "2026-11-30", "snapshot_id": "20261222T120000Z", "value": 500.0}, {"series_id": "b.W.AAA", "period": "2026-11-30", "snapshot_id": "20261210T120000Z", "value": 500.0},
+                         {"series_id": "c.Y.AAA", "period": "2024-01-01", "snapshot_id": "20261222T120000Z", "value": 500.0}])
+    assert [m["skey"] for m in weekly_movers(movers, hist, "2026-12-17")] == ["a.W"]
+
+
+# ---------------------------------------------------------------- mpox: half the countries report once a month
+
+def test_mpox_also_has_monthly_totals_so_monthly_reporters_do_not_make_a_weekly_spike():
+    from uo.connectors import parse_who_mpox
+    ds = {"id": "who_mpox_daily", "source_id": "who_mpox", "disease": "mpox"}
+    def row(iso3, day, n): return {"ISO3": iso3, "DATE": day, "NEW_CONF_CASES": n, "NEW_PROB_CASES": None, "NEW_CONF_DEATHS": 0}
+    vals = [row("WKL", (dt.date(2026, 8, 3) + dt.timedelta(weeks=i)).isoformat(), 10) for i in range(14)] + [row("MTH", d, 40) for d in ("2026-08-12", "2026-09-16", "2026-10-14")]
+    df = parse_who_mpox(ds, json.dumps({"value": vals}).encode(), "f", {})
+    m = df[(df["period_type"] == "M") & (df["metric"] == "cases")]
+    assert m.groupby("period")["value"].sum().to_dict() == {"2026-08-01": 90.0, "2026-09-01": 80.0, "2026-10-01": 80.0, "2026-11-01": 10.0}
+    assert set(df["period_type"]) == {"W", "M"} and m["raw_record_ref"].str.contains("DATE in").all()
+    d = next(x for x in core.load_diseases()["diseases"] if x["id"] == "mpox")
+    assert d["default_series"]["period_type"] == "M"
+
+
+# ---------------------------------------------------------------- checks of what the site is about to say (uo.checks)
+
+def _closing(n1, n2, history=None, reviews=()):
+    from uo import checks
+    ev, _ = _events([_rep_t("a", "Ebola disease - Kenya", "2026-11-20", f"A total of {n1} confirmed cases were reported."),
+                     _rep_t("b", "Ebola disease - Kenya", "2026-12-08", f"A total of {n2} confirmed cases were reported. On 7 December 2026, Kenya declared the end of the outbreak.")], today=dt.date(2026, 12, 10))
+    assert ev[0]["status"] == "declared_over"
+    reviews = [{"event_id": ev[0]["event_id"], "status": "declared_over", **r} for r in reviews]
+    held, problems = checks.hold_doubtful_closures(ev, {ev[0]["event_id"]: history} if history else {}, reviews)
+    return ev[0], held, problems
+
+
+def test_an_ending_is_held_while_cases_are_still_rising_until_a_person_decides():
+    e, held, _ = _closing(12550, 13392, [{"snapshot_id": "s", "status": "ongoing"}])
+    assert e["status"] == "ongoing" and e["rank"]["active"] and "ending-held-for-review" in e["quality_flags"] and "12,550 to 13,392" in held[0]
+    e, held, _ = _closing(66, 66)
+    assert e["status"] == "declared_over" and held == []
+    e, held, _ = _closing(100, 200, reviews=[{"action": "approve", "reviewed": "2026-12-10"}])
+    assert e["status"] == "declared_over" and held == [] and e["review"]["action"] == "approved"
+    e, held, _ = _closing(66, 66, reviews=[{"action": "reject"}])
+    assert e["status"] == "reported" and held == []
+    e, held, _ = _closing(100, 200, [{"snapshot_id": "s", "status": "declared_over"}])
+    assert e["status"] == "declared_over" and held == []   # closed before: a review reopens it, a check does not
+
+
+def test_status_reviews_that_match_nothing_are_reported():
+    from uo import checks
+    _, problems = checks.hold_doubtful_closures([], {}, [{"event_id": "x", "status": "declared_over", "action": "approve"}, {"event_id": "y", "action": "maybe"}])
+    assert len(problems) == 2
+    assert (core.load_yaml(core.CONFIG / "status_reviews.yaml")["reviews"] or []) == []
+
+
+def test_events_whose_place_does_not_add_up_are_reported():
+    from uo import checks
+    reps, ev = _world_events([("a", "2026-12-01", "Cholera - Haiti and Kenya"), ("b", "2026-12-02", "Two cases of measles in travellers returning to France")])
+    assert checks.inconsistent_events(ev) == [] and checks.unplaced_titles(reps) == []
+    ev[0]["countries"].append("FRA")
+    ev[1]["event_id"] = "measles-deu-202612-aaaaaa"
+    assert len(checks.inconsistent_events(ev)) == 2
+    odd, _ = _world_events([("c", "2026-12-02", "Kenya reports measles")])
+    assert checks.unplaced_titles(odd) == ["c: “Kenya reports measles” names KEN"]
+
+
+def test_a_headline_far_behind_the_newest_well_reported_period_is_reported():
+    from uo import checks
+    n = {"2026-09-07": 58, "2026-11-23": 61, "2026-11-30": 59, "2026-12-07": 20}
+    well = checks.newest_well_reported(n, 63)
+    assert well == "2026-11-30" and checks.headline_behind(well, "2026-09-07", "W") == 12   # COVID-19 on 24 December 2026
+    assert checks.headline_behind(well, "2026-11-16", "W") == 0 and checks.headline_behind(None, "2026-11-16", "W") == 0

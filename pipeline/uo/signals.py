@@ -14,7 +14,7 @@ import pandas as pd
 
 from .timeseries import period_add, periods_between
 
-LAG_METHOD = {"name": "revision_lag", "version": "1"}
+LAG_METHOD = {"name": "revision_lag", "version": "2"}
 FLAG_METHOD = {"name": "rolling_baseline_c2", "version": "1"}
 FLAG_PARAMS = {
     "baseline_n": 7,          # number of baseline periods
@@ -75,39 +75,67 @@ def completeness_lag(n_by_period: dict[str, int], edge: str, ptype: str, share: 
 
 # ----------------------------------------------------------------------------- reporting lag
 
-def estimate_lag(history: pd.DataFrame, ptype: str, default_periods: int, snapshot_period: dict[str, str],
-                 min_snapshots: int = 4, min_points: int = 30, rel_change: float = 0.05, cap: int = 12) -> dict:
-    """Estimate how many recent periods are still being revised (method ``revision_lag`` v1).
+def estimate_lag(history: pd.DataFrame, ptype: str, default_periods: int, snapshot_date: dict[str, dt.date],
+                 rel_change: float = 0.05, cap: int = 12, min_values: int = 20, min_bases: int = 2,
+                 follow_up_days: dict[str, int] | None = None, look_back_days: int = 180) -> dict:
+    """How many of the newest periods still change noticeably after they appear (method ``revision_lag`` v2).
 
-    For every value that was revised by at least ``rel_change`` after it first appeared, take its age in
-    periods at the snapshot of its *last* revision. The lag is the 90th percentile of those ages, at least the
-    configured default and at most ``cap``. Until ``min_snapshots`` snapshots and ``min_points`` revised
-    values exist, the configured default is used and the result says so.
+    Earlier snapshots are compared with the newest one. For each age (0 = the newest period the source had at that
+    snapshot, 1 = the one before, ...), the changes since then are added up over all countries and divided by the
+    total. A period counts as settled at the first age at which that share, and the next one, is below
+    ``rel_change``. The lag is the number of younger periods, at least the configured default and at most ``cap``.
 
-    ``snapshot_period`` maps snapshot_id -> the period (of this ptype) that was current when it was taken.
+    * All values count, also those that never changed.
+    * Only periods up to ``cap`` old are compared, so corrections to old data cannot hide recent periods (v1 took
+      the age of revised values alone, and corrections to years-old data made it treat 12 weeks as incomplete).
+    * Age is counted from the source's newest period, because that is where the lag is applied. v1 counted from the
+      calendar date, which added the source's publishing delay a second time.
+
+    A snapshot is compared once it is ``follow_up_days`` old, one per week. Until ``min_bases`` such snapshots and
+    ``min_values`` values per age exist, the configured default is used and the result says so.
     """
     base = {"method": LAG_METHOD["name"], "method_version": LAG_METHOD["version"], "period_type": ptype,
-            "n_snapshots": 0, "n_revised_points": 0}
-    if history is None or history.empty:
-        return {**base, "lag_periods": default_periods, "basis": "configured-default"}
-    snaps = sorted(history["snapshot_id"].unique())
-    base["n_snapshots"] = len(snaps)
-    h = history.sort_values("snapshot_id", kind="stable")
-    cnt = h.groupby(["series_id", "period"])["value"].transform("size")
-    rev = h[cnt >= 2].copy()
-    if rev.empty or len(snaps) < min_snapshots:
-        return {**base, "lag_periods": default_periods, "basis": "configured-default"}
-    rev["prev"] = rev.groupby(["series_id", "period"])["value"].shift(1)
-    rev = rev[rev["prev"].notna() & rev["value"].notna()]
-    big = rev[(rev["value"] - rev["prev"]).abs() >= rel_change * rev[["value", "prev"]].abs().max(axis=1).clip(lower=1)]
-    last = big.groupby(["series_id", "period"], as_index=False).last()
-    base["n_revised_points"] = int(len(last))
-    if len(last) < min_points:
-        return {**base, "lag_periods": default_periods, "basis": "configured-default"}
-    ages = [periods_between(p, snapshot_period[s], ptype) for p, s in zip(last["period"], last["snapshot_id"])]
-    q = int(math.ceil(float(np.percentile(ages, 90))))
-    return {**base, "lag_periods": int(min(max(q, default_periods), cap)), "basis": "estimated-from-revisions",
-            "p90_age": q}
+            "n_snapshots": 0, "n_values_compared": 0}
+    default = {**base, "lag_periods": default_periods, "basis": "configured-default"}
+    wait = {"W": 14, "M": 45, **(follow_up_days or {})}.get(ptype)
+    if history is None or history.empty or wait is None or not snapshot_date:
+        return default
+    base["n_snapshots"] = default["n_snapshots"] = int(history["snapshot_id"].nunique())
+    newest = max(snapshot_date.values())
+    bases, last = [], None
+    for sid, d in sorted(snapshot_date.items()):
+        if wait <= (newest - d).days <= look_back_days and (last is None or (d - last).days >= 7):
+            bases.append(sid)
+            last = d
+    if len(bases) < min_bases:
+        return default
+    edge_all = max(history.loc[history["value"].notna(), "period"], default=None)
+    if edge_all is None:
+        return default
+    # nothing older than the oldest period any comparison can use
+    oldest = period_add(edge_all, ptype, -(cap + look_back_days // {"W": 7, "M": 28}[ptype] + 2))
+    h = history[history["period"] >= oldest].sort_values("snapshot_id", kind="stable")
+    now = h.drop_duplicates(["series_id", "period"], keep="last").set_index(["series_id", "period"])["value"]
+    moved, total, count = np.zeros(cap + 1), np.zeros(cap + 1), np.zeros(cap + 1, dtype=int)
+    for sid in bases:
+        then = h[h["snapshot_id"] <= sid].drop_duplicates(["series_id", "period"], keep="last")
+        then = then[then["value"].notna()]
+        if then.empty:
+            continue
+        edge = then["period"].max()
+        age = then["period"].map({p: periods_between(p, edge, ptype) for p in then["period"].unique()}).to_numpy()
+        keep = age <= cap
+        v0 = then["value"].to_numpy(dtype=float)[keep]
+        v1 = now.reindex(pd.MultiIndex.from_frame(then.loc[keep, ["series_id", "period"]])).fillna(0.0).to_numpy(dtype=float)
+        np.add.at(moved, age[keep], np.abs(v1 - v0))
+        np.add.at(total, age[keep], np.maximum(np.abs(v1), np.abs(v0)))
+        np.add.at(count, age[keep], 1)
+    if (count[default_periods:] < min_values).any():
+        return default
+    share = np.divide(moved, total, out=np.zeros_like(moved), where=total > 0)
+    lag = next((a for a in range(cap) if share[a] < rel_change and share[a + 1] < rel_change), cap)
+    return {**base, "n_values_compared": int(count.sum()), "lag_periods": int(min(max(lag, default_periods), cap)),
+            "basis": "estimated-from-revisions", "change_by_age": [round(float(x), 4) for x in share]}
 
 
 def incomplete_from(current: str, ptype: str, lag_periods: int) -> str:
@@ -234,8 +262,9 @@ def trend_summary(periods: list[str], values: list[float], ptype: str, incomplet
     if not comp:
         return {"latest_complete": None}
     p, v = comp[-1]
-    res = {"latest_complete": p, "value": v, "change_pct": None, "prev_period": None}
+    res = {"latest_complete": p, "value": v, "change_pct": None, "prev_period": None, "prev_value": None}
     if len(comp) >= 2 and periods_between(comp[-2][0], p, ptype) == 1 and comp[-2][1] and comp[-2][1] >= 10:
         res["prev_period"] = comp[-2][0]
+        res["prev_value"] = comp[-2][1]
         res["change_pct"] = round(100.0 * (v - comp[-2][1]) / comp[-2][1], 1)
     return res

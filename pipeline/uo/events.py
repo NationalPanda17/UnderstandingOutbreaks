@@ -31,8 +31,14 @@ RANK_METHOD = {"name": "active_rank", "version": "2",
                "active_window_days": 180}
 # A single notice listing more countries than this is treated as a regional or global notice (see group_events).
 MAX_NOTICE_COUNTRIES = 10
-GROUP_METHOD = {"name": "group_by_disease_place_gap", "version": "3", "max_gap_days": 120, "merge_countryless": True,
-                "max_notice_countries": MAX_NOTICE_COUNTRIES}
+GROUP_METHOD = {"name": "group_by_disease_place_gap", "version": "4", "max_gap_days": 120, "merge_countryless": True,
+                "max_notice_countries": MAX_NOTICE_COUNTRIES, "global_notices_stay_separate": True}
+# Titles about the world or a region, and titles about an outbreak in several countries that they do not name.
+WIDE_TITLE_RX = re.compile(r"\b(?:global|globe|worldwide|world|regions?|hemisphere|africa|african|americas|europe|european|eu/eea)\b", re.I)
+MULTI_TITLE_RX = re.compile(r"\bmulti[- ]?(?:country|countries|locations?)\b", re.I)
+# A traveller's country of return is not where the outbreak is.
+TRAVEL_TITLE_RX = re.compile(r"\b(?:travell?ers?|return(?:ing|ed)|imported)\b", re.I)
+PLACE_METHOD = {"name": "title_place", "version": "2"}
 # Event cards show a case or death count only when it can be read as one number: at most this many countries,
 # and a stated case definition. Otherwise the figures stay on the event page, each with its quoted source phrase.
 COUNT_HEADLINE_MAX_COUNTRIES = 3
@@ -253,6 +259,23 @@ def title_parts(title: str) -> tuple[str, str]:
     if m:
         return t[:m.start()].strip(), t[m.end():].strip()
     return t, ""
+
+
+def title_place(title: str, geocoder) -> tuple[str, list[str]] | None:
+    """(disease part, countries) of a title whose place is not set off by a spaced dash (method ``title_place`` v2).
+
+    Sources write "Nipah virus infection-India", "coronavirus –Oman", "Mpox clade Ia, Germany" or "Disease in the
+    Republic of South Sudan". The place part is the shortest end of the title, after a dash, a comma or "in", that
+    names every country the whole title names, so "vaccine-derived" and "Guinea-Bissau" are never split. A title about
+    returning travellers names no place.
+    """
+    named = geocoder.countries(title)
+    if not named or TRAVEL_TITLE_RX.search(title):
+        return None
+    for m in reversed(list(re.finditer(r"\s*[-–—,]\s*|\s+in\s+(?:the\s+)?", title))):
+        if set(geocoder.countries(title[m.end():])) == set(named):
+            return title[:m.start()].strip(), geocoder.countries(title[m.end():])
+    return None
 
 
 # ----------------------------------------------------------------------------- geocoding (offline)
@@ -650,6 +673,11 @@ def normalize_reports(reports: list[dict], normalizer: DiseaseNormalizer, geocod
         by_report.setdefault(str(rv.get("report_id")), []).append(rv)
     for r in reports:
         dpart, ppart = title_parts(r["title"])
+        countries = geocoder.countries(ppart) if ppart else []
+        if not countries:
+            found = title_place(re.sub(r"^Level\s+\d\s*[-–]\s*", "", r["title"].strip()), geocoder)
+            if found:
+                dpart, countries = found
         did, alias = normalizer.normalize(dpart)
         if did is None:
             did, alias = normalizer.normalize(r["title"])
@@ -658,7 +686,6 @@ def normalize_reports(reports: list[dict], normalizer: DiseaseNormalizer, geocod
             if fold(dpart) not in normalizer.reviewed_unclassified:
                 unmapped.append(dpart)
         r["disease"], r["disease_alias"], r["disease_name_in_source"] = did, alias, dpart
-        countries = geocoder.countries(ppart) if ppart else []
         if not countries and r.get("countries_hint"):
             countries = geocoder.countries(r["countries_hint"])
         r["countries"] = countries
@@ -671,8 +698,8 @@ def normalize_reports(reports: list[dict], normalizer: DiseaseNormalizer, geocod
             bad = apply_count_reviews(r, by_report.pop(r["report_id"]))
             if problems is not None:
                 problems.extend(bad)
-        # The countries this notice is about, for reading its status. A title the place parser cannot split
-        # ("... virus- Democratic Republic of the Congo") still names them.
+        # The countries this notice is about, for reading its status: a title about travellers names one without
+        # placing the outbreak there.
         r["status_scope"] = countries or geocoder.countries(r["title"])
         r["ended"] = endings_from_text(r["text"], r["status_scope"], geocoder, r["published"], did, normalizer)
         ongoing = ongoing_from_text(r["text"])
@@ -687,11 +714,34 @@ def normalize_reports(reports: list[dict], normalizer: DiseaseNormalizer, geocod
     return reports, sorted(set(unmapped))
 
 
+def may_join(r: dict, countries: list[str]) -> bool:
+    """Whether a notice without a place of its own may be read as part of an event in ``countries``."""
+    if r.get("broad") or r["countries"]:
+        return False
+    title = r.get("title", "")
+    if WIDE_TITLE_RX.search(title) or (MULTI_TITLE_RX.search(title) and len(countries) < 2):
+        return False
+    return set(r.get("status_scope", [])) <= set(countries)
+
+
+ID_PLACE_RX = re.compile(r"-([a-z]{3}|multi)-\d{6}-[0-9a-f]{6}$")
+
+
+def id_fits(eid: str, countries: list[str]) -> bool:
+    """Whether the place in an event id is one of the event's countries ("multi" when it has none)."""
+    m = ID_PLACE_RX.search(eid)
+    return not m or (m.group(1).upper() in countries if countries else m.group(1) == "multi")
+
+
 def group_events(reports: list[dict], id_map: dict[str, str], today: dt.date) -> list[dict]:
-    """Group reports of the same event (method ``group_by_disease_place_gap`` v2) and assign stable ids.
+    """Group reports of the same event (method ``group_by_disease_place_gap`` v4) and assign stable ids.
 
     Two reports belong together when they share a disease, name at least one common country (or both name
     none), and are no more than ``max_gap_days`` apart. 'other' diseases also need the same source wording.
+
+    New in v4: a notice about the world or a region, or one that lists many countries, never joins an event of named
+    countries, and a "multi-country" notice joins only an event that covers several. A notice whose title names a
+    country it cannot be placed in joins only an event that covers that country.
 
     New in v2: notices that name no country in their title ("Ebola disease: multi-country outbreak") used to form
     a second event beside the country-level one for the same outbreak. A countryless group is now folded into a
@@ -744,7 +794,7 @@ def group_events(reports: list[dict], id_map: dict[str, str], today: dt.date) ->
         a0, b0 = span(g0)
         over = [g for g in groups if g is not g0 and g["disease"] == g0["disease"] and g["countries"]
                 and span(g)[0] - gap <= b0 and a0 <= span(g)[1] + gap]
-        if len(over) != 1:
+        if len(over) != 1 or not all(may_join(r, over[0]["countries"]) for r in g0["reports"]):
             continue
         tgt = over[0]
         tgt["reports"] = sorted(tgt["reports"] + g0["reports"], key=lambda x: (x["published"], x["report_id"]))
@@ -756,25 +806,47 @@ def group_events(reports: list[dict], id_map: dict[str, str], today: dt.date) ->
     superseded: dict = id_map.setdefault("__superseded__", {})
     events = []
     used: set[str] = set()
-    # groups that keep the id of their earliest report go first, so a merge never steals another event's id
-    for g in sorted(groups, key=lambda g: (g["reports"][0]["published"], g["reports"][0]["report_id"])):
-        existing = [id_map[r["report_id"]] for r in g["reports"] if r["report_id"] in id_map]
+    before = [[id_map[r["report_id"]] for r in g["reports"] if r["report_id"] in id_map] for g in groups]
+    order = sorted(range(len(groups)), key=lambda i: (groups[i]["reports"][0]["published"], groups[i]["reports"][0]["report_id"]))
+    ids: dict[int, str] = {}
+    # An id says where: it stays with the group whose countries include the place it names. The id of the earliest
+    # placed notice is tried first, so a merge never steals another event's id. An event that no old id fits gets a
+    # new one, and the old addresses lead to it.
+    for i in order:
+        g = groups[i]
         own = id_map.get(next((r["report_id"] for r in g["reports"] if r["countries"] and not r.get("broad")), g["reports"][0]["report_id"]))
-        eid = own if own and own not in used else next((e for e in existing if e not in used), None)
-        if eid is None:
+        for eid in ([own] if own else []) + before[i]:
+            if eid not in used and id_fits(eid, g["countries"]):
+                ids[i] = eid
+                used.add(eid)
+                break
+    for i in order:
+        g = groups[i]
+        if i not in ids:
             first = g["reports"][0]
-            place = (first["countries"][0] if first["countries"] and not first.get("broad") else "multi").lower()
+            place = (g["countries"][0] if g["countries"] else "multi").lower()
             h = hashlib.sha1(first["report_id"].encode()).hexdigest()[:6]
-            eid = f"{g['disease'].replace('_', '-')}-{place}-{first['published'][:7].replace('-', '')}-{h}"
-        used.add(eid)
-        for old in set(existing) - {eid}:
-            superseded[old] = eid
-        for r in g["reports"]:
-            id_map[r["report_id"]] = eid
-        events.append(build_event(eid, g, today))
+            ids[i] = f"{g['disease'].replace('_', '-')}-{place}-{first['published'][:7].replace('-', '')}-{h}"
+            used.add(ids[i])
+    # Where a retired id leads: to the event that kept its notices, one with named countries first, then the larger.
+    heirs: dict[str, tuple] = {}
+    for i in order:
+        for old in set(before[i]) - used:
+            claim = (bool(groups[i]["countries"]), before[i].count(old), ids[i])
+            heirs[old] = max(heirs.get(old, claim), claim)
+    superseded.update({old: c[2] for old, c in heirs.items()})
+    for i in order:
+        for r in groups[i]["reports"]:
+            id_map[r["report_id"]] = ids[i]
+        events.append(build_event(ids[i], groups[i], today))
     live = {e["event_id"] for e in events}
     for old in [o for o in superseded if o in live]:
         del superseded[old]   # an id that is in use again is not an alias
+    for old in superseded:    # an id retired earlier follows its event when that event's id is retired too
+        seen = {old}
+        while superseded[old] not in live and superseded[old] in superseded and superseded[old] not in seen:
+            seen.add(superseded[old])
+            superseded[old] = superseded[superseded[old]]
     for e in events:
         e["supersedes"] = sorted(o for o, n in superseded.items() if n == e["event_id"])
     return events
@@ -871,7 +943,7 @@ def build_event(eid: str, g: dict, today: dt.date) -> dict:
         "counts_suppressed": suppressed,
         "country_counts": {c: country_counts[c] for c in g["countries"] if c in country_counts},
         "source_ids": sorted({r["source_id"] for r in reps}), "quality_flags": qf, "origin_type": "site-derived",
-        "methods": {"grouping": GROUP_METHOD, "status": STATUS_METHOD, "geocoding": GEOCODE_METHOD, "summary": SUMMARY_METHOD, "counts": COUNT_METHOD,
+        "methods": {"grouping": GROUP_METHOD, "place": PLACE_METHOD, "status": STATUS_METHOD, "geocoding": GEOCODE_METHOD, "summary": SUMMARY_METHOD, "counts": COUNT_METHOD,
                     "country_counts": COUNTRY_COUNT_METHOD},
         "reports": [{k: (r.get(k) or {}) if k == "country_counts" else r[k] for k in ("report_id", "source_id", "dataset_id", "title", "url", "published", "last_modified",
                                        "fetch_id", "raw_record_ref", "countries", "broad", "counts", "country_counts", "status_stated", "status_quote",

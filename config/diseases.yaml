@@ -34,9 +34,11 @@ diseases:
     mesh: D045908
     data_type: both
     seasonal: false
-    cadence: weekly
+    cadence: monthly
     datasets: [who_mpox_daily, owid_mpox]
-    default_series: {dataset: who_mpox_daily, metric: cases, case_definition: confirmed, surveillance_system: national_notification}
+    # About half of the countries report once a month, all in the same week, so weekly world totals jump every fourth
+    # or fifth week. Monthly totals compare like with like; the weekly series stays available.
+    default_series: {dataset: who_mpox_daily, metric: cases, case_definition: confirmed, surveillance_system: national_notification, period_type: M}
     rate_metric: true
     aliases: [mpox, monkeypox, monkeypox virus, mpxv, multi-country monkeypox outbreak]
   - id: measles

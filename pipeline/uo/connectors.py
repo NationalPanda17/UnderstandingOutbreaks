@@ -134,6 +134,13 @@ def daily_to_weekly(daily: pd.DataFrame, last_date: dt.date) -> pd.DataFrame:
     return d.groupby(["iso3", "period", "metric", "cdef"], as_index=False)["value"].sum()
 
 
+def daily_to_monthly(daily: pd.DataFrame) -> pd.DataFrame:
+    """Sum daily values into calendar months (method ``sum_daily_to_month`` v1). The newest month is kept: it is
+    marked incomplete like any other recent period while few countries have reported."""
+    d = daily.assign(period=daily["date"].map(lambda x: x.replace(day=1).isoformat()))
+    return d.groupby(["iso3", "period", "metric", "cdef"], as_index=False)["value"].sum()
+
+
 # ----------------------------------------------------------------------------- WHO mpox
 
 def parse_who_mpox(ds: dict, content: bytes, fetch_id: str, ref: dict) -> pd.DataFrame:
@@ -160,6 +167,11 @@ def parse_who_mpox(ds: dict, content: bytes, fetch_id: str, ref: dict) -> pd.Dat
     rows = [(r.iso3, r.period, "W", r.metric, float(r.value), r.cdef,
              "laboratory-confirmed" if r.cdef == "confirmed" else "probable", "national_notification",
              f"ISO3={r.iso3};DATE in [{r.period}, {r.period}+6d]") for r in wk.itertuples()]
+    # About half of the countries report once a month, all dated in the same week. Added up by week, that week looks
+    # like a jump in cases; added up by month, both kinds of reporting are comparable. The site leads with months.
+    rows += [(r.iso3, r.period, "M", r.metric, float(r.value), r.cdef,
+              "laboratory-confirmed" if r.cdef == "confirmed" else "probable", "national_notification",
+              f"ISO3={r.iso3};DATE in [{r.period}, end of month]") for r in daily_to_monthly(daily).itertuples()]
     return _rows(ds, fetch_id, rows)
 
 

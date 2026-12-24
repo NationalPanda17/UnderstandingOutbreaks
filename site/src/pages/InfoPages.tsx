@@ -4,7 +4,7 @@ import { SITE, absoluteUrl, dataUrl, href } from '../lib/app';
 import { getJSON, getOptional, type EventIdx, type Flag } from '../lib/data';
 import { copyText } from '../lib/exporters';
 import { date, hasKey, num, periodLabel, t } from '../lib/i18n';
-import { placeName } from '../lib/series';
+import { placeName, shownMovers, type Mover } from '../lib/series';
 import { EventRow } from '../components/Events';
 import { Empty, ErrorBox, Ext, Loading, diseaseName, useAsync } from '../components/Layout';
 import { SourceChip, useApp } from '../components/SourceChip';
@@ -38,6 +38,7 @@ export function Changes() {
   if (w.error) return <ErrorBox error={w.error} />;
   if (!w.data) return <Loading />;
   const d = w.data;
+  const movers = shownMovers(d.movers as Mover[], (k) => core.seriesByKey[k]?.period_type);
   const prov = { title: t('changes.title'), origin: 'site-derived' as const, sourceIds: d.source_ids, asOf: d.to, snapshotId: d.snapshot_id, method: { name: 'weekly_changes', version: '1' } };
   return (
     <>
@@ -49,8 +50,8 @@ export function Changes() {
         <section class="card"><h2>{t('changes.newEvents', { n: d.new_events.length })}</h2>{!d.new_events.length && <p class="muted">{t('changes.none')}</p>}<ul class="list">{(d.new_events as EventIdx[]).map((e) => <EventRow key={e.event_id} e={e} />)}</ul></section>
         <section class="card"><h2>{t('changes.updated', { n: d.updated_events.length })}</h2>{!d.updated_events.length && <p class="muted">{t('changes.none')}</p>}<ul class="list">{(d.updated_events as EventIdx[]).map((e) => <EventRow key={e.event_id} e={e} />)}</ul></section>
         <section class="card"><h2>{t('changes.movers')}</h2><p class="sub">{t('changes.moversCaveat')}</p>
-          {!d.movers.length && <p class="muted">{t('changes.none')}</p>}
-          <ul class="list small">{d.movers.map((m: any) => { const meta = core.seriesByKey[m.skey]; return <li key={m.disease + m.iso3}><a href={href(route, 'place/' + m.iso3, { d: m.disease })}>{placeName(core, m.iso3)}</a> · {diseaseName(core, m.disease)}<div class="muted">{t('changes.moverLine', { period: periodLabel(m.period, meta?.period_type ?? 'W'), value: num(m.value), prev: periodLabel(m.prev_period, meta?.period_type ?? 'W'), pct: num(m.change_pct, { signDisplay: 'always', maximumFractionDigits: 0 }) })}</div></li>; })}</ul></section>
+          {!movers.length && <p class="muted">{t(d.movers.length ? 'briefing.moversWithdrawn' : 'changes.none')}</p>}
+          <ul class="list small">{movers.map((m) => { const meta = core.seriesByKey[m.skey]; return <li key={m.disease + m.iso3}><a href={href(route, 'place/' + m.iso3, { d: m.disease })}>{placeName(core, m.iso3)}</a> · {diseaseName(core, m.disease)}<div class="muted">{t('changes.moverLine', { period: periodLabel(m.period, meta?.period_type ?? 'W'), value: num(m.value), prev: periodLabel(m.prev_period, meta?.period_type ?? 'W'), pct: num(m.change_pct, { signDisplay: 'always', maximumFractionDigits: 0 }) })}</div></li>; })}</ul></section>
         <section class="card"><h2>{t('changes.flags', { n: new Set((d.new_flags as Flag[]).map((f) => f.series_id)).size })}</h2><p class="sub">{t('flags.neutral')} {t('flags.caveat')}</p><FlagList flags={d.new_flags} limit={12} /></section>
         <section class="card"><h2>{t('changes.status', { n: d.status_changes.length })}</h2>{!d.status_changes.length && <p class="muted">{t('changes.none')}</p>}<ul class="list small">{d.status_changes.map((s: any) => <li key={s.event_id}><a href={href(route, 'outbreak/' + s.event_id)}>{s.event_id}</a>: {t('status.' + s.from)} → {t('status.' + s.to)}</li>)}</ul></section>
         <section class="card"><h2>{t('changes.corrections', { n: d.corrections.length })}</h2>{!d.corrections.length && <p class="muted">{t('changes.none')}</p>}<ul class="list small">{d.corrections.map((c: any) => <li key={c.date + c.title}><b>{date(c.date)}</b> · {c.title}<div class="muted">{c.body}</div></li>)}</ul><p class="small"><a href={href(route, 'changelog')}>{t('nav.changelog')}</a></p></section>
