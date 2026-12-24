@@ -3,6 +3,7 @@
   "chain.iso2_to_iso3": "Zweistellige Ländercodes wurden in dreistellige ISO-3166-Codes umgewandelt.",
   "chain.week_end_to_week_start": "Wochen, die nach ihrem letzten Tag benannt waren, wurden nach ihrem ersten Tag (Montag) benannt.",
   "chain.sum_daily_to_iso_week": "Tageswerte wurden zu ISO-Wochen (Montag bis Sonntag) aufsummiert. Eine unvollständige letzte Woche wurde weggelassen.",
+  "chain.sum_daily_to_month": "Tageswerte wurden zu Kalendermonaten aufsummiert.",
   "chain.sum_surveillance_systems": "Werte aus Sentinel-, Nicht-Sentinel- und nicht näher bezeichneten Überwachungssystemen wurden addiert. Die einzelnen Reihen bleiben verfügbar.",
   "chain.dengue_annual_mixed": "Je Land wurde ein Jahreswert gewählt: ein Jahreseintrag, sofern die Quelle einen hat, andernfalls die Summe aus 12 Monats- oder mindestens 52 Wocheneinträgen, jeweils mit der weitesten verfügbaren Falldefinition.",
   "method.window_rate": "Gemeldete Werte der jüngsten vollständigen Zeiträume wurden addiert und durch die Bevölkerung geteilt (bei Influenza durch die Zahl der untersuchten Proben).",

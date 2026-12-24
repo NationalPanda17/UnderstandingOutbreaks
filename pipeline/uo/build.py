@@ -19,7 +19,7 @@ import traceback
 
 import pandas as pd
 
-from . import connectors, events as ev, publish, reference, signals, subnational, timeseries as ts
+from . import checks, connectors, events as ev, publish, reference, signals, subnational, timeseries as ts
 from .core import (CADENCE_DAYS, CONFIG, DATA_OUT, R2_OUT, STATE, Fetch, PipelineError, SchemaChange, iso, load_datasets,
                    load_diseases, load_registry, load_site, load_yaml, read_json, record_issue, utcnow, write_json)
 
@@ -322,6 +322,21 @@ def build_events(registry, diseases_doc, places, gazetteer, offline, now, status
     id_map: dict = read_json(STATE / "event_ids.json", {})
     events = ev.group_events(reports, id_map, today)
     history: dict = read_json(STATE / "event_history.json", {})
+    # Checks of what the site is about to say (uo.checks): doubtful closures are held, disagreements are reported.
+    ev.carry_history(events, history)
+    status_reviews, unreadable = checks.read_status_reviews(CONFIG / "status_reviews.yaml")
+    held, bad_reviews = checks.hold_doubtful_closures(events, history, status_reviews)
+    bad_reviews = unreadable + bad_reviews
+    if held:
+        record_issue("held-change", "Outbreak endings held for review",
+                     "These outbreaks would now be shown as declared over, but their case counts were still rising. They stay open "
+                     "until a person decides. Add an entry to `config/status_reviews.yaml` to approve or reject each one:\n\n"
+                     + "\n".join(f"- {h}" for h in held), dedupe_key="held-endings")
+    doubts = checks.inconsistent_events(events) + checks.unplaced_titles(reports)
+    if doubts or bad_reviews:
+        record_issue("event-check", "Outbreak notices that need a look",
+                     "The place of these notices or events is unclear, or a review in `config/status_reviews.yaml` could not be applied. "
+                     "Nothing was changed automatically:\n\n" + "\n".join(f"- {d}" for d in doubts + bad_reviews), dedupe_key="event-checks")
     changed = False
     stamp = now.strftime("%Y%m%dT%H%M%SZ")
     for e in events:

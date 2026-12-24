@@ -5,7 +5,7 @@ import { SITE, absoluteUrl, href } from '../lib/app';
 import { getJSON, type EventIdx } from '../lib/data';
 import { copyText } from '../lib/exporters';
 import { date, num, periodLabel, t } from '../lib/i18n';
-import { measureInSentence, placeName } from '../lib/series';
+import { measureInSentence, placeName, shownMovers, type Mover } from '../lib/series';
 import { eventPlaces, eventProv } from '../components/Events';
 import { Empty, ErrorBox, Ext, HowToRead, Loading, diseaseName, useAsync } from '../components/Layout';
 import { Search } from '../components/Search';
@@ -63,7 +63,7 @@ export function NotFound() {
 interface Week {
   week: string; from: string; to: string; generated_at: string; snapshot_id: string; source_ids: string[];
   new_events: EventIdx[]; updated_events: EventIdx[]; status_changes: { event_id: string; from: string; to: string }[];
-  movers: { disease: string; iso3: string; skey: string; period: string; value: number; prev_period: string; change_pct: number; abs_change: number }[];
+  movers: Mover[];
   new_flags: { series_id: string }[]; corrections: { date: string; title: string }[];
 }
 export function weekTitle(week: string): { n: number; year: string } { const [y, w] = week.split('-W'); return { n: parseInt(w, 10), year: y }; }
@@ -91,6 +91,7 @@ export function Briefing({ week }: { week?: string }) {
       {' '}<span class="small"><Ext url={e.latest_url}>{core.sources[eventProv(core, e, null).links?.[0]?.sourceId ?? '']?.short_name ?? t('event.originalNotice')}</Ext></span>
     </li>
   );
+  const movers = shownMovers(d.movers, (k) => core.seriesByKey[k]?.period_type);
   const flagged = new Set(d.new_flags.map((f) => f.series_id)).size;
   return (
     <article class="prose briefing" data-testid="briefing">
@@ -110,11 +111,11 @@ export function Briefing({ week }: { week?: string }) {
       {d.updated_events.length ? <ul class="brieflist">{d.updated_events.map(line)}</ul> : <Empty>{t('briefing.noneUpdated')}</Empty>}
 
       <h2>{t('briefing.movers')}</h2>
-      {d.movers.length ? (
-        <ul class="brieflist">{d.movers.slice(0, 8).map((m) => { const meta = core.seriesByKey[m.skey]; if (!meta) return null; return (
-          <li key={m.disease + m.iso3}><a href={href(route, 'place/' + m.iso3, { d: m.disease })}><b>{placeName(core, m.iso3)}</b>, {diseaseName(core, m.disease)}</a>: {t('briefing.mover', { value: num(m.value), measure: measureInSentence(meta.metric, meta.case_definition), period: periodLabel(m.period, meta.period_type), prev: num(m.value - m.abs_change), prevPeriod: periodLabel(m.prev_period, meta.period_type) })}</li>
+      {movers.length ? (
+        <ul class="brieflist">{movers.slice(0, 8).map((m) => { const meta = core.seriesByKey[m.skey]; return (
+          <li key={m.disease + m.iso3}><a href={href(route, 'place/' + m.iso3, { d: m.disease })}><b>{placeName(core, m.iso3)}</b>, {diseaseName(core, m.disease)}</a>: {t('briefing.mover', { value: num(m.value), measure: measureInSentence(meta.metric, meta.case_definition), period: periodLabel(m.period, meta.period_type), prev: num(m.prev_value as number), prevPeriod: periodLabel(m.prev_period, meta.period_type) })}</li>
         ); })}</ul>
-      ) : <Empty>{t('briefing.noneMovers')}</Empty>}
+      ) : <Empty>{t(d.movers.some((m: any) => core.seriesByKey[m.skey]?.period_type === 'Y') ? 'briefing.moversWithdrawn' : 'briefing.noneMovers')}</Empty>}
       <HowToRead><p>{t('changes.moversCaveat')}</p><p>{t('briefing.moversNote')}</p></HowToRead>
 
       <h2>{t('briefing.alsoTitle')}</h2>

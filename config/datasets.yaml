@@ -54,8 +54,9 @@ datasets:
     date_basis: source_period
     date_basis_field: "DATE"
     allow_negative: true   # sources publish negative values as retrospective corrections; kept and flagged
-    lag_default_periods: 4
+    lag_default_periods: {W: 4, M: 1}
     source_id: who_mpox
+    parser_version: 2   # monthly totals are added beside the weekly ones
     connector: who_mpox
     disease: mpox
     raw_ext: json
@@ -65,9 +66,11 @@ datasets:
     period_type: W
     derived: true
     surveillance_system_note: "Validated counts reported to WHO by national authorities."
-    case_definition_note: "Laboratory-confirmed mpox cases; probable cases are a separate series."
+    case_definition_note: "Laboratory-confirmed mpox cases; probable cases are a separate series. About half of the countries report once a month, all dated in the same week, so weekly world totals jump in those weeks. Monthly totals avoid that, but a month holds four or five weekly reports, so a month with five can look about a quarter higher."
     chain:
       - {op: sum_daily_to_iso_week, method_version: "1", params: {week_start: monday, drop_partial_last_week: true}}
+    chain_monthly:
+      - {op: sum_daily_to_month, method_version: "1", params: {}}
     ref_template: "ISO3={iso3};DATE in [{period}, {period}+6d]"
     expected_min_rows: 2000
   - id: owid_mpox

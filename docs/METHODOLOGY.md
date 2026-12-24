@@ -44,7 +44,11 @@ written with the failing source, the error, the last good snapshot and a schema 
 
 - Places: ISO 3166-1 alpha-3. Two-letter codes are converted with the GeoNames country table.
 - Periods: ISO weeks starting Monday; months; years. Daily values are summed into ISO weeks and an unfinished final
-  week is dropped (`sum_daily_to_iso_week` v1).
+  week is dropped (`sum_daily_to_iso_week` v1). Mpox is also summed into calendar months (`sum_daily_to_month` v1),
+  and the site leads with those: about 50 countries report once a month, all dated in the same week, which made the
+  weekly world total jump every fourth or fifth week although nothing had changed. A month holds four or five weekly
+  reports, so a month with five can look about a quarter higher; changes between these months are not listed in the
+  briefing.
 - Values are kept exactly as published. Missing is never zero.
 - Each series keeps its source, metric, case definition (confirmed, probable, suspected, notified, unknown, mixed,
   not applicable), the source's own wording for the definition, and its surveillance system. Different definitions
@@ -68,7 +72,7 @@ resolution it offers with national coverage. Other series remain selectable in A
 |---|---|
 | Influenza | WHO FluNet laboratory detections, summed over surveillance systems (site-derived) |
 | COVID-19 | WHO confirmed cases, weekly |
-| Mpox | WHO confirmed cases, weekly sums of daily values (site-derived) |
+| Mpox | WHO confirmed cases, monthly sums of daily values (site-derived); the weekly sums are also available |
 | Measles | WHO provisional monthly total (lab-confirmed + epi-linked + clinically compatible) |
 | Cholera | Annual reported cases (Our World in Data, from WHO) |
 | Polio | Annual officially reported cases (WHO immunization data) |
@@ -82,12 +86,34 @@ Each run compares every value with the previous snapshot and stores only what is
 from `/data/v1/revisions/`. **Vintage reflects what this site retrieved and published, not necessarily when a source
 first released a number.** Events record status, counts, notices and countries per snapshot in the same way.
 
+## Checks before publishing
+
+Every update checks what it is about to say (`uo.checks`):
+
+- an event does not close while its case count is still rising (by 5% and 10 cases or more between its last two notices
+  with a count). The change is held, the event keeps its last status, and a person decides in
+  `config/status_reviews.yaml`;
+- a title that names a country the site did not use, and an event whose id, countries and notices do not agree, are
+  reported;
+- a headline that trails the newest period reported by at least 90% of the usual countries by more than four weeks or
+  two months is reported (`headline_max_behind` sets another limit for a dataset);
+- a change listed in the briefing uses two figures from the source, and the source must have published or revised the
+  newer one that week. Yearly figures are not listed.
+
+Reports are GitHub issues. The rest of the update goes on.
+
 ## Reporting lag and "likely incomplete"
 
-`revision_lag` v1 (`signals.estimate_lag`): for values revised by at least 5% after first publication, take the age
-in periods at the snapshot of the last revision; the lag is the 90th percentile of those ages, at least the configured
-default and at most 12. Until 4 snapshots and 30 revised values exist, the configured default is used and labelled
-"configured default" (weekly 2, mpox 4, monthly 2, yearly 0).
+`revision_lag` v2 (`signals.estimate_lag`): earlier snapshots, one per week and at least 14 days old (45 for monthly
+sources), are compared with the newest one. For each age, counted from the newest period the source had at the time,
+the changes since then are added up over all countries and divided by the total. The lag is the number of newest periods
+before that share stays below 5% for two ages in a row, at least the configured default and at most 12. All values
+count, also those that never changed, and only the 13 newest periods are compared, so corrections to old data cannot
+hide recent weeks. Until two such snapshots and 20 values per age exist, the configured default is used and labelled
+"configured default" (weekly 2, mpox 4 weeks or 1 month, monthly 2, yearly 0). Single countries can still be revised
+after a period counts as settled. A figure that a country reports late for the first time is not a change: thin recent
+periods are found by the count of reporting countries below. One large country that is always late is found by neither
+rule, so a recent world total can still rise when its report arrives.
 
 `reporter_completeness` v1 (`signals.completeness_lag`), weekly and monthly sources: "usual" is the median number of
 places reporting per period over the periods 16 to 5 before the newest one. Walking back from the newest period, a
@@ -156,8 +182,13 @@ miss real changes. Annual series are not flagged. Parameters are published in `/
 - **Tables:** many notices give per-country figures in a table published as a picture. Pictures are never read.
   They are listed, with every automated reading nobody has checked, by `scripts/count_review_queue.py`, so that a
   person can record the figures in `config/count_reviews.yaml`.
-- **Grouping** (`group_by_disease_place_gap` v1): same disease, at least one common country (or neither names one),
-  at most 120 days apart. A notice that matches two open groups joins them. Event ids persist between runs.
+- **Place in a title** (`title_place` v2): the part after a dash, a comma or "in", however the dash is written, when it
+  names every country the title names. A title about returning travellers names no place.
+- **Grouping** (`group_by_disease_place_gap` v4): same disease, at least one common country (or neither names one),
+  at most 120 days apart. A notice that matches two open groups joins them. A notice about the world or a region, or
+  one that lists more than ten countries, never joins an event of named countries. A "multi-country" notice joins only
+  an event that covers several. Event ids persist between runs. An id names a place, so when an event is split the
+  part in that place keeps it, and otherwise the old address leads to the event the page was about.
 - **Counts** (`regex_count_extraction` v1): the first stated case and death counts in the notice text, with the exact
   quoted phrase (at most 14 words) and the stated definition. Words are never converted to numbers.
 - **Status** (`status_from_notice` v2): "ongoing" only when the latest notice says so. "Declared over" only when

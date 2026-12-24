@@ -3,6 +3,7 @@
   "chain.iso2_to_iso3": "Los códigos de país de dos letras se convirtieron a códigos ISO 3166 de tres letras.",
   "chain.week_end_to_week_start": "Las semanas identificadas por su último día se identificaron por su primer día (lunes).",
   "chain.sum_daily_to_iso_week": "Los valores diarios se sumaron por semanas ISO (de lunes a domingo). Se omitió una última semana sin terminar.",
+  "chain.sum_daily_to_month": "Los valores diarios se sumaron por meses naturales.",
   "chain.sum_surveillance_systems": "Se sumaron los valores de los sistemas de vigilancia centinela, no centinela y sin especificar. Las series separadas siguen disponibles.",
   "chain.dengue_annual_mixed": "Se eligió un valor anual por país: un registro anual cuando la fuente lo tiene; si no, la suma de 12 registros mensuales o de al menos 52 semanales, usando la definición de caso más amplia disponible.",
   "method.window_rate": "Se sumaron los valores notificados en los periodos completos más recientes y se dividieron por la población (o por las muestras analizadas, en el caso de la gripe).",

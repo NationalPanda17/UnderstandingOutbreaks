@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import signals, timeseries as ts
+from . import checks, signals, timeseries as ts
 from .core import CADENCE_DAYS, DATA_OUT, ROOT, STATE, iso, read_json, record_issue, write_json
 
 SCHEMA_VERSION = "1.0.0"
@@ -65,7 +65,7 @@ def series_meta(ctx: Context) -> pd.DataFrame:
     chains, inputs = [], []
     for r in m.itertuples():
         ds = ctx.datasets[r.dataset_id]
-        chain = [dict(c) for c in ds.get("chain", [])]
+        chain = [dict(c) for c in (ds.get("chain_monthly") if r.period_type == "M" and ds.get("chain_monthly") else ds.get("chain", []))]
         inp: list[str] = []
         if r.surveillance_system == "all_reported":
             chain.append({"op": "sum_surveillance_systems", "method_version": "1",
@@ -95,6 +95,9 @@ def default_skeys(ctx: Context, meta: pd.DataFrame) -> dict[str, str]:
                    & (meta["case_definition"] == ds["case_definition"]) & (meta["surveillance_system"] == ds["surveillance_system"])]
         if ds["dataset"] == "opendengue_national":
             hit = hit[hit["period_type"] == "Y"]
+        if ds.get("period_type"):
+            # until the source's file has been read again after a change, the configured period may not exist yet
+            hit = hit[hit["period_type"] == ds["period_type"]] if (hit["period_type"] == ds["period_type"]).any() else hit
         if len(hit):
             out[d["id"]] = hit.sort_values("n_places", ascending=False).iloc[0]["skey"]
     return out
@@ -107,12 +110,15 @@ def lag_table(ctx: Context) -> dict[str, dict]:
     today = ctx.now.date()
     for (dsid, ptype), g in ctx.df.groupby(["dataset_id", "period_type"]):
         ds = ctx.datasets[dsid]
-        default = ds.get("lag_default_periods", {"W": 2, "M": 2, "Y": 0}[ptype])
+        default = ds.get("lag_default_periods", {})
+        default = default.get(ptype, {"W": 2, "M": 2, "Y": 0}[ptype]) if isinstance(default, dict) else default
         prefix = f"{ds['disease']}.{dsid}."
         h = ctx.history[ctx.history["series_id"].str.startswith(prefix)] if ctx.history is not None else None
         if h is not None:
             h = h[h["series_id"].str.contains(rf"\.{ptype}\.[A-Z]{{3}}$")]
-        est = signals.estimate_lag(h, ptype, default, {k: ts.current_period(v, ptype) for k, v in snap_dates.items()})
+            # samples tested are not cases: they would outweigh the detections they are tested for
+            h = h[~h["series_id"].str.startswith(prefix + "specimens_processed.")]
+        est = signals.estimate_lag(h, ptype, default, snap_dates)
         cur = ts.current_period(today, ptype)
         edge = min(g["period"].max(), cur)
         est["data_edge"] = edge
@@ -365,6 +371,7 @@ def publish_all(ctx: Context, log) -> dict:
                 spec = pr.pivot_table(index="period", columns="iso3", values="spec", aggfunc="first")
                 pdet = pr.pivot_table(index="period", columns="iso3", values="det", aggfunc="first")
         latest = {}
+        summed_months = ptype == "M" and "chain_monthly" in ctx.datasets[mrow["dataset_id"]]
         for iso3 in piv.columns:
             col = piv[iso3]
             vals = [col.get(p, np.nan) for p in win]
@@ -399,10 +406,23 @@ def publish_all(ctx: Context, log) -> dict:
                     if len(present) < w:
                         rec["scaled_from_periods"] = len(present)
             latest[iso3] = rec
-            if tr.get("change_pct") is not None and tr["latest_complete"] >= ts.period_add(anchor, ptype, -2):
+            # A month this site adds up holds four or five weekly reports, so a change between two such months can be
+            # the calendar alone. It is never listed as a change.
+            if not summed_months and tr.get("change_pct") is not None and tr["latest_complete"] >= ts.period_add(anchor, ptype, -2):
                 movers.append({"disease": did, "iso3": iso3, "skey": dk, "period": tr["latest_complete"], "value": tr["value"],
-                               "prev_period": tr["prev_period"], "change_pct": tr["change_pct"],
-                               "abs_change": ts.safe(tr["value"] * (1 - 1 / (1 + tr["change_pct"] / 100)) if tr["change_pct"] != -100 else -tr["value"])})
+                               "prev_period": tr["prev_period"], "prev_value": ts.safe(tr["prev_value"]), "change_pct": tr["change_pct"],
+                               "abs_change": ts.safe(tr["value"] - tr["prev_value"]), "period_type": ptype})
+        # A headline far behind the newest well-reported period is probably a mistake of this site, not of the source.
+        by_n = dd.groupby("period")["iso3"].nunique().to_dict()
+        own = signals.completeness_lag(by_n, lg["data_edge"], ptype) if ptype in ("W", "M") else None   # of this series, not of the whole dataset
+        well = checks.newest_well_reported(by_n, (own or {}).get("usual_reporters"))
+        behind = checks.headline_behind(well, anchor, ptype, ctx.datasets[mrow["dataset_id"]].get("headline_max_behind"))
+        if behind:
+            record_issue("headline-behind", "Headline figures far behind the data",
+                         f"The headline for **{did}** shows {anchor}, but the source has a well-reported period {well}, {behind} periods later. "
+                         "Please check the reporting lag of this dataset (`signals.estimate_lag`). The figure shown is correct for its period.",
+                         dedupe_key=f"headline-behind-{did}")
+        log(f"  headline {did}: {anchor} ({ptype}), lag {lg['lag_periods']} ({lg['basis']}), newest well-reported {well}, source up to {lg['data_edge']}, total {ts.safe(float(dd.loc[dd['period'] == anchor, 'value'].sum()))} from {by_n.get(anchor, 0)} places")
         edge = lg["data_edge"]
         gp = [ts.period_add(edge, ptype, -i) for i in range(GRID_PERIODS[ptype])][::-1]
         grid = {}
@@ -471,7 +491,7 @@ def publish_all(ctx: Context, log) -> dict:
         glob_out["panel"] = {"n_panel": panel["n_panel"], "value_at_anchor": panel["v"][panel["p"].index(anchor)] if anchor in panel["p"] else None,
                              "prev_at_anchor": panel["v"][panel["p"].index(anchor) - 1] if anchor in panel["p"] and panel["p"].index(anchor) > 0 else None}
         ov_summary.append({"disease": did, "skey": dk, "origin_type": "site-derived", "source_ids": sorted({mrow["source_id"], "worldbank"} if not pct else {mrow["source_id"]}),
-                           "snapshot_id": ctx.snapshot_id, "period_type": ptype, "incomplete_from": incf, "anchor": anchor, "global": glob_out})
+                           "snapshot_id": ctx.snapshot_id, "period_type": ptype, "incomplete_from": incf, "anchor": anchor, "newest_well_reported": well, "global": glob_out})
         write_json(out / "overview" / f"{did}.json", {
             "disease": did, "skey": dk, "origin_type": "site-derived", "source_ids": sorted({mrow["source_id"], "worldbank"} if not pct else {mrow["source_id"]}),
             "snapshot_id": ctx.snapshot_id, "period_type": ptype, "map_metric": entry["map_metric"],
@@ -726,6 +746,27 @@ def build_quality(ctx: Context, meta: pd.DataFrame, lags: dict) -> dict:
             "n_snapshots": n_snap, "datasets": rows}
 
 
+def weekly_movers(movers: list[dict], history: pd.DataFrame | None, start: str, limit: int = 15) -> list[dict]:
+    """The largest changes that belong in the briefing of the week from ``start``.
+
+    A change belongs to the week in which the source first published or revised the newer of its two figures. Yearly
+    series never belong: a change between two years is not news of a week. Both figures are the source's own. A series
+    this site has only just added to a dataset it already had is not news from the source either.
+    """
+    out = [m for m in movers if m["period_type"] != "Y" and m["value"] is not None and m["prev_value"] is not None and abs(m["change_pct"]) >= 25
+           and (m["value"] >= 50 or m["abs_change"] <= -50)]
+    if history is None or not out:
+        return []
+    recent = history[history["snapshot_id"].str[:8] >= start.replace("-", "")]
+    dataset = history["series_id"].str.split(".").str[:2].str.join(".")
+    first = history.groupby("series_id")["snapshot_id"].min()
+    began = history.groupby(dataset)["snapshot_id"].min()
+    added = {s for s, snap in first.items() if snap > began[".".join(s.split(".")[:2])]}
+    news = {(s, p) for s, p, snap in zip(recent["series_id"], recent["period"], recent["snapshot_id"]) if not (s in added and snap == first[s])}
+    out = [m for m in out if (f"{m['skey']}.{m['iso3']}", m["period"]) in news]
+    return sorted(out, key=lambda m: -abs(m["abs_change"]))[:limit]
+
+
 def build_weekly(ctx: Context, idx: list, movers: list, recent_flags: list, meta_by) -> dict:
     """'What changed this week': neutral, factual, with lag caveats attached to every mover."""
     today = ctx.now.date()
@@ -737,8 +778,7 @@ def build_weekly(ctx: Context, idx: list, movers: list, recent_flags: list, meta
     for eid, h in ctx.event_history.items():
         if len(h) >= 2 and h[-1]["status"] != h[-2]["status"] and h[-1]["snapshot_id"][:8] >= start.replace("-", ""):
             status_changes.append({"event_id": eid, "from": h[-2]["status"], "to": h[-1]["status"], "snapshot_id": h[-1]["snapshot_id"]})
-    mv = [m for m in movers if abs(m["change_pct"]) >= 25 and m["value"] is not None and (m["value"] >= 50 or (m["abs_change"] or 0) <= -50)]
-    mv.sort(key=lambda m: -abs(m["abs_change"] or 0))
+    mv = weekly_movers(movers, ctx.history, start)
     wk_cut = ts.period_add(ts.current_period(today, "W"), "W", -4)
     newly = [f for f in recent_flags if f["period"] >= wk_cut]
     cl = build_changelog()
@@ -746,7 +786,7 @@ def build_weekly(ctx: Context, idx: list, movers: list, recent_flags: list, meta
     return {"week": f"{y}-W{w:02d}", "from": start, "to": today.isoformat(), "generated_at": iso(ctx.now), "snapshot_id": ctx.snapshot_id,
             "origin_type": "site-derived", "source_ids": sorted({s for e in new_events + updated for s in e["source_ids"]} | {"uo_site"}),
             "new_events": new_events, "updated_events": updated, "status_changes": status_changes,
-            "movers": mv[:15], "movers_caveat": "Changes compare the two most recent periods that are not marked likely incomplete. They can still be revised.",
+            "movers": mv, "movers_caveat": "Changes compare the two most recent periods that are not marked likely incomplete. They can still be revised. Yearly figures are not listed, and both figures are the source's own.",
             "new_flags": newly, "corrections": corr}
 
 

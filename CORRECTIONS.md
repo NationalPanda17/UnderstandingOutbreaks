@@ -3,6 +3,36 @@
 Hand-edited log of corrected errors on the site. Each entry starts with `## YYYY-MM-DD — title`. An optional
 `<!-- type: correction|mapping|pipeline -->` line sets the label shown on the public changelog page.
 
+## 2026-12-24 — COVID-19 and influenza figures were shown up to three months late
+<!-- type: correction -->
+The site leaves out the newest weeks of a series while countries are still reporting them. That number of weeks was
+estimated from all corrections a source makes, including corrections to figures from years ago, and came out at the
+maximum of 12. On 24 December 2026 the home page therefore showed COVID-19 for the week of 7 September (22,684 cases)
+and influenza for the week of 28 September (14,101 detections), although well-reported weeks up to mid-November were
+already in the data and much higher. Maps, trends and statistical notes stopped at the same weeks. The figures shown
+were correct for their dates. The estimate now looks only at how recent weeks change.
+
+## 2026-12-24 — Some notices were filed under the wrong country, or under none
+<!-- type: correction -->
+About 40 notices name a country in a way this site did not read, for example "Nipah virus infection-India" with no
+space before the dash. Most were shown as "several countries or global". A few were attached to another country's
+outbreak: MERS in the United Arab Emirates and in Oman under Saudi Arabia, Marburg virus disease in Tanzania under
+Rwanda, and polio in Israel under Papua New Guinea. Worldwide or regional notices were also attached to a single
+country, for example two CDC notices about polio in about 30 countries to the outbreak in Syria, which gave it a wrong
+date and number of notices. All are now separate events. Old addresses lead to the event the page was about.
+
+## 2026-12-24 — Weekly briefings listed yearly dengue figures as changes of the week
+<!-- type: correction -->
+"Largest changes in reported counts" compared dengue in 2024 with 2023 in weekly briefings, although neither
+figure was new. The earlier figure was worked out from a rounded percentage, so it differed slightly from the source's.
+The lists of earlier weeks are withdrawn. New briefings list only weekly or monthly figures that the source published
+or revised that week, with the source's own numbers.
+
+## 2026-12-24 — Weekly mpox totals rose and fell with the reporting calendar
+<!-- type: mapping -->
+About 50 countries report mpox once a month, all dated in the same week, so the weekly world total rose about three- to fivefold in
+those weeks. The site now leads with monthly totals. The weekly figures are unchanged and remain available.
+
 ## 2026-12-24 — The Ebola outbreak in the DR Congo was shown as declared over
 <!-- type: correction -->
 From 18 December 2026 this site showed the Ebola event covering the DR Congo, Uganda, Kenya and Nigeria as "declared
@@ -12,8 +42,9 @@ that sentence as the end of the whole event. The error also removed the event fr
 home page and the map. An event now counts as over only when notices state the end in every country it covers.
 
 Four older events were also shown as declared over because of a sentence about an earlier outbreak: cholera in
-Mozambique (2023), hepatitis E in Chad (2022), polio in Sudan (2023) and Ebola in the DR Congo (2022). They now show
-"no recent update". No counts were affected.
+Mozambique (2023), hepatitis E in Chad (2022), polio in Sudan (2023) and Ebola in the DR Congo (2022). The first
+three now show "no recent update". The Ebola event is declared over again, this time from the notice of 29 September
+2022 that states its end. No counts were affected.
 
 ## 2026-11-25 — Archive notices from 1998 to 2021 were shown as recent outbreaks
 <!-- type: correction -->
