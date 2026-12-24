@@ -10,10 +10,10 @@ reads no data, writes no data and has no public address.
 | --- | --- |
 | Minute 47 of every even hour | `check-notices.yml` |
 | 05:17 | `update-data.yml` (always rebuilds and deploys) |
-| 11:17, 17:17, 23:17 | `update-data.yml` with `only_if_changed` (deploys only when something changed) |
+| 17:17 | `update-data.yml` with `only_if_changed` (deploys only when something changed) |
 | 00:33, 06:33, 12:33, 18:33 | nothing: checks that the live site is being updated (see Alarm) |
 
-The update schedules stay in the workflow files as a fallback, and the notice check has a sparser one (four times a day). A full update started by GitHub's own timer is skipped
+The update schedules stay in the workflow files as a fallback, and the notice check has a sparser one (twice a day). A full update started by GitHub's own timer is skipped
 when another full update ran in the previous three hours, so a late fallback run does not repeat the work.
 
 ## Setting it up

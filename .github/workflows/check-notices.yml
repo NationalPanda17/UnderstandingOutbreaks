@@ -3,11 +3,11 @@ name: Check for new notices
 # When a feed lists a notice the live site does not have yet, it starts the full "Update data and deploy" workflow.
 # It changes nothing itself: no data is written, no pull request is opened. Every two hours keeps the
 # project inside the free Actions minutes of a private repository; it never falls in an hour of the full update.
-# An external timer (scheduler/) starts this on time; the schedule below is the fallback, four times a day, for when the
+# An external timer (scheduler/) starts this on time; the schedule below is the fallback, twice a day, for when the
 # timer is unavailable.
 on:
   schedule:
-    - cron: "7 1,7,13,19 * * *"
+    - cron: "7 7,19 * * *"
   workflow_dispatch:
 permissions:
   contents: read

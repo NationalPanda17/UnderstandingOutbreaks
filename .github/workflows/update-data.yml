@@ -1,5 +1,5 @@
 name: Update data and deploy
-# Data update, every six hours. An external timer (scheduler/) starts it on time; the schedules below are the fallback. The 05:17 UTC run always rebuilds and deploys; the other three stop after
+# Data update, twice a day. An external timer (scheduler/) starts it on time; the schedules below are the fallback. The 05:17 UTC run always rebuilds and deploys; the 17:17 run stops after
 # the pipeline step when nothing changed (no new or revised value, no change to an outbreak), so an unchanged run
 # publishes nothing and saves no snapshot. A manual run, and a run started by the hourly notice check, always deploy
 # (a manual run can ask for the stop-when-unchanged behaviour with the only_if_changed input).
@@ -9,11 +9,11 @@ name: Update data and deploy
 on:
   schedule:
     - cron: "17 5 * * *"
-    - cron: "17 11,17,23 * * *"
+    - cron: "17 17 * * *"
   workflow_dispatch:
     inputs:
       linkcheck: { description: "Also check source links", type: boolean, default: false }
-      only_if_changed: { description: "Stop after the pipeline when nothing changed (as the extra scheduled runs do)", type: boolean, default: false }
+      only_if_changed: { description: "Stop after the pipeline when nothing changed (as the 17:17 run does)", type: boolean, default: false }
   workflow_call:
     inputs:
       linkcheck: { type: boolean, default: false }
@@ -24,9 +24,9 @@ permissions:
   actions: write   # only to start the live-site health check after a deploy
 concurrency: { group: update-data, cancel-in-progress: false }
 env:
-  # 'false' only for the three extra scheduled runs, which deploy only when something changed. The daily run, the
+  # 'false' only for the 17:17 run, which deploys only when something changed. The daily run, the
   # weekly run, and runs started by a person or by the notice check always deploy.
-  ALWAYS_DEPLOY: ${{ github.event.schedule != '17 11,17,23 * * *' && inputs.only_if_changed != true }}
+  ALWAYS_DEPLOY: ${{ github.event.schedule != '17 17 * * *' && inputs.only_if_changed != true }}
   # Two buckets, on purpose. R2_BUCKET is public and holds only files that may be redistributed (tool runtimes and
   # the redistributable part of the raw archive). R2_STATE_BUCKET is private and holds pipeline state, which
   # includes raw source files whose licence does not allow redistribution. State is never written to the public bucket.
@@ -56,7 +56,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           go=true
-          if [ "${{ github.event.schedule }}" = "17 5 * * *" ] || [ "${{ github.event.schedule }}" = "17 11,17,23 * * *" ]; then
+          if [ "${{ github.event.schedule }}" = "17 5 * * *" ] || [ "${{ github.event.schedule }}" = "17 17 * * *" ]; then
             last=$(gh api "repos/${{ github.repository }}/actions/workflows/update-data.yml/runs?per_page=15" \
               --jq '[.workflow_runs[] | select(.id != ${{ github.run_id }} and .conclusion != "failure" and .conclusion != "cancelled" and .conclusion != "skipped") | .created_at][0] // ""' || echo "")
             if [ -n "$last" ]; then

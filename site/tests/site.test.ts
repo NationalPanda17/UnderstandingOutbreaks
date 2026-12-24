@@ -482,7 +482,7 @@ describe('external timer (scheduler/)', () => {
     const env = { GITHUB_TOKEN: 'test-token', GITHUB_REPOSITORY: 'example/repo' };
     const calls: { url: string; init: any }[] = [];
     const answer = (statuses: number[]) => async (url: string, init: any) => { calls.push({ url, init }); const s = statuses.shift()!; return { status: s, text: async () => 'body' } as any; };
-    expect(await dispatch(env, planFor('17 11,17,23 * * *'), answer([204]))).toBe(204);
+    expect(await dispatch(env, planFor('17 17 * * *'), answer([204]))).toBe(204);
     expect(calls[0].url).toBe('https://api.github.com/repos/example/repo/actions/workflows/update-data.yml/dispatches');
     expect(JSON.parse(calls[0].init.body)).toEqual({ ref: 'main', inputs: { only_if_changed: 'true' } });
     expect(calls[0].init.headers.authorization).toBe('Bearer test-token');

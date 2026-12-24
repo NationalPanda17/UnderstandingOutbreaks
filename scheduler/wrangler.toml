@@ -10,7 +10,7 @@ workers_dev = false          # no public address: the Worker only runs on its cr
 crons = [
   "47 */2 * * *",
   "17 5 * * *",
-  "17 11,17,23 * * *",
+  "17 17 * * *",
   "33 */6 * * *",
 ]
 

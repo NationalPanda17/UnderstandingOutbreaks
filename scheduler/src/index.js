@@ -19,8 +19,8 @@ export const PLAN = {
   '47 */2 * * *': { workflow: 'check-notices.yml', inputs: {} },
   // daily full update: always rebuilds and deploys
   '17 5 * * *': { workflow: 'update-data.yml', inputs: {} },
-  // the other three six-hourly updates: deploy only when something changed
-  '17 11,17,23 * * *': { workflow: 'update-data.yml', inputs: { only_if_changed: 'true' } },
+  // second update of the day: deploys only when something changed
+  '17 17 * * *': { workflow: 'update-data.yml', inputs: { only_if_changed: 'true' } },
 };
 
 /** The alarm: four times a day, at times when nothing is being started. */
