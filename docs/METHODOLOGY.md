@@ -165,11 +165,13 @@ miss real changes. Annual series are not flagged. Parameters are published in `/
   is less harmful than a false one.
   - Only three forms of sentence count, and only when they name the country: "COUNTRY declared (or announced) the end of
     the DISEASE outbreak", "the DISEASE outbreak in COUNTRY was declared over", and "outbreaks were declared over in A,
-    B and C". A sentence that names no country, such as "the Ministry of Health declared the end", is not used.
+    B and C". A sentence that names no country, such as "the Ministry of Health declared the end", is not used, and
+    neither is one in which a state, a province or another country declares.
   - The sentence is not used when it is about a plan, a condition, a denial, an earlier outbreak, another disease, a
     phase or a response campaign, when it names a second country or a place within the country, when its date is after
-    the notice or more than 45 days before it, or when it or a later sentence of the notice says that the outbreak
-    continues or reports a new case or outbreak after the ending.
+    the notice or more than 45 days before it, or when it or another sentence of the notice says that the outbreak
+    continues or reports a new case or outbreak after the ending. These checks compare wording, so a phrase they do not
+    know can still be missed.
   - A country is open again when a later notice reports on it, or on many or unnamed countries, without repeating the
     ending.
   - Each ending is published with its sentence, date and notice (`countries_over`).

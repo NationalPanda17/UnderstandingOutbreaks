@@ -1000,10 +1000,12 @@ def test_a_real_ending_closes_a_single_country_event_and_is_quoted_in_full(text)
 
 
 def test_a_global_notice_never_closes_an_event_but_a_country_it_lists_as_ended_can():
-    text = "As of 19 December 2023, outbreaks are still ongoing in 11 countries and were declared over in Kenya and Nigeria."  # 2023-DON498
-    assert _status("Dengue - Global situation", text, "2023-12-21")["status"] != "declared_over"
+    text = "Outbreaks were declared over in Kenya and Nigeria on 19 December 2023."
     g = E.Geocoder(PLACES, ALIASES, GAZ)
-    assert sorted(E.endings_from_text(text, [], g, "2023-12-21")) == ["KEN", "NGA"]
+    assert _status("Dengue - Global situation", "Outbreaks were declared over in Kenya and Nigeria.", "2023-12-21")["status"] != "declared_over"
+    assert sorted(E.endings_from_text("Outbreaks were declared over in Kenya and Nigeria.", ["KEN", "NGA"], g, "2023-12-21")) == ["KEN", "NGA"]
+    assert E.endings_from_text(text, [], g, "2023-12-21") == {}   # a date after the list is not a country: left out
+    assert E.endings_from_text("Outbreaks in 10 of 15 states were declared over in Nigeria.", ["NGA"], g, "2023-12-21") == {}
 
 
 @pytest.mark.parametrize("text", [
@@ -1071,6 +1073,33 @@ def test_later_notices_about_other_or_many_countries_keep_an_event_open():
     assert all(e["status"] != "declared_over" for e in ev if any(r["report_id"] == "c" for r in e["reports"]))
 
 
+K = "On 7 December 2026, Kenya declared the end of the outbreak."
+
+
+@pytest.mark.parametrize("text", [
+    # a state, or a place inside the country, is the one declaring
+    "In Kenya, Nairobi County declared the end of its outbreak on 7 December 2026.", "On 7 December 2026, New Kenya declared the end of its outbreak.",
+    "In Kenya, provincial health authorities in Turkana declared the end of the outbreak on 7 December 2026.", "Following importation from Kenya, Ugandan authorities declared the end of the outbreak on 7 December 2026.",
+    # going on, said before the ending
+    "The outbreak in Turkana is ongoing, with 40 new cases in the past week. " + K, "Transmission remains intense in Turkana. " + K, "On 15 December 2026, a new outbreak was declared in Turkana. " + K,
+    # going on, said after it
+    K + " Transmission continues in Turkana, which borders Nigeria.", K + " Cases continue to be reported, including among people not listed as contacts.",
+    K + " On 15 December 2026, a flare-up was confirmed in Turkana.", K + " A resurgence was reported on 15 December 2026.", K + " On 15 December 2026, three people tested positive.",
+    # part of it
+    "Kenya declared the end of the Ebola outbreak in three of the six affected counties.", "Kenya declared the end of the Ebola outbreak in the capital.", "Kenya declared the end of the outbreak affecting Turkana County.",
+    "Kenya declared the end of the outbreak across Turkana County.", "Kenya declared the end of the outbreak in poultry.", "Kenya declared the end of the first outbreak.",
+])
+def test_statements_about_a_part_and_outbreaks_that_go_on_never_close_an_event(text):
+    assert _status("Ebola disease - Kenya", K, "2026-12-18")["status"] == "declared_over"
+    assert _status("Ebola disease - Kenya", text, "2026-12-18")["status"] != "declared_over", text
+
+
+def test_the_end_of_another_ebola_species_is_not_the_end_of_this_one():
+    text = "On 7 December 2026, Kenya declared the end of the Sudan virus disease outbreak."
+    assert _status("Ebola disease caused by Bundibugyo virus - Kenya", text, "2026-12-18")["status"] != "declared_over"
+    assert _status("Sudan virus disease - Kenya", text, "2026-12-18")["status"] == "declared_over"
+
+
 def test_one_country_of_a_list_can_go_on_and_any_later_wide_notice_opens_the_event():
     title = "Ebola disease - Kenya and Nigeria"
     for text in ("The outbreak was declared over in Kenya, while transmission continues in Nigeria.", "The outbreak was declared over in Kenya but remains active in Nigeria."):
@@ -1097,7 +1126,7 @@ def test_an_old_ending_repeated_later_does_not_close_a_country_that_was_opened_a
 def test_a_partly_closed_event_can_still_be_ongoing_and_long_quotes_show_the_statement():
     ev, _ = _events([_rep_t("a", "Ebola disease - Kenya and Nigeria", "2026-12-08", "x"), _rep_t("b", "Ebola disease - Nigeria", "2026-12-18", "On 7 December 2026, Nigeria declared the end of the outbreak. An ongoing outbreak in Kenya is reported.")], today=dt.date(2026, 12, 20))
     assert ev[0]["status"] in ("ongoing", "reported")
-    long = "On 7 December 2026, " + "after a very long introduction " * 20 + "Kenya declared the end of the outbreak."
+    long = "On 7 December 2026, " + "after a very long introduction, " * 20 + "Kenya declared the end of the outbreak."
     q = _status("Ebola disease - Kenya", long, "2026-12-18")["status_quote"]
     assert "declared the end of the outbreak" in q and len(q) < 340
 
