@@ -9,7 +9,7 @@ import { CiteButton } from './Cite';
 import { SourceChip, useApp } from './SourceChip';
 
 /** Grouping method as published in events/index.json (methods.grouping). Kept in step by a test. */
-export const GROUPING = { version: '3', max_gap_days: 120, max_notice_countries: 10 };
+export const GROUPING = { version: '4', max_gap_days: 120, max_notice_countries: 10 };
 
 export function eventProv(core: Core, e: EventIdx, snapshot: string | null): Prov {
   return {
