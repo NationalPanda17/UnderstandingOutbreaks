@@ -6,7 +6,8 @@ answers in ``config/status_reviews.yaml``.
 """
 from __future__ import annotations
 
-from .events import TRAVEL_TITLE_RX, id_fits, rank_event
+from .core import load_yaml
+from .events import NO_RECENT_UPDATE_DAYS, TRAVEL_TITLE_RX, id_fits, rank_event
 
 # Cases that grew by at least this much between the last two notices with a count are "still rising".
 RISING = {"min_share": 0.05, "min_cases": 10}
@@ -25,6 +26,20 @@ def cases_rising(event: dict) -> tuple[int, int] | None:
     return (a, b) if b - a >= max(RISING["min_cases"], RISING["min_share"] * a) else None
 
 
+def read_status_reviews(path) -> tuple[list, list[str]]:
+    """(entries, problems) of the reviews file. A mistake in the file is reported and never stops an update."""
+    try:
+        doc = load_yaml(path)
+    except Exception as e:  # noqa: BLE001 - any unreadable file means the same: no reviews, and a person is told
+        return [], [f"the file could not be read, so no review was applied ({type(e).__name__})"]
+    if doc is None:
+        return [], []
+    reviews = doc.get("reviews") if isinstance(doc, dict) else None
+    if reviews is None and isinstance(doc, dict) and "reviews" in doc:
+        return [], []
+    return (reviews, []) if isinstance(reviews, list) else ([], ["the file needs one list named `reviews`, so no review was applied"])
+
+
 def hold_doubtful_closures(events: list[dict], history: dict, reviews: list[dict]) -> tuple[list[str], list[str]]:
     """Keep an event open when it would close while its case count is still rising, until a person decides.
 
@@ -35,7 +50,9 @@ def hold_doubtful_closures(events: list[dict], history: dict, reviews: list[dict
     by_id: dict[str, dict] = {}
     problems = []
     for rv in reviews:
-        if rv.get("status") != "declared_over" or rv.get("action") not in ("approve", "reject") or not rv.get("event_id"):
+        if not isinstance(rv, dict) or not isinstance(rv.get("event_id"), str):
+            problems.append(f"{rv!r}: each entry needs event_id, status and action")
+        elif rv.get("status") != "declared_over" or rv.get("action") not in ("approve", "reject"):
             problems.append(f"{rv.get('event_id')}: needs event_id, status: declared_over and action: approve or reject")
         else:
             by_id[rv["event_id"]] = rv
@@ -49,6 +66,12 @@ def hold_doubtful_closures(events: list[dict], history: dict, reviews: list[dict
         past = [h for h in history.get(e["event_id"], [])]
         already = bool(past) and past[-1].get("status") == "declared_over"
         rise = None if already else cases_rising(e)
+        ended = max((o["as_of"] for o in (e.get("countries_over") or {}).values()), default="")
+        if rv and rv["action"] == "approve" and str(rv.get("reviewed", ""))[:10] < ended:
+            # an approval is about the ending it was written for, not about a later one of the same event
+            if rise:
+                problems.append(f"{rv['event_id']}: approved on {rv.get('reviewed', 'no date')}, before the notice of {ended} that states the ending; add the date of a new review")
+            rv = None
         if rv and rv["action"] == "approve":
             e["review"] = {"status": "declared_over", "action": "approved", "date": str(rv.get("reviewed", ""))}
             continue
@@ -56,12 +79,15 @@ def hold_doubtful_closures(events: list[dict], history: dict, reviews: list[dict
             continue
         quote = e["status_quote"]
         before = past[-1]["status"] if past and past[-1].get("status") in ("reported", "ongoing") else "reported"
-        e.update(status=before, status_basis="source-stated" if before == "ongoing" else "source-published", status_quote=None)
+        if e["days_since_last_report"] > NO_RECENT_UPDATE_DAYS:
+            before = "no_recent_update"
+        basis = {"ongoing": "source-stated", "no_recent_update": "recency-indicator"}.get(before, "source-published")
+        e.update(status=before, status_basis=basis, status_quote=None)
         e["quality_flags"] = [*e["quality_flags"], "ending-held-for-review" if not rv else "ending-rejected-by-review"]
         e["rank"] = rank_event(e)
         if not rv:
             held.append(f"`{e['event_id']}`: a notice says “{quote}”, but reported cases went from {rise[0]:,} to {rise[1]:,} between its last two notices with a count. "
-                        f"It stays “{before}”. See {e['reports'][-1]['url']}")
+                        f"It stays “{before.replace('_', ' ')}”. See {e['reports'][-1]['url']}")
     return held, problems
 
 

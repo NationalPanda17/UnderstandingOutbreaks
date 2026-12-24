@@ -1350,3 +1350,69 @@ def test_a_headline_far_behind_the_newest_well_reported_period_is_reported():
     well = checks.newest_well_reported(n, 63)
     assert well == "2026-11-30" and checks.headline_behind(well, "2026-09-07", "W") == 12   # COVID-19 on 24 December 2026
     assert checks.headline_behind(well, "2026-11-16", "W") == 0 and checks.headline_behind(None, "2026-11-16", "W") == 0
+
+
+# ---------------------------------------------------------------- found by the independent review of 24 December 2026
+
+def test_a_renamed_event_keeps_its_history_and_is_not_judged_again():
+    from uo import checks
+    reps = [_rep_t("a", "Ebola disease-Kenya", "2026-05-20", "A total of 100 confirmed cases were reported."),
+            _rep_t("b", "Ebola disease-Kenya", "2026-06-08", "A total of 200 confirmed cases were reported. On 7 June 2026, Kenya declared the end of the outbreak.")]
+    old = "ebola-multi-202605-aaaaaa"
+    history = {old: [{"snapshot_id": "20260609T000000Z", "status": "declared_over"}]}
+    ev, _ = _events(reps, {"a": old, "b": old}, today=dt.date(2026, 12, 24))
+    assert ev[0]["event_id"].startswith("ebola-ken-") and ev[0]["supersedes"] == [old]
+    E.carry_history(ev, history)
+    held, _ = checks.hold_doubtful_closures(ev, history, [])
+    assert held == [] and ev[0]["status"] == "declared_over" and history[ev[0]["event_id"]] == history[old]
+    # with no history at all it is held, and shown as an old event rather than a current one
+    ev, _ = _events(reps, {}, today=dt.date(2026, 12, 24))
+    held, _ = checks.hold_doubtful_closures(ev, {}, [])
+    assert len(held) == 1 and (ev[0]["status"], ev[0]["status_basis"]) == ("no_recent_update", "recency-indicator")
+
+
+@pytest.mark.parametrize("text", ["reviews: [ebola-x]", "reviews: [null]", "reviews: [{event_id: [a], status: declared_over, action: approve}]", "- a", "reviews: {a: 1}", "reviews: [", "x: 1"])
+def test_a_mistake_in_the_reviews_file_is_reported_and_stops_nothing(tmp_path, text):
+    from uo import checks
+    f = tmp_path / "r.yaml"
+    f.write_text(text)
+    reviews, unreadable = checks.read_status_reviews(f)
+    _, problems = checks.hold_doubtful_closures([], {}, reviews)
+    assert len(unreadable + problems) == 1
+    assert checks.read_status_reviews(core.CONFIG / "status_reviews.yaml") == ([], [])
+
+
+def test_an_approval_does_not_cover_a_later_ending():
+    e, held, problems = _closing(100, 200, reviews=[{"action": "approve", "reviewed": "2026-11-01"}])
+    assert e["status"] == "reported" and len(held) == 1 and len(problems) == 1
+
+
+@pytest.mark.parametrize("title", ["Dengue - South-East Asia", "Dengue - Asia", "Dengue - Western Pacific", "Dengue - Latin America", "Dengue - several countries", "Dengue: Eastern Mediterranean situation"])
+def test_a_regional_notice_never_joins_the_event_of_one_country(title):
+    ev, _ = _events([_rep_t("a", "Dengue - Kenya", "2026-12-01"), _rep_t("b", title, "2026-12-10")], today=dt.date(2026, 12, 24))
+    assert sorted(len(e["reports"]) for e in ev) == [1, 1]
+
+
+def test_the_middle_east_in_a_disease_name_is_not_a_region():
+    assert not E.WIDE_TITLE_RX.search("Middle East respiratory syndrome coronavirus") and E.WIDE_TITLE_RX.search("Cholera - Middle East")
+
+
+def test_one_worldwide_notice_does_not_keep_the_others_apart():
+    ev, _ = _events([_rep_t("a", "Ebola disease - Haiti and Kenya", "2026-12-01"), _rep_t("g", "Ebola disease - Global update", "2026-12-03"),
+                     _rep_t("b", "Ebola disease: Multi-country outbreak 2026", "2026-12-05")], today=dt.date(2026, 12, 24))
+    assert sorted([r["report_id"] for r in e["reports"]] for e in ev) == [["a", "b"], ["g"]]
+
+
+@pytest.mark.parametrize("title,want", [("Mpox clade I in a person with travel to Uganda, Germany", []), ("Lassa fever, Kenya, ex-Nigeria", []), ("Lassa fever - Kenya (ex-Nigeria)", ["KEN"]),
+                                        ("Measles in Travelers Returning from Kenya", [])])
+def test_a_travellers_country_is_not_where_the_outbreak_is(title, want):
+    assert _events([_rep_t("a", title, "2026-12-01")], today=dt.date(2026, 12, 24))[0][0]["countries"] == want
+
+
+def test_a_series_added_by_this_site_is_not_news_from_the_source():
+    from uo.publish import weekly_movers
+    m = {"disease": "x", "iso3": "AAA", "value": 500.0, "prev_value": 100.0, "change_pct": 400.0, "abs_change": 400.0, "period": "2026-11-01", "prev_period": "2026-10-01", "period_type": "M", "skey": "x.y.cases.M"}
+    row = lambda s, snap: {"series_id": s, "period": "2026-11-01", "snapshot_id": snap, "value": 500.0}
+    old, new = row("x.y.cases.W.AAA", "20261101T000000Z"), row("x.y.cases.M.AAA", "20261224T000000Z")
+    assert weekly_movers([m], pd.DataFrame([old, new]), "2026-12-17") == []
+    assert len(weekly_movers([m], pd.DataFrame([old, row("x.y.cases.M.AAA", "20261110T000000Z"), new]), "2026-12-17")) == 1

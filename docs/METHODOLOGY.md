@@ -46,7 +46,9 @@ written with the failing source, the error, the last good snapshot and a schema 
 - Periods: ISO weeks starting Monday; months; years. Daily values are summed into ISO weeks and an unfinished final
   week is dropped (`sum_daily_to_iso_week` v1). Mpox is also summed into calendar months (`sum_daily_to_month` v1),
   and the site leads with those: about 50 countries report once a month, all dated in the same week, which made the
-  weekly world total jump every fourth or fifth week although nothing had changed.
+  weekly world total jump every fourth or fifth week although nothing had changed. A month holds four or five weekly
+  reports, so a month with five can look about a quarter higher; changes between these months are not listed in the
+  briefing.
 - Values are kept exactly as published. Missing is never zero.
 - Each series keeps its source, metric, case definition (confirmed, probable, suspected, notified, unknown, mixed,
   not applicable), the source's own wording for the definition, and its surveillance system. Different definitions
@@ -70,7 +72,7 @@ resolution it offers with national coverage. Other series remain selectable in A
 |---|---|
 | Influenza | WHO FluNet laboratory detections, summed over surveillance systems (site-derived) |
 | COVID-19 | WHO confirmed cases, weekly |
-| Mpox | WHO confirmed cases, weekly sums of daily values (site-derived) |
+| Mpox | WHO confirmed cases, monthly sums of daily values (site-derived); the weekly sums are also available |
 | Measles | WHO provisional monthly total (lab-confirmed + epi-linked + clinically compatible) |
 | Cholera | Annual reported cases (Our World in Data, from WHO) |
 | Polio | Annual officially reported cases (WHO immunization data) |
@@ -109,7 +111,9 @@ before that share stays below 5% for two ages in a row, at least the configured 
 count, also those that never changed, and only the 13 newest periods are compared, so corrections to old data cannot
 hide recent weeks. Until two such snapshots and 20 values per age exist, the configured default is used and labelled
 "configured default" (weekly 2, mpox 4 weeks or 1 month, monthly 2, yearly 0). Single countries can still be revised
-after a period counts as settled.
+after a period counts as settled. A figure that a country reports late for the first time is not a change: thin recent
+periods are found by the count of reporting countries below. One large country that is always late is found by neither
+rule, so a recent world total can still rise when its report arrives.
 
 `reporter_completeness` v1 (`signals.completeness_lag`), weekly and monthly sources: "usual" is the median number of
 places reporting per period over the periods 16 to 5 before the newest one. Walking back from the newest period, a

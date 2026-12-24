@@ -34,10 +34,11 @@ MAX_NOTICE_COUNTRIES = 10
 GROUP_METHOD = {"name": "group_by_disease_place_gap", "version": "4", "max_gap_days": 120, "merge_countryless": True,
                 "max_notice_countries": MAX_NOTICE_COUNTRIES, "global_notices_stay_separate": True}
 # Titles about the world or a region, and titles about an outbreak in several countries that they do not name.
-WIDE_TITLE_RX = re.compile(r"\b(?:global|globe|worldwide|world|regions?|hemisphere|africa|african|americas|europe|european|eu/eea)\b", re.I)
+WIDE_TITLE_RX = re.compile(r"\b(?:global|globe|worldwide|world|international|regions?|regional|continents?|hemisphere|africa|african|americas?|caribbean|europe|european|eu/eea|"
+                           r"asia|asian|pacific|oceania|mediterranean|balkans?|sahel|middle east(?! respiratory)|(?:several|multiple|many|various) (?:countries|locations|areas))\b", re.I)
 MULTI_TITLE_RX = re.compile(r"\bmulti[- ]?(?:country|countries|locations?)\b", re.I)
 # A traveller's country of return is not where the outbreak is.
-TRAVEL_TITLE_RX = re.compile(r"\b(?:travell?ers?|return(?:ing|ed)|imported)\b", re.I)
+TRAVEL_TITLE_RX = re.compile(r"\b(?:travel(?:l?ers?|l?ed|l?ing)?|return(?:ing|ed)|imported|acquired in|ex-(?=\w))", re.I)
 PLACE_METHOD = {"name": "title_place", "version": "2"}
 # Event cards show a case or death count only when it can be read as one number: at most this many countries,
 # and a stated case definition. Otherwise the figures stay on the event page, each with its quoted source phrase.
@@ -693,6 +694,9 @@ def normalize_reports(reports: list[dict], normalizer: DiseaseNormalizer, geocod
         by_report.setdefault(str(rv.get("report_id")), []).append(rv)
     for r in reports:
         dpart, ppart = title_parts(r["title"])
+        away = TRAVEL_TITLE_RX.search(ppart)
+        if away:   # "Germany (ex-Nigeria)" is about Germany; "Travelers Returning from Cuba" names no place
+            ppart = ppart[:away.start()]
         countries = geocoder.countries(ppart) if ppart else []
         if not countries:
             found = title_place(re.sub(r"^Level\s+\d\s*[-–]\s*", "", r["title"].strip()), geocoder)
@@ -811,18 +815,26 @@ def group_events(reports: list[dict], id_map: dict[str, str], today: dt.date) ->
 
     gap = dt.timedelta(days=GROUP_METHOD["max_gap_days"])
     for g0 in [g for g in groups if not g["countries"] and g["disease"] != "other"]:
-        a0, b0 = span(g0)
-        over = [g for g in groups if g is not g0 and g["disease"] == g0["disease"] and g["countries"]
-                and span(g)[0] - gap <= b0 and a0 <= span(g)[1] + gap]
-        if len(over) != 1 or not all(may_join(r, over[0]["countries"]) for r in g0["reports"]):
+        # Each notice is judged by its own title: one about the world does not keep the others apart.
+        alike = [g for g in groups if g is not g0 and g["disease"] == g0["disease"] and g["countries"]]
+        joining = [r for r in g0["reports"] if any(may_join(r, g["countries"]) for g in alike)]
+        if not joining:
+            continue
+        a0, b0 = dt.date.fromisoformat(joining[0]["published"]), dt.date.fromisoformat(joining[-1]["published"])
+        over = [g for g in alike if span(g)[0] - gap <= b0 and a0 <= span(g)[1] + gap]
+        if len(over) != 1 or not all(may_join(r, over[0]["countries"]) for r in joining):
             continue
         tgt = over[0]
-        tgt["reports"] = sorted(tgt["reports"] + g0["reports"], key=lambda x: (x["published"], x["report_id"]))
-        tgt["first_report"] = min(tgt["first_report"], g0["first_report"])
-        tgt["last_report"] = max(tgt["last_report"], g0["last_report"])
+        tgt["reports"] = sorted(tgt["reports"] + joining, key=lambda x: (x["published"], x["report_id"]))
+        tgt["first_report"] = min(tgt["first_report"], joining[0]["published"])
+        tgt["last_report"] = max(tgt["last_report"], joining[-1]["published"])
         tgt.setdefault("merged_countryless", 0)
-        tgt["merged_countryless"] += len(g0["reports"])
-        groups.remove(g0)
+        tgt["merged_countryless"] += len(joining)
+        left = [r for r in g0["reports"] if r not in joining]
+        if left:
+            g0.update(reports=left, first_report=left[0]["published"], last_report=left[-1]["published"], name_in_source=left[0]["disease_name_in_source"])
+        else:
+            groups.remove(g0)
     superseded: dict = id_map.setdefault("__superseded__", {})
     events = []
     used: set[str] = set()
@@ -870,6 +882,19 @@ def group_events(reports: list[dict], id_map: dict[str, str], today: dt.date) ->
     for e in events:
         e["supersedes"] = sorted(o for o, n in superseded.items() if n == e["event_id"])
     return events
+
+
+def carry_history(events: list[dict], history: dict) -> None:
+    """An event under a new id keeps the record of the page it replaces (the most recent one if it replaces several).
+
+    Without it a renamed event looks new: its earlier published values disappear, and an outbreak that was already shown
+    as over would be judged again as if it were closing now.
+    """
+    for e in events:
+        if not history.get(e["event_id"]):
+            old = [history[o] for o in e.get("supersedes", []) if history.get(o)]
+            if old:
+                history[e["event_id"]] = [dict(h) for h in max(old, key=lambda h: h[-1]["snapshot_id"])]
 
 
 def event_endings(reps: list[dict]) -> tuple[dict, list[str]]:

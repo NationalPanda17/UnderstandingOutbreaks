@@ -115,7 +115,7 @@ export function Briefing({ week }: { week?: string }) {
         <ul class="brieflist">{movers.slice(0, 8).map((m) => { const meta = core.seriesByKey[m.skey]; return (
           <li key={m.disease + m.iso3}><a href={href(route, 'place/' + m.iso3, { d: m.disease })}><b>{placeName(core, m.iso3)}</b>, {diseaseName(core, m.disease)}</a>: {t('briefing.mover', { value: num(m.value), measure: measureInSentence(meta.metric, meta.case_definition), period: periodLabel(m.period, meta.period_type), prev: num(m.prev_value as number), prevPeriod: periodLabel(m.prev_period, meta.period_type) })}</li>
         ); })}</ul>
-      ) : <Empty>{t(d.movers.length ? 'briefing.moversWithdrawn' : 'briefing.noneMovers')}</Empty>}
+      ) : <Empty>{t(d.movers.some((m: any) => core.seriesByKey[m.skey]?.period_type === 'Y') ? 'briefing.moversWithdrawn' : 'briefing.noneMovers')}</Empty>}
       <HowToRead><p>{t('changes.moversCaveat')}</p><p>{t('briefing.moversNote')}</p></HowToRead>
 
       <h2>{t('briefing.alsoTitle')}</h2>

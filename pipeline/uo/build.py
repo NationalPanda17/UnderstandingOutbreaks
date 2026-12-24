@@ -323,8 +323,10 @@ def build_events(registry, diseases_doc, places, gazetteer, offline, now, status
     events = ev.group_events(reports, id_map, today)
     history: dict = read_json(STATE / "event_history.json", {})
     # Checks of what the site is about to say (uo.checks): doubtful closures are held, disagreements are reported.
-    status_reviews = (load_yaml(CONFIG / "status_reviews.yaml") or {}).get("reviews") or []
+    ev.carry_history(events, history)
+    status_reviews, unreadable = checks.read_status_reviews(CONFIG / "status_reviews.yaml")
     held, bad_reviews = checks.hold_doubtful_closures(events, history, status_reviews)
+    bad_reviews = unreadable + bad_reviews
     if held:
         record_issue("held-change", "Outbreak endings held for review",
                      "These outbreaks would now be shown as declared over, but their case counts were still rising. They stay open "
