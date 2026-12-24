@@ -22,8 +22,6 @@ jobs:
       - name: Build data from live sources (failures keep the last good data and write issue requests)
         working-directory: pipeline
         run: python -m uo.build
-      - uses: actions/upload-artifact@v4   # TEMPORARY, removed before review: built data for visual checks
-        with: { name: data, path: site/public/data, retention-days: 1 }
       - name: Source traceability tests (block deployment on any violation) and notebook tests
         working-directory: pipeline
         run: python -m pytest -q tests/test_traceability.py tests/test_notebooks.py
