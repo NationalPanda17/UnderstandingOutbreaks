@@ -18,18 +18,32 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       SCHEDULER_GITHUB_TOKEN: ${{ secrets.SCHEDULER_GITHUB_TOKEN }}
+      ALARM_WEBHOOK_URL: ${{ secrets.ALARM_WEBHOOK_URL }}
       WRANGLER_SEND_METRICS: "false"   # no usage telemetry from the deploy tool
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: "22" }
+      - name: Check the settings this needs
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set in the repository secrets."; exit 1
+          fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts")
+          if [ "$code" != "200" ]; then
+            echo "::error::The Cloudflare token cannot manage Workers (status $code). Edit the token in the Cloudflare dashboard, add the permission Account > Workers Scripts > Edit, then run this workflow again. See scheduler/README.md."; exit 1
+          fi
       - name: Deploy the Worker and its cron triggers
         working-directory: scheduler
-        run: npx --yes wrangler@4 deploy --var "GITHUB_REPOSITORY:${{ github.repository }}"
+        run: npx --yes wrangler@4.177.0 deploy --var "GITHUB_REPOSITORY:${{ github.repository }}"
       - name: Pass the GitHub token to the Worker as an encrypted secret
         if: env.SCHEDULER_GITHUB_TOKEN != ''
         working-directory: scheduler
-        run: printf '%s' "$SCHEDULER_GITHUB_TOKEN" | npx --yes wrangler@4 secret put GITHUB_TOKEN
+        run: printf '%s' "$SCHEDULER_GITHUB_TOKEN" | npx --yes wrangler@4.177.0 secret put GITHUB_TOKEN
+      - name: Pass the optional alarm address to the Worker as an encrypted secret
+        if: env.ALARM_WEBHOOK_URL != ''
+        working-directory: scheduler
+        run: printf '%s' "$ALARM_WEBHOOK_URL" | npx --yes wrangler@4.177.0 secret put ALARM_WEBHOOK_URL
       - name: Token not set yet
         if: env.SCHEDULER_GITHUB_TOKEN == ''
         run: |

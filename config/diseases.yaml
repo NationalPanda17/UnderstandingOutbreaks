@@ -161,6 +161,7 @@ diseases:
 # disease, undiagnosed illness, mixed-pathogen summaries and non-infectious events. They are matched exactly (after
 # case and accent folding), are never mapped to a disease, and no longer raise an "unmapped disease" issue.
 reviewed_unclassified:
+  - WHO's Global Public Health Intelligence Activities   # a yearly report on WHO's own work, not an outbreak
   - Acute fever and rash syndrome
   - Acute haemorrhagic fever syndrome
   - Suspected Acute Haemorrhagic Fever

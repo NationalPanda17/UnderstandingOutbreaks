@@ -5,12 +5,22 @@ compatibility_date = "2026-10-01"
 workers_dev = false          # no public address: the Worker only runs on its cron triggers
 
 [triggers]
-# UTC. Must match PLAN in src/index.js and the schedules in .github/workflows (a test checks all three).
+# UTC. The first three must match PLAN in src/index.js; the last is ALARM_CRON, which only checks that the live site
+# is being updated (a test checks this).
 crons = [
-  "47 0-4,6-10,12-16,18-22 * * *",
+  "47 */2 * * *",
   "17 5 * * *",
-  "17 11,17,23 * * *",
+  "17 17 * * *",
+  "33 */6 * * *",
 ]
 
 [observability]
 enabled = true               # each run and any error is kept in the Worker's logs
+
+[observability.traces]
+enabled = true
+
+[vars]
+# The alarm reads this file and compares its "generated_at" with the clock.
+MANIFEST_URL = "https://understandingoutbreaks.com/data/v1/manifest.json"
+MAX_AGE_HOURS = "36"         # the daily update always publishes, so 36 hours means at least one was missed
