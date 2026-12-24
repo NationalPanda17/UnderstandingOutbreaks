@@ -26,7 +26,7 @@ written with the failing source, the error, the last good snapshot and a schema 
   time-series sources are re-downloaded at most once a day (weekly sources daily, monthly weekly, yearly monthly).
   The 05:17 run always rebuilds and deploys. The other three deploy only when something changed (a new or revised
   value, or a change to an outbreak); otherwise nothing is published and no snapshot is saved.
-- **Every hour** in between, `uo.notice_check` reads the recent part of the three notice feeds and compares the
+- **Every two hours** in between, `uo.notice_check` reads the recent part of the three notice feeds and compares the
   notice ids with the list the last run published (`events/report_ids.json`). If a feed lists a notice the site does
   not have, it starts a full run. The check writes no data. A source it cannot read is skipped; the full run is what
   reports source failures.
