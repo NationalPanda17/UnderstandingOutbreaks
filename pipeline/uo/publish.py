@@ -371,6 +371,7 @@ def publish_all(ctx: Context, log) -> dict:
                 spec = pr.pivot_table(index="period", columns="iso3", values="spec", aggfunc="first")
                 pdet = pr.pivot_table(index="period", columns="iso3", values="det", aggfunc="first")
         latest = {}
+        summed_months = ptype == "M" and "chain_monthly" in ctx.datasets[mrow["dataset_id"]]
         for iso3 in piv.columns:
             col = piv[iso3]
             vals = [col.get(p, np.nan) for p in win]
@@ -405,13 +406,16 @@ def publish_all(ctx: Context, log) -> dict:
                     if len(present) < w:
                         rec["scaled_from_periods"] = len(present)
             latest[iso3] = rec
-            if tr.get("change_pct") is not None and tr["latest_complete"] >= ts.period_add(anchor, ptype, -2):
+            # A month this site adds up holds four or five weekly reports, so a change between two such months can be
+            # the calendar alone. It is never listed as a change.
+            if not summed_months and tr.get("change_pct") is not None and tr["latest_complete"] >= ts.period_add(anchor, ptype, -2):
                 movers.append({"disease": did, "iso3": iso3, "skey": dk, "period": tr["latest_complete"], "value": tr["value"],
                                "prev_period": tr["prev_period"], "prev_value": ts.safe(tr["prev_value"]), "change_pct": tr["change_pct"],
                                "abs_change": ts.safe(tr["value"] - tr["prev_value"]), "period_type": ptype})
         # A headline far behind the newest well-reported period is probably a mistake of this site, not of the source.
         by_n = dd.groupby("period")["iso3"].nunique().to_dict()
-        well = checks.newest_well_reported(by_n, (lg.get("completeness") or {}).get("usual_reporters"))
+        own = signals.completeness_lag(by_n, lg["data_edge"], ptype) if ptype in ("W", "M") else None   # of this series, not of the whole dataset
+        well = checks.newest_well_reported(by_n, (own or {}).get("usual_reporters"))
         behind = checks.headline_behind(well, anchor, ptype, ctx.datasets[mrow["dataset_id"]].get("headline_max_behind"))
         if behind:
             record_issue("headline-behind", "Headline figures far behind the data",
@@ -753,14 +757,19 @@ def weekly_movers(movers: list[dict], history: pd.DataFrame | None, start: str, 
     """The largest changes that belong in the briefing of the week from ``start``.
 
     A change belongs to the week in which the source first published or revised the newer of its two figures. Yearly
-    series never belong: a change between two years is not news of a week. Both figures are the source's own.
+    series never belong: a change between two years is not news of a week. Both figures are the source's own. A series
+    this site has only just added to a dataset it already had is not news from the source either.
     """
     out = [m for m in movers if m["period_type"] != "Y" and m["value"] is not None and m["prev_value"] is not None and abs(m["change_pct"]) >= 25
            and (m["value"] >= 50 or m["abs_change"] <= -50)]
     if history is None or not out:
         return []
     recent = history[history["snapshot_id"].str[:8] >= start.replace("-", "")]
-    news = set(zip(recent["series_id"], recent["period"]))
+    dataset = history["series_id"].str.split(".").str[:2].str.join(".")
+    first = history.groupby("series_id")["snapshot_id"].min()
+    began = history.groupby(dataset)["snapshot_id"].min()
+    added = {s for s, snap in first.items() if snap > began[".".join(s.split(".")[:2])]}
+    news = {(s, p) for s, p, snap in zip(recent["series_id"], recent["period"], recent["snapshot_id"]) if not (s in added and snap == first[s])}
     out = [m for m in out if (f"{m['skey']}.{m['iso3']}", m["period"]) in news]
     return sorted(out, key=lambda m: -abs(m["abs_change"]))[:limit]
 

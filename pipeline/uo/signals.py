@@ -91,11 +91,14 @@ def estimate_lag(history: pd.DataFrame, ptype: str, default_periods: int, snapsh
     * Age is counted from the source's newest period, because that is where the lag is applied. v1 counted from the
       calendar date, which added the source's publishing delay a second time.
 
+    A figure that a country reports late for the first time is not a change: thin recent periods are found by
+    ``completeness_lag``, which counts countries. A single large country that is always late is not found by either.
+
     A snapshot is compared once it is ``follow_up_days`` old, one per week. Until ``min_bases`` such snapshots and
     ``min_values`` values per age exist, the configured default is used and the result says so.
     """
     base = {"method": LAG_METHOD["name"], "method_version": LAG_METHOD["version"], "period_type": ptype,
-            "n_snapshots": 0, "n_values_compared": 0}
+            "n_snapshots": 0, "n_values_compared": 0, "n_revised_points": 0}
     default = {**base, "lag_periods": default_periods, "basis": "configured-default"}
     wait = {"W": 14, "M": 45, **(follow_up_days or {})}.get(ptype)
     if history is None or history.empty or wait is None or not snapshot_date:
@@ -117,6 +120,7 @@ def estimate_lag(history: pd.DataFrame, ptype: str, default_periods: int, snapsh
     h = history[history["period"] >= oldest].sort_values("snapshot_id", kind="stable")
     now = h.drop_duplicates(["series_id", "period"], keep="last").set_index(["series_id", "period"])["value"]
     moved, total, count = np.zeros(cap + 1), np.zeros(cap + 1), np.zeros(cap + 1, dtype=int)
+    n_changed = 0
     for sid in bases:
         then = h[h["snapshot_id"] <= sid].drop_duplicates(["series_id", "period"], keep="last")
         then = then[then["value"].notna()]
@@ -130,11 +134,12 @@ def estimate_lag(history: pd.DataFrame, ptype: str, default_periods: int, snapsh
         np.add.at(moved, age[keep], np.abs(v1 - v0))
         np.add.at(total, age[keep], np.maximum(np.abs(v1), np.abs(v0)))
         np.add.at(count, age[keep], 1)
+        n_changed += int((v1 != v0).sum())
     if (count[default_periods:] < min_values).any():
         return default
     share = np.divide(moved, total, out=np.zeros_like(moved), where=total > 0)
     lag = next((a for a in range(cap) if share[a] < rel_change and share[a + 1] < rel_change), cap)
-    return {**base, "n_values_compared": int(count.sum()), "lag_periods": int(min(max(lag, default_periods), cap)),
+    return {**base, "n_values_compared": int(count.sum()), "n_revised_points": n_changed, "lag_periods": int(min(max(lag, default_periods), cap)),
             "basis": "estimated-from-revisions", "change_by_age": [round(float(x), 4) for x in share]}
 
 

@@ -21,6 +21,9 @@ panel and export, so a change here must come with a version bump in the code.
 - `sum_daily_to_month` v1 (new): mpox by month, now the default mpox series. The weekly series is unchanged.
 - Weekly briefing: yearly figures are no longer listed, and the previous figure is the source's own (`prev_value`).
 - Checks before publishing (new): see METHODOLOGY.
+- An event that gets a new address keeps the record of the page it replaces.
+- The published `lag` object: `p90_age` is gone (v2 does not use it), `n_values_compared` and `change_by_age` are new.
+  `n_revised_points` now counts the compared values that changed.
 
 ## 2026-12-24 — When an outbreak counts as declared over
 

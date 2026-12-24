@@ -66,7 +66,7 @@ datasets:
     period_type: W
     derived: true
     surveillance_system_note: "Validated counts reported to WHO by national authorities."
-    case_definition_note: "Laboratory-confirmed mpox cases; probable cases are a separate series. About half of the countries report once a month, all dated in the same week, so weekly world totals jump in those weeks. Use the monthly totals to compare."
+    case_definition_note: "Laboratory-confirmed mpox cases; probable cases are a separate series. About half of the countries report once a month, all dated in the same week, so weekly world totals jump in those weeks. Monthly totals avoid that, but a month holds four or five weekly reports, so a month with five can look about a quarter higher."
     chain:
       - {op: sum_daily_to_iso_week, method_version: "1", params: {week_start: monday, drop_partial_last_week: true}}
     chain_monthly:
