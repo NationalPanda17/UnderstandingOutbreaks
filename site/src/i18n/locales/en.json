@@ -167,7 +167,7 @@
  "status.no_recent_update": "No recent update",
  "status.reported.explain": "An official source published a notice about this event recently. The notice does not state whether it is ongoing.",
  "status.ongoing.explain": "The latest official notice describes the event as ongoing.",
- "status.declared_over.explain": "The latest official notice says the outbreak was declared over.",
+ "status.declared_over.explain": "Official notices state that the outbreak has ended in every country of this event.",
  "status.no_recent_update.explain": "No official notice has been published for more than 90 days. This is a recency indicator, not a judgment that the outbreak ended.",
  "statusbasis.source-stated": "stated by the source",
  "statusbasis.source-published": "a notice was published",

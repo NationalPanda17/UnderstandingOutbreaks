@@ -160,8 +160,13 @@ miss real changes. Annual series are not flagged. Parameters are published in `/
   at most 120 days apart. A notice that matches two open groups joins them. Event ids persist between runs.
 - **Counts** (`regex_count_extraction` v1): the first stated case and death counts in the notice text, with the exact
   quoted phrase (at most 14 words) and the stated definition. Words are never converted to numbers.
-- **Status:** "ongoing" and "declared over" only when the latest notice says so; otherwise "reported"; after 90 days
-  without a notice, "no recent update", a recency indicator and not a judgment.
+- **Status** (`status_from_notice` v2): "ongoing" only when the latest notice says so. "Declared over" only when
+  notices state the end of the outbreak in every country of the event. An ending counts for the country named before
+  the statement ("Nigeria declared the end of …") or listed after it ("declared over in Chad, Guinea"), or for the
+  notice's own country when the sentence names none. Sentences about the future, a condition or an earlier outbreak,
+  and endings dated more than 45 days before the notice, are not read as endings. A later notice about a country
+  opens it again. Each ending is published with its sentence (`countries_over`). Otherwise the status is "reported",
+  and after 90 days without a notice "no recent update", a recency indicator and not a judgment.
 - **Summaries** (`template_summary` v1) are assembled in the interface from structured fields, with quoted phrases
   marked and the original notice linked. They contain no advice or speculation.
 

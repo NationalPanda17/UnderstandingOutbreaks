@@ -369,9 +369,8 @@ def test_counts_are_taken_only_from_the_text_with_the_exact_quote():
 
 
 def test_status_words_are_used_only_when_the_source_says_so():
-    assert E.status_from_text("The Ministry of Health declared the end of the outbreak on 1 May.")[0] == "declared_over"
-    assert E.status_from_text("The outbreak is ongoing in three provinces.")[0] == "ongoing"
-    assert E.status_from_text("Twelve cases were reported in the capital.") == ("reported", None)
+    assert E.ongoing_from_text("The outbreak is ongoing in three provinces.") == "outbreak is ongoing"
+    assert E.ongoing_from_text("Twelve cases were reported in the capital.") is None
 
 
 def _rep(rid, disease, countries, day, text="", src="who_don", w=1.0):
@@ -916,3 +915,89 @@ def test_us_state_figures_take_the_last_week_of_each_completed_year_and_only_com
     assert got == {("New York", 2024): 40.0, ("Texas", 2024): 2.0, ("Texas", 2025): 3.0}   # 2025: the city's figure is missing, so no state figure
     one = S.parse_nndss_records(_json.dumps(rows).encode(), _dt.date(2026, 11, 25), ["Mpox"])
     assert [(r.name, r.value) for r in one.itertuples(index=False)] == [("Texas", 77.0)]
+
+# ---------------------------------------------------------------- "declared over" (status_from_notice v2)
+# The sentences below are WHO's own, from the notices named beside them.
+
+NIGERIA = "On 7 December 2026, Nigeria declared the end of its imported BVD outbreak after 42 consecutive days without a new confirmed case."  # 2026-DON636
+UGANDA = "On 28 July, the Ministry of Health of Uganda declared the end of the BVD outbreak in the country, following 42 days without a new confirmed locally transmitted case."  # 2026-DON614
+KENYA_COUNTDOWN = "Kenya started its 42 days countdown on 12 November and will be declared free of Ebola on 23 December 2026 if no new case is recorded during that period."
+
+
+def _status(title, text, day):
+    ev, _ = _events([_rep_t("a", title, day, text)], today=dt.date.fromisoformat(day) + dt.timedelta(days=5))
+    return ev[0]
+
+
+def _rep_t(rid, title, day, text=""):
+    return {**_rep(rid, "x", "", day, text), "title": title}
+
+
+def test_one_country_ending_does_not_close_an_outbreak_that_continues_elsewhere():
+    """2026-DON636: Nigeria's imported outbreak ended while transmission continued in the DR Congo."""
+    drc = "Ebola disease - Democratic Republic of the Congo"
+    e = _status(drc, f"Transmission remains sustained. {NIGERIA} {KENYA_COUNTDOWN}", "2026-12-18")
+    assert e["status"] == "reported" and e["status_quote"] is None and e["rank"]["active"]
+    # the same with the notices that name every affected country in one event
+    reps = [_rep_t("n", "Ebola disease - Democratic Republic of the Congo, Kenya and Nigeria", "2026-11-06", "The outbreak is ongoing."),
+            _rep_t("m", drc, "2026-12-18", NIGERIA)]
+    ev, _ = _events(reps, today=dt.date(2026, 12, 24))
+    assert len(ev) == 1 and ev[0]["status"] == "reported" and ev[0]["rank"]["active"]
+    assert list(ev[0]["countries_over"]) == ["NGA"] and ev[0]["countries_over"]["NGA"]["quote"] == NIGERIA
+
+
+def test_a_title_without_a_spaced_dash_is_still_read_for_status():
+    """2026-DON636 is published as "...Bundibugyo virus- Democratic Republic of the Congo"."""
+    e = _status("Ebola disease caused by Bundibugyo virus- Democratic Republic of the Congo", NIGERIA, "2026-12-18")
+    assert e["status"] == "reported"
+
+
+def test_an_ending_dated_without_a_year_is_read_in_the_notices_year():
+    e = _status("Ebola disease - Kenya and Nigeria", UGANDA.replace("Uganda", "Nigeria") + " The last case left care on 16 June 2026.", "2026-08-01")
+    assert e["status"] == "reported" and list(e["countries_over"]) == ["NGA"] and E._latest_date(UGANDA, dt.date(2026, 8, 1)) == dt.date(2026, 7, 28)
+    assert E._latest_date("On 30 December the outbreak ended.", dt.date(2026, 1, 5)) == dt.date(2025, 12, 30)
+
+
+def test_an_event_closes_when_every_country_in_it_has_ended():
+    reps = [_rep_t("a", "Marburg virus disease - Kenya and Nigeria", "2026-05-01", "Cases were reported."),
+            _rep_t("b", "Marburg virus disease - Kenya", "2026-06-02", "On 2 June 2026, the Ministry of Health of Kenya declared the end of its first documented outbreak."),
+            _rep_t("c", "Marburg virus disease - Nigeria", "2026-06-09", "On 8 June 2026, the Ministry of Health of Nigeria declared the end of the outbreak.")]
+    partial, _ = _events(reps[:2], today=dt.date(2026, 6, 5))
+    assert partial[0]["status"] == "reported" and list(partial[0]["countries_over"]) == ["KEN"]
+    full, _ = _events(reps, today=dt.date(2026, 6, 12))
+    assert full[0]["status"] == "declared_over" and full[0]["status_basis"] == "source-stated" and "Nigeria declared the end" in full[0]["status_quote"]
+    # a later notice about one of them, without a new ending, opens the event again
+    again, _ = _events(reps + [_rep_t("d", "Marburg virus disease - Kenya", "2026-07-01", "One new case was confirmed.")], today=dt.date(2026, 7, 3))
+    assert again[0]["status"] == "reported" and list(again[0]["countries_over"]) == ["NGA"]
+
+
+@pytest.mark.parametrize("title,day,text", [
+    ("Marburg virus disease - Kenya", "2024-11-13", "The outbreak will only be declared over if no new infections arise during the 42-day countdown."),  # 2024-DON544
+    ("Marburg virus disease - Kenya", "2024-11-01", "Enhanced surveillance must be maintained until the outbreak is declared over."),  # 2024-DON543
+    ("Ebola disease - Kenya", "2025-02-21", "Should no additional cases be reported, the outbreak will be declared over in 42 days, that is two incubation periods."),  # 2025-DON556
+    ("Ebola disease - Kenya", "2026-07-17", "The country has therefore begun the 42-day period of enhanced surveillance required before the end of the outbreak can be declared."),  # 2026-DON613
+    ("Ebola disease - Kenya", "2026-07-17", "This is to detect any cases that were missed before the declaration of the end of the outbreak."),  # 2026-DON613
+    ("Cholera - Kenya", "2023-02-24", "Prior to the current outbreak, there were cholera outbreaks in eight districts in three provinces during the first half of 2022, which were declared over."),  # 2023-DON443
+    ("Hepatitis E - Kenya", "2022-01-17", "The last known outbreak of HEV in Kenya began in August 2016 and lasted for 17 months before the Ministry of Health declared the end of the outbreak in February 2018."),  # 2022-DON352
+    ("Polio - Kenya", "2023-01-12", "The end of the outbreak was declared in August 2022, after the Outbreak Response Assessment (OBRA) was conducted from 2 July to 1 August 2022."),  # 2023-DON362
+    ("Ebola disease - Kenya", "2022-08-25", "The last EVD outbreak in Kenya was in Equateur province and declared over on 4 July 2022."),  # 2022-DON404
+])
+def test_future_conditional_and_earlier_endings_do_not_close_an_event(title, day, text):
+    assert _status(title, text, day)["status"] != "declared_over"
+
+
+@pytest.mark.parametrize("text", [
+    "On 1 December 2025, the Ministry of Health (MoH) of Kenya declared the end of the Ebola virus disease (EVD) outbreak which had been declared on 4 September 2025.",  # 2025-DON589
+    "Although the outbreak has been declared over, health authorities are maintaining surveillance.",  # 2025-DON589
+    "On 2 May 2025, the Ministry of Health of Kenya declared the end of the outbreak.",
+    "A total of 572 contacts were followed up.On 1 December 2025, the Ministry of Health declared the end of the outbreak.",  # 2025-DON589, run together in the source
+])
+def test_a_real_ending_closes_a_single_country_event_and_is_quoted_in_full(text):
+    e = _status("Ebola virus disease - Kenya", text, "2025-05-03" if "May" in text else "2025-12-01")
+    assert e["status"] == "declared_over" and e["status_basis"] == "source-stated"
+    assert e["status_quote"] in text and e["status_quote"].endswith(".") and not e["rank"]["active"]
+
+
+def test_a_global_notice_never_closes_an_event_but_a_country_it_lists_as_ended_can():
+    text = "As of 19 December 2023, outbreaks are still ongoing in 11 countries and were declared over in Kenya and Nigeria."  # 2023-DON498
+    assert _status("Dengue - Global situation", text, "2023-12-21")["status"] != "declared_over"

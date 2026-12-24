@@ -167,7 +167,7 @@
  "status.no_recent_update": "Sin actualización reciente",
  "status.reported.explain": "Una fuente oficial publicó recientemente un aviso sobre este evento. El aviso no indica si sigue en curso.",
  "status.ongoing.explain": "El aviso oficial más reciente describe el evento como en curso.",
- "status.declared_over.explain": "El aviso oficial más reciente indica que el brote se declaró finalizado.",
+ "status.declared_over.explain": "Los avisos oficiales indican que el brote ha terminado en todos los países de este evento.",
  "status.no_recent_update.explain": "No se ha publicado ningún aviso oficial en más de 90 días. Es un indicador de antigüedad, no un juicio de que el brote haya terminado.",
  "statusbasis.source-stated": "indicado por la fuente",
  "statusbasis.source-published": "se publicó un aviso",

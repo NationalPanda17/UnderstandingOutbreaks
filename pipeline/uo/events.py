@@ -332,7 +332,17 @@ class Geocoder:
 NUM = r"(\d{1,3}(?:[,   ]\d{3})+|\d+)"
 CASE_RX = re.compile(NUM + r"\s+((?:(?:laboratory[- ]confirmed|lab[- ]confirmed|confirmed|suspected|probable|cumulative|human|new|total|reported|and|or|,)\s+){0,5})cases\b", re.I)
 DEATH_RX = re.compile(NUM + r"\s+((?:(?:confirmed|suspected|probable|related|associated|reported|and|or|,)\s+){0,3})deaths\b", re.I)
-OVER_RX = re.compile(r"(declared (?:the )?(?:end|over)[^.;]{0,60}|outbreak (?:was|has been|is) declared over[^.;]{0,40}|end of the outbreak (?:was|has been) declared[^.;]{0,40})", re.I)
+# "Declared over" is read from whole sentences (see endings_from_text): a sentence must state an ending that has
+# happened, and must not be about the future, a condition, or an earlier outbreak.
+OVER_RX = re.compile(r"\bdeclared (?:the |an )?(?:official )?end (?:of|to)\b|\bdeclared over\b|\bend of the outbreak (?:was|has been) declared\b", re.I)
+NOT_YET_RX = re.compile(r"\b(?:will|would|can|could|should|must|until|unless|if no|required before|to be declared|before the declaration)\b", re.I)
+EARLIER_OUTBREAK_RX = re.compile(r"\blast (?:known |reported |documented )?(?:[\w-]+ ){0,2}outbreaks?\b|\b(?:previous|earlier|past|prior) (?:[\w-]+ ){0,2}outbreaks?\b|\bprior to the current\b", re.I)
+MONTHS = {m: i for i, m in enumerate(("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"), 1)}
+DATE_RX = re.compile(r"\b(?:(\d{1,2}) )?(" + "|".join(MONTHS) + r")(?: (\d{4}))?\b", re.I)
+# An ending dated longer ago than this before the notice belongs to an earlier outbreak, not to the one reported on.
+ENDING_MAX_AGE_DAYS = 45
+STATUS_METHOD = {"name": "status_from_notice", "version": "2", "ending_max_age_days": ENDING_MAX_AGE_DAYS,
+                 "closes_when": "every country of the event is stated to have ended"}
 ONGOING_RX = re.compile(r"((?:outbreak|transmission|epidemic)[^.;]{0,30}\b(?:is|remains|are) ongoing|ongoing (?:outbreak|transmission|epidemic)[^.;]{0,40})", re.I)
 
 
@@ -470,14 +480,65 @@ def quoted_sentences(text: str, rx: re.Pattern, limit: int = 3, max_len: int = 2
     return out
 
 
-def status_from_text(text: str) -> tuple[str, str | None]:
-    m = OVER_RX.search(text)
-    if m:
-        return "declared_over", _clip(text, m.start(), m.end())
+def ongoing_from_text(text: str) -> str | None:
+    """The phrase in which a notice says that its outbreak is ongoing, or None."""
     m = ONGOING_RX.search(text)
-    if m:
-        return "ongoing", _clip(text, m.start(), m.end())
-    return "reported", None
+    return _clip(text, m.start(), m.end()) if m else None
+
+
+def _latest_date(sentence: str, pub: dt.date) -> dt.date | None:
+    """The latest date in a sentence (``pub`` is the notice's own date): "7 December 2026", "28 July" (read in the notice's
+    own year, or the year before when that would be in the future) or "August 2022" (read as its last day)."""
+    out = []
+    for day, month, year in DATE_RX.findall(sentence):
+        if not day and not year:
+            continue
+        m = MONTHS[month.lower()]
+        try:
+            if day:
+                d = dt.date(int(year) if year else pub.year, m, int(day))
+                if not year and d > pub:
+                    d = d.replace(year=pub.year - 1)
+            else:
+                d = dt.date(int(year) + m // 12, m % 12 + 1, 1) - dt.timedelta(days=1)
+        except ValueError:
+            continue
+        out.append(d)
+    return max(out, default=None)
+
+
+def endings_from_text(text: str, scope: list[str], geocoder, published: str) -> dict[str, str]:
+    """Countries whose outbreak a notice states to have ended, each with the sentence that says so.
+
+    ``scope`` is the countries the notice is about. A notice on one country often reports the end of the outbreak in
+    another (WHO's DR Congo notice of 18 December 2026 reports Nigeria's), so an ending counts only for the country
+    that the sentence names before the statement ("Nigeria declared the end of ..."), or lists after it ("declared
+    over in Chad, Guinea"). A sentence that names none counts for the notice's country when there is exactly one.
+    Sentences about the future, a condition or an earlier outbreak are not endings. Anything unclear is left out.
+    """
+    out: dict[str, str] = {}
+    pub = dt.date.fromisoformat(published)
+    # sources sometimes run two paragraphs together without a space ("... followed up.On 1 December ...")
+    for sent in SENTENCE_RX.split(re.sub(r"(?<=[a-z0-9)]\.)(?=[A-Z][a-z]*\s)", " ", text or "")):
+        m = OVER_RX.search(sent)
+        if not m or NOT_YET_RX.search(sent) or EARLIER_OUTBREAK_RX.search(sent):
+            continue
+        when = _latest_date(sent, pub)
+        if when and (pub - when).days > ENDING_MAX_AGE_DAYS:
+            continue
+        before = geocoder.countries(sent[:m.start()])
+        listed = re.match(r"\s+in\s+(.+)", sent[m.end():]) if m.group(0).lower() == "declared over" else None
+        if len(before) == 1:
+            ended = before
+        elif before:
+            continue
+        elif listed and geocoder.countries(listed.group(1)):
+            ended = geocoder.countries(listed.group(1))
+        else:
+            ended = scope if len(scope) == 1 else []
+        for iso3 in ended:
+            out.setdefault(iso3, sent.strip()[:320])
+    return out
 
 
 # ----------------------------------------------------------------------------- normalize, group, rank
@@ -512,7 +573,15 @@ def normalize_reports(reports: list[dict], normalizer: DiseaseNormalizer, geocod
             bad = apply_count_reviews(r, by_report.pop(r["report_id"]))
             if problems is not None:
                 problems.extend(bad)
-        r["status_stated"], r["status_quote"] = status_from_text(r["text"])
+        # The countries this notice is about, for reading its status. A title the place parser cannot split
+        # ("... virus- Democratic Republic of the Congo") still names them.
+        r["status_scope"] = countries or geocoder.countries(r["title"])
+        r["ended"] = endings_from_text(r["text"], r["status_scope"], geocoder, r["published"])
+        ongoing = ongoing_from_text(r["text"])
+        if r["status_scope"] and set(r["status_scope"]) <= set(r["ended"]):
+            r["status_stated"], r["status_quote"] = "declared_over", r["ended"][r["status_scope"][0]]
+        else:
+            r["status_stated"], r["status_quote"] = ("ongoing", ongoing) if ongoing else ("reported", None)
         r["route_quotes"] = quoted_sentences(r["text"], ROUTE_RX)
         r["onset_quotes"] = quoted_sentences(r["text"], ONSET_RX)
     if problems is not None:
@@ -617,7 +686,22 @@ def build_event(eid: str, g: dict, today: dt.date) -> dict:
     reps = g["reports"]
     latest = reps[-1]
     days = (today - dt.date.fromisoformat(g["last_report"])).days
+    # The event is over only when every country in it is stated to have ended. A country that a later notice reports
+    # on again, without repeating the ending, counts as open again.
+    over: dict = {}
+    for r in reps:
+        for iso3 in ([] if r.get("broad") else r.get("status_scope", [])):
+            over.pop(iso3, None)
+        for iso3, q in r.get("ended", {}).items():
+            over[iso3] = {"quote": q, "as_of": r["published"], "report_id": r["report_id"], "url": r["url"]}
+    places = g["countries"] or sorted({c for r in reps for c in r.get("status_scope", [])})
+    over = {iso3: over[iso3] for iso3 in places if iso3 in over}
     stated, quote = latest["status_stated"], latest["status_quote"]
+    if places and len(over) == len(places):
+        last = max(over.values(), key=lambda v: v["as_of"])
+        stated, quote = "declared_over", last["quote"]
+    elif stated == "declared_over":
+        stated, quote = "reported", None   # the latest notice closes its own country, not the whole event
     if stated == "declared_over":
         status, basis = "declared_over", "source-stated"
     elif days > NO_RECENT_UPDATE_DAYS:
@@ -661,7 +745,7 @@ def build_event(eid: str, g: dict, today: dt.date) -> dict:
         "event_id": eid, "disease": g["disease"], "name_in_source": g["name_in_source"], "pathogen": None,
         "countries": g["countries"], "locations": locs, "first_report": g["first_report"], "last_report": g["last_report"],
         "event_start_date": None, "status": status, "status_basis": basis, "status_quote": quote if status == stated else None,
-        "days_since_last_report": days,
+        "days_since_last_report": days, "countries_over": over,
         "cases": ({**latest_counts["cases"], "as_of": counts_report["published"], "report_id": counts_report["report_id"]}
                   if "cases" in latest_counts else None),
         "deaths": ({**latest_counts["deaths"], "as_of": counts_report["published"], "report_id": counts_report["report_id"]}
@@ -669,7 +753,7 @@ def build_event(eid: str, g: dict, today: dt.date) -> dict:
         "counts_suppressed": suppressed,
         "country_counts": {c: country_counts[c] for c in g["countries"] if c in country_counts},
         "source_ids": sorted({r["source_id"] for r in reps}), "quality_flags": qf, "origin_type": "site-derived",
-        "methods": {"grouping": GROUP_METHOD, "geocoding": GEOCODE_METHOD, "summary": SUMMARY_METHOD, "counts": COUNT_METHOD,
+        "methods": {"grouping": GROUP_METHOD, "status": STATUS_METHOD, "geocoding": GEOCODE_METHOD, "summary": SUMMARY_METHOD, "counts": COUNT_METHOD,
                     "country_counts": COUNTRY_COUNT_METHOD},
         "reports": [{k: (r.get(k) or {}) if k == "country_counts" else r[k] for k in ("report_id", "source_id", "dataset_id", "title", "url", "published", "last_modified",
                                        "fetch_id", "raw_record_ref", "countries", "broad", "counts", "country_counts", "status_stated", "status_quote",
