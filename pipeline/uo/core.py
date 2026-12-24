@@ -23,7 +23,7 @@ PUBLIC = Path(os.environ.get("UO_PUBLIC_DIR", ROOT / "site" / "public"))
 DATA_OUT = PUBLIC / "data" / "v1"
 R2_OUT = PUBLIC / "r2"  # local mirror of the R2 bucket layout; synced to R2 by the workflow
 
-USER_AGENT = "UnderstandingOutbreaks-pipeline/1.0 (open-source public-report aggregator)"
+USER_AGENT = "UnderstandingOutbreaks-pipeline/1.0 (public-report aggregator)"
 ORIGIN_TYPES = ("source-reported", "site-derived", "user-supplied", "simulated", "test-data")
 CASE_DEFINITIONS = ("confirmed", "probable", "suspected", "notified", "unknown", "mixed", "not_applicable")
 PERIOD_TYPES = ("W", "M", "Y")

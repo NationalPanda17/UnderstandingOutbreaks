@@ -186,7 +186,6 @@ export function Layout({ children }: { children: any }) {
               <li><a href={href(route, 'about') + '#contact'}>{t('contact.report')}</a></li>
             </ul>
             <ul>
-              <li>{t('footer.licenseCode')}</li>
               <li>{t('footer.licenseContent')}</li>
               <li>{t('footer.licenseData')}</li>
               <li>{t('footer.privacy')}</li>

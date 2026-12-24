@@ -29,8 +29,8 @@ def main() -> int:
         return 0
     cff = [
         "cff-version: 1.2.0", f'title: "{site["name"]}"', 'message: "If you use this software or its datasets, please cite it using this metadata and cite the original data sources."',
-        "type: software", "authors:", f'  - name: "{ident["creator"]}"', f'url: "{site["baseUrl"]}"', 'license: MIT',
-        'abstract: "An open-source, static website and data pipeline that aggregates and explains official public reports of infectious disease activity, with record-level provenance. Not a surveillance system; not medical advice."',
+        "type: software", "authors:", f'  - name: "{ident["creator"]}"', f'url: "{site["baseUrl"]}"',
+        'abstract: "A static website and data pipeline that aggregates and explains official public reports of infectious disease activity, with record-level provenance. Not a surveillance system; not medical advice."',
         "keywords:", "  - infectious diseases", "  - outbreaks", "  - open data", "  - provenance", "  - epidemiology education",
     ]
     if ident.get("orcid"):
@@ -46,7 +46,7 @@ def main() -> int:
     if ident.get("affiliation"):
         creator["affiliation"] = ident["affiliation"]
     zen = {"title": site["name"], "upload_type": "dataset", "creators": [creator], "license": "CC-BY-4.0", "access_right": "open",
-           "description": "Dataset snapshot and source code of Understanding Outbreaks: aggregated official public reports of infectious disease activity with record-level provenance. Each source keeps its own license (see sources.json). Not a surveillance system; not medical advice.",
+           "description": "Dataset snapshot of Understanding Outbreaks: aggregated official public reports of infectious disease activity with record-level provenance. Each source keeps its own license (see sources.json). Not a surveillance system; not medical advice.",
            "keywords": ["infectious diseases", "outbreaks", "open data", "provenance"]}
     (ROOT / ".zenodo.json").write_text(json.dumps(zen, indent=2) + "\n")
     print("wrote CITATION.cff and .zenodo.json from config/site.json")
