@@ -168,6 +168,17 @@ def test_an_event_is_over_only_when_every_country_in_it_has_a_quoted_ending():
             assert o["quote"] and o["report_id"] in reports, e["event_id"]
 
 
+def test_what_happened_is_a_quotation_from_a_notice_of_the_event():
+    """Published sentences carry the notice they come from, and that notice belongs to the event."""
+    idx = json.loads((PUB / "events" / "index.json").read_text())["events"] if (PUB / "events" / "index.json").exists() else []
+    for e in idx:
+        w = e.get("what")
+        if w:
+            full = json.loads((PUB / "events" / f"{e['event_id']}.json").read_text())
+            rep = {r["report_id"]: r for r in full["reports"]}[w["report_id"]]
+            assert w["quote"] and w["url"] == rep["url"] and w["published"] == rep["published"]
+
+
 def test_no_text_or_wording_implies_alerts_or_severity():
     banned = re.compile(r"\b(alert|warning|surge|outbreak detected|severe|dangerous)\b", re.I)
     for name in ("flags/recent.json", "weekly/latest.json"):

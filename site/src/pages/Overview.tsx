@@ -7,7 +7,7 @@ import { date, num, periodInSentence, periodLabel, smart, t } from '../lib/i18n'
 import { provBlock, type Prov } from '../lib/prov';
 import { mapMetricLabel, placeName, measureLabel, measureInSentence } from '../lib/series';
 import { Sparkline } from '../components/Chart';
-import { EventRow, eventPlaces } from '../components/Events';
+import { EventRow, EventWhat, StatusBadge, eventPlaces } from '../components/Events';
 import { AgeBadge, Breakdown, DiseaseBadge, ErrorBox, HowToRead, Loading, diseaseName, useAsync } from '../components/Layout';
 import { Search } from '../components/Search';
 import { CiteButton, globalStatement } from '../components/Cite';
@@ -68,7 +68,7 @@ export function FlagList({ flags, limit }: { flags: Flag[]; limit: number }) {
 /** The disease the home map and the full map open on: the freshest series the site has. */
 export const HOME_DISEASE = 'influenza';
 
-/** The three events the home summary leads with. The list order is kept, except that an event that names its
+/** The events the home summary leads with. The list order is kept, except that an event that names its
  *  countries comes before one that only says "several countries", and an unclassified one comes last: the first
  *  screen should say where. The stated count is shown beside an event whenever its notice gives one. */
 export function summaryEvents<T extends Pick<EventIdx, 'countries' | 'cases' | 'counts_suppressed' | 'disease'>>(active: T[], n = 3): T[] {
@@ -181,6 +181,31 @@ export function Overview() {
         statement={t('citep.stmt.place', { place: names[picked] ?? picked, metric: metricLabel, value: smart(pk.metric_value), window: windowText })} url={href(route, 'place/' + picked, { d: disease })} />}
     </CountryPopover>
   ) : null;
+  // Analysts see every control; the simple page keeps them one tap away, under the map.
+  const filters = (
+    <div class="tools" role="group" aria-label={t('overview.filters')}>
+      <label>{t('filter.disease')} <select value={disease} onChange={(e) => setParams({ d: (e.target as HTMLSelectElement).value })} data-testid="disease-select">
+        {tsDiseases.map((x) => <option key={x.id} value={x.id}>{diseaseName(core, x.id)}</option>)}
+      </select></label>
+      <label>{t('filter.region')} <select value={region} onChange={(e) => setParams({ region: (e.target as HTMLSelectElement).value || null })}>
+        <option value="">{t('filter.allRegions')}</option>{regions.map((r) => <option key={r} value={r}>{t('region.' + r)}</option>)}
+      </select></label>
+      {analyst && <label>{t('filter.dataType')} <select value={type} onChange={(e) => setParams({ type: (e.target as HTMLSelectElement).value || null })}>
+        <option value="">{t('filter.allTypes')}</option><option value="ts">{t('badge.timeseries')}</option><option value="ev">{t('badge.events-only')}</option>
+      </select></label>}
+    </div>
+  );
+  const buttons = (
+    <div class="btnrow">
+      <button type="button" class="btn small" onClick={() => setTable(!table)}>{table ? t('action.viewMap') : t('action.viewData')}</button>
+      <button type="button" class="btn small" disabled={table} onClick={() => exportMap('png')}>{t('action.png')}</button>
+      <button type="button" class="btn small" disabled={table} onClick={() => exportMap('svg')}>{t('action.svg')}</button>
+      {prov && <CiteButton prov={prov} title={title} subtitle={windowText} />}
+      <button type="button" class="btn small" onClick={() => setEmbed(true)}>{t('action.embed')}</button>
+      <a class="btn small" href={href(route, 'map', { d: disease })}>{t('overview.openMap')}</a>
+      <a class="btn small" href={href(route, 'disease/' + disease)}>{t('overview.openDisease', { disease: diseaseName(core, disease) })}</a>
+    </div>
+  );
   return (
     <>
       <h1>{t('overview.title')}</h1>
@@ -190,40 +215,39 @@ export function Overview() {
       {/* What the official reports say right now, in sentences built from the data. Every sentence links to its page. */}
       <section class="card summary" data-testid="hero" aria-labelledby="summary-h">
         <h2 id="summary-h">{t('summary.title')}</h2>
+        <h3>{t('summary.outbreaks')}</h3>
         <ul class="summarylist">
-          {summaryEvents(active).map((e) => (
-            <li key={e.event_id} data-testid="summary-event"><a href={href(route, 'outbreak/' + e.event_id)}><b>{diseaseName(core, e.disease)}</b> — {eventPlaces(core, e)}</a>: {t('summary.event', { date: date(e.last_report, 'long'), n: e.n_reports })}
-              {e.cases && !e.counts_suppressed && <> {t('briefing.states')} <q class="quote">{e.cases.quote}</q>.</>}</li>
-          ))}
-          {headline.map(({ o, last, nAt, m }) => (
-            <li key={o.disease} data-testid="summary-disease"><a href={href(route, 'disease/' + o.disease)}><b>{diseaseName(core, o.disease)}</b></a>: {nAt !== null && o.global.n_total
-              ? t('summary.disease', { value: num(last[1]), measure: measureInSentence(m.metric, m.case_definition), period: periodInSentence(last[0], o.period_type), n: nAt, N: o.global.n_total })
-              : t('summary.diseaseNoN', { value: num(last[1]), measure: measureInSentence(m.metric, m.case_definition), period: periodInSentence(last[0], o.period_type) })}</li>
+          {summaryEvents(active, analyst ? 3 : 5).map((e) => (
+            <li key={e.event_id} data-testid="summary-event">
+              <div class="row"><a href={href(route, 'outbreak/' + e.event_id)}><b>{diseaseName(core, e.disease)}</b> — {eventPlaces(core, e)}</a> <StatusBadge e={e} /></div>
+              <div class="what"><EventWhat e={e} /></div>
+              <div class="small muted">{t('event.basedOn', { date: date(e.last_report, 'long'), n: e.n_reports })}</div>
+            </li>
           ))}
         </ul>
         {events.loading && !active.length && <Loading />}
+        {!events.loading && !active.length && <p class="muted">{t('overview.noActive')}</p>}
+        <p class="small muted" data-testid="event-define">{t('event.define')}</p>
         <p class="summarylinks"><a href={href(route, 'outbreaks')}>{t('overview.allOutbreaks', { n: events.data?.n_events ?? 0 })}</a> · <a href={href(route, 'changes')}>{t('nav.changes')}</a></p>
-        <HowToRead><p>{t('summary.note')}</p><p>{t('hero.note')}</p></HowToRead>
+        <h3>{t('summary.totals')}</h3>
+        <ul class="summarylist">
+          {headline.map(({ o, last, nAt, m }) => (
+            <li key={o.disease} data-testid="summary-disease"><a href={href(route, 'disease/' + o.disease)}><b>{diseaseName(core, o.disease)}</b></a>: {nAt !== null && o.global.n_total
+              ? t('summary.disease', { value: num(last[1]), measure: measureInSentence(m.metric, m.case_definition), period: periodInSentence(last[0], o.period_type), n: nAt, N: o.global.n_total })
+              : t('summary.diseaseNoN', { value: num(last[1]), measure: measureInSentence(m.metric, m.case_definition), period: periodInSentence(last[0], o.period_type) })}{o.global.top && <> {t('summary.top', { place: placeName(core, o.global.top.iso3), share: num(o.global.top.share, { style: 'percent', maximumFractionDigits: 0 }) })}</>}</li>
+          ))}
+        </ul>
+        <HowToRead><p>{t('summary.order')}</p><p>{t('summary.note')}</p><p>{t('hero.note')}</p></HowToRead>
       </section>
 
-      <div class="grid side">
+      <div class={analyst ? 'grid side' : 'grid'}>
         <section class="card" id="overview-map">
           <header>
             <div><h2>{title}</h2><p class="sub">{windowText}{meta && <> · {t('def.' + meta.case_definition)}</>} <DiseaseBadge d={d} /> {ov.data && <AgeBadge period={ov.data.anchor} ptype={ov.data.period_type} />}{meta?.stale && <> <span class="badge stale">{t('badge.stale')}</span></>}</p></div>
             {prov && <SourceChip prov={prov} />}
           </header>
           {ov.data && <p class="sub" data-testid="period-note">{periodNote(ov.data, (meta?.lag as any)?.completeness?.usual_reporters)}</p>}
-          <div class="tools" role="group" aria-label={t('overview.filters')}>
-            <label>{t('filter.disease')} <select value={disease} onChange={(e) => setParams({ d: (e.target as HTMLSelectElement).value })} data-testid="disease-select">
-              {tsDiseases.map((x) => <option key={x.id} value={x.id}>{diseaseName(core, x.id)}</option>)}
-            </select></label>
-            <label>{t('filter.region')} <select value={region} onChange={(e) => setParams({ region: (e.target as HTMLSelectElement).value || null })}>
-              <option value="">{t('filter.allRegions')}</option>{regions.map((r) => <option key={r} value={r}>{t('region.' + r)}</option>)}
-            </select></label>
-            {analyst && <label>{t('filter.dataType')} <select value={type} onChange={(e) => setParams({ type: (e.target as HTMLSelectElement).value || null })}>
-              <option value="">{t('filter.allTypes')}</option><option value="ts">{t('badge.timeseries')}</option><option value="ev">{t('badge.events-only')}</option>
-            </select></label>}
-          </div>
+          {analyst && filters}
           {ov.loading && <Loading />}
           {ov.data && !table && !interactive && stat && (
             <div style={{ position: 'relative' }}>
@@ -257,15 +281,8 @@ export function Overview() {
             <p>{t('map.attr.boundaries')} {t('map.attr.population')}{points.length ? ' ' + t('map.attr.gazetteer') : ''}</p>
           </HowToRead>
           {meta && meta.case_definition === 'mixed' && <div class="notice warn" role="note">{t('warn.mixedSeries')}</div>}
-          <div class="btnrow">
-            <button type="button" class="btn small" onClick={() => setTable(!table)}>{table ? t('action.viewMap') : t('action.viewData')}</button>
-            <button type="button" class="btn small" disabled={table} onClick={() => exportMap('png')}>{t('action.png')}</button>
-            <button type="button" class="btn small" disabled={table} onClick={() => exportMap('svg')}>{t('action.svg')}</button>
-            {prov && <CiteButton prov={prov} title={title} subtitle={windowText} />}
-            <button type="button" class="btn small" onClick={() => setEmbed(true)}>{t('action.embed')}</button>
-            <a class="btn small" href={href(route, 'map', { d: disease })}>{t('overview.openMap')}</a>
-            <a class="btn small" href={href(route, 'disease/' + disease)}>{t('overview.openDisease', { disease: diseaseName(core, disease) })}</a>
-          </div>
+          {!analyst && <details class="more" data-testid="map-more"><summary>{t('overview.more')}</summary>{filters}{buttons}</details>}
+          {analyst && buttons}
           {embed && (
             <Dialog title={t('embed.title')} onClose={() => setEmbed(false)} modal>
               <p>{t('embed.intro')}</p>
@@ -276,24 +293,23 @@ export function Overview() {
           )}
         </section>
 
-        <div class="grid">
+        {/* The simple page names the outbreaks once, in the summary above. */}
+        {analyst && <div class="grid">
           <section class="card">
             <header><h2>{t('overview.active')}</h2></header>
             <p class="sub">{t('overview.activeSub')}</p>
             {events.loading && <Loading />}
-            <ul class="list">{active.slice(0, analyst ? 8 : 5).map((e) => <EventRow key={e.event_id} e={e} showScore={analyst} />)}</ul>
+            <ul class="list">{active.slice(0, 8).map((e) => <EventRow key={e.event_id} e={e} showScore />)}</ul>
             {!events.loading && !active.length && <p class="muted">{t('overview.noActive')}</p>}
             <p><a href={href(route, 'outbreaks')}>{t('overview.allOutbreaks', { n: events.data?.n_events ?? 0 })}</a></p>
           </section>
           <section class="card">
             <header><h2>{t('overview.flags')}</h2></header>
             <p class="sub">{t('flags.neutral')}</p>
-            {analyst
-              ? <FlagList flags={flags.data?.flags ?? []} limit={8} />
-              : <details class="more"><summary>{t('flags.show', { n: new Set((flags.data?.flags ?? []).map((f) => f.series_id)).size })}</summary><FlagList flags={flags.data?.flags ?? []} limit={5} /></details>}
+            <FlagList flags={flags.data?.flags ?? []} limit={8} />
             <p class="small"><a href={href(route, 'changes')}>{t('nav.changes')}</a> · <a href={href(route, 'methodology')}>{t('flags.method')}</a></p>
           </section>
-        </div>
+        </div>}
       </div>
 
       <h2>{t('overview.trends')}</h2>

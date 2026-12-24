@@ -1350,3 +1350,27 @@ def test_a_headline_far_behind_the_newest_well_reported_period_is_reported():
     well = checks.newest_well_reported(n, 63)
     assert well == "2026-11-30" and checks.headline_behind(well, "2026-09-07", "W") == 12   # COVID-19 on 24 December 2026
     assert checks.headline_behind(well, "2026-11-16", "W") == 0 and checks.headline_behind(None, "2026-11-16", "W") == 0
+
+
+def _what(*texts, days=None):
+    days = days or [f"2026-12-{10 + i:02d}" for i in range(len(texts))]
+    from uo import events
+    got = events.what_happened([{"report_id": f"r{i}", "text": t, "published": d, "url": f"https://x/{i}", "source_id": "who_don"} for i, (t, d) in enumerate(zip(texts, days))])
+    return got and got["quote"]
+
+
+def test_what_happened_is_one_unchanged_sentence_about_the_outbreak():
+    lead = "On 5 December 2026, the Ministry of Health of Uganda notified WHO of 12 confirmed cases of measles."
+    assert _what("Situation at a glance. " + lead + " Two people died.") == lead
+    # the newest notice that has such a sentence wins, and an older one is used when the newest has none
+    newer = "As of 11 December 2026, 40 confirmed cases have been reported in Uganda."
+    assert _what(lead, newer) == newer
+    assert _what(lead, "WHO advises routine vaccination for travellers.") == lead
+
+
+def test_what_happened_says_nothing_rather_than_something_wrong():
+    assert _what("WHO advises routine vaccination for travellers to all areas.") is None
+    assert _what("In 2019, an outbreak in the same district caused 3470 confirmed cases of measles.") is None   # an earlier outbreak
+    assert _what("Officials reported " + "many different things about the outbreak, " * 12 + "in Uganda.") is None   # too long: never cut
+    assert _what("On 5 December 2026, the Ministry of Health of Uganda declared the end of the Ebola disease outbreak.") is None
+    assert _what("") is None

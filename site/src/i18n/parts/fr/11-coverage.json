@@ -16,5 +16,17 @@
   "offline.banner": "Vous êtes hors connexion. Cette page et ses chiffres ont été enregistrés sur cet appareil lors d’une visite précédente et peuvent ne plus être à jour.",
   "policy.privacy.device.p3": "Pour que les pages déjà consultées s’ouvrent sans connexion, votre navigateur en garde une copie, ainsi que de leurs fichiers de données, sur votre appareil. Cette copie n’est jamais envoyée où que ce soit, et effacer les données du site dans votre navigateur la supprime.",
   "glossary.what": "ce que cela signifie",
-  "method.ukhsa_region_onset_year": "Pour chacune des neuf régions d’Angleterre et chaque année, les cas de rougeole confirmés en laboratoire ont été additionnés selon la semaine de début des symptômes. Seules les années dont toutes les semaines sont présentes et hors du délai de déclaration sont affichées. Les contours des régions ont été obtenus en combinant des zones du fichier de limites."
+  "method.ukhsa_region_onset_year": "Pour chacune des neuf régions d’Angleterre et chaque année, les cas de rougeole confirmés en laboratoire ont été additionnés selon la semaine de début des symptômes. Seules les années dont toutes les semaines sont présentes et hors du délai de déclaration sont affichées. Les contours des régions ont été obtenus en combinant des zones du fichier de limites.",
+  "event.basedOn": "{n, plural, one {# avis officiel} other {# avis officiels}} à ce jour, le plus récent du {date}",
+  "event.noQuote": "L’avis ne dit pas en une phrase courte ce qui a été signalé. Ouvrez-le pour en savoir plus.",
+  "event.what": "{source}, {date} :",
+  "event.define": "Un événement est une épidémie, telle que les sources officielles la décrivent. Un avis est un rapport officiel à son sujet : « 3 avis » ne veut donc pas dire 3 cas.",
+  "event.stated": "L’avis du {date} indique",
+  "outbreak.overIn": "Déclarée terminée en {place} :",
+  "summary.outbreaks": "Épidémies dans les avis officiels récents",
+  "summary.totals": "Derniers totaux mondiaux",
+  "summary.top": "{place} a déclaré {share} de ce total.",
+  "summary.order": "Les épidémies qui nomment un pays viennent en premier. Sinon, l’ordre est celui de la page des épidémies, qui tient compte de la date de l’avis, des chiffres indiqués et de la source. L’ordre n’indique pas la gravité d’un événement.",
+  "overview.more": "Plus : filtres, tableau, téléchargement, citation et intégration",
+  "quality.shown": "Période la plus récente affichée"
 }

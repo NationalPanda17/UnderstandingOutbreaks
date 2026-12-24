@@ -31,6 +31,9 @@ export interface EventIdx {
   deaths: null | { value: number; quote: string; as_of: string; report_id: string };
   n_reports: number; source_ids: string[]; rank: { score: number; components: Record<string, number>; active: boolean; method: string; method_version: string };
   counts_suppressed?: string | null; supersedes?: string[];
+  /** One unchanged sentence from a recent notice that says what was reported. */
+  what?: null | { quote: string; published: string; report_id: string; url: string; source_id: string };
+  country_counts?: Record<string, { cases?: { value: number; as_of: string }; deaths?: { value: number; as_of: string } }>;
   latest_title: string; latest_url: string; quality_flags: string[]; locations: { iso3: string; precision: string; lon: number | null; lat: number | null; name: string }[]; days_since_last_report: number;
 }
 export interface Overview {
@@ -38,7 +41,7 @@ export interface Overview {
   method: { name: string; version: string; window_periods: number };
   latest: Record<string, { window: [string, string]; n_periods: number; window_periods?: number; scaled_from_periods?: number; specimens?: number | null; detections_paired?: number | null; not_computable?: string; value: number | null; metric_value: number | null; last_period: string | null; trend: { latest_complete: string | null; value?: number; change_pct?: number | null; prev_period?: string | null } }>;
   grid: { periods: string[]; values: Record<string, (number | null)[]> };
-  global: { p: string[]; v: number[]; n: number[]; n_total?: number; breakdown?: { skey: string; dataset_id: string; source_id: string; case_definition: string; detail: string; period: string; value: number | null; n: number }[]; panel?: { n_panel: number; value_at_anchor: number | null; prev_at_anchor: number | null } };
+  global: { p: string[]; v: number[]; n: number[]; n_total?: number; top?: { iso3: string; value: number; share: number }; breakdown?: { skey: string; dataset_id: string; source_id: string; case_definition: string; detail: string; period: string; value: number | null; n: number }[]; panel?: { n_panel: number; value_at_anchor: number | null; prev_at_anchor: number | null } };
   global_panel?: { p: string[]; v: (number | null)[]; n_panel: number; min_coverage: number };
 }
 export interface Flag {

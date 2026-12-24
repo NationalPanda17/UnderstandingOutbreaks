@@ -16,5 +16,17 @@
   "offline.banner": "You are offline. This page and its figures were saved on this device during an earlier visit and may be out of date.",
   "policy.privacy.device.p3": "So that pages you have already visited open without a connection, your browser keeps a copy of them and of their data files on your device. The copy is never sent anywhere, and clearing the site’s data in your browser removes it.",
   "glossary.what": "what this means",
-  "method.ukhsa_region_onset_year": "For each of England’s nine regions and each year, laboratory-confirmed measles cases were added up by the week in which symptoms began. Only years with every week present and outside the reporting delay are shown. The region outlines were made by combining areas of the boundary file."
+  "method.ukhsa_region_onset_year": "For each of England’s nine regions and each year, laboratory-confirmed measles cases were added up by the week in which symptoms began. Only years with every week present and outside the reporting delay are shown. The region outlines were made by combining areas of the boundary file.",
+  "event.basedOn": "{n, plural, one {# official notice} other {# official notices}} so far, the latest on {date}",
+  "event.noQuote": "The notice does not say in one short sentence what was reported. Open it to read more.",
+  "event.what": "{source}, {date}:",
+  "event.define": "An event is one outbreak, as official sources describe it. A notice is one official report about it, so “3 notices” does not mean 3 cases.",
+  "event.stated": "The notice of {date} states",
+  "outbreak.overIn": "Declared over in {place}:",
+  "summary.outbreaks": "Outbreaks in recent official notices",
+  "summary.totals": "Latest world totals",
+  "summary.top": "{place} reported {share} of this total.",
+  "summary.order": "Outbreaks that name a country come first. Otherwise they are in the same order as on the outbreaks page, which weighs how recent the notice is, the counts it states and its source. The order is not a rating of how serious an event is.",
+  "overview.more": "More: filters, table, download, cite and embed",
+  "quality.shown": "Newest period shown"
 }

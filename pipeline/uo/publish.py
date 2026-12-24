@@ -484,6 +484,10 @@ def publish_all(ctx: Context, log) -> dict:
                               "detail": hk["case_definition_detail"], "period": anchor,
                               "value": ts.safe(float(part["value"].sum())) if len(part) else None, "n": int(part["iso3"].nunique())})
         glob_out["breakdown"] = breakdown
+        # When one country makes up more than half of the total, the total mostly says something about that country.
+        at = dd[(dd["period"] == anchor) & (dd["value"] > 0)].sort_values("value", ascending=False)
+        if len(at) > 1 and at["value"].iloc[0] > 0.5 * at["value"].sum():
+            glob_out["top"] = {"iso3": at["iso3"].iloc[0], "value": ts.safe(float(at["value"].iloc[0])), "share": round(float(at["value"].iloc[0] / at["value"].sum()), 4)}
         glob_out["panel"] = {"n_panel": panel["n_panel"], "value_at_anchor": panel["v"][panel["p"].index(anchor)] if anchor in panel["p"] else None,
                              "prev_at_anchor": panel["v"][panel["p"].index(anchor) - 1] if anchor in panel["p"] and panel["p"].index(anchor) > 0 else None}
         ov_summary.append({"disease": did, "skey": dk, "origin_type": "site-derived", "source_ids": sorted({mrow["source_id"], "worldbank"} if not pct else {mrow["source_id"]}),
@@ -573,7 +577,9 @@ def publish_all(ctx: Context, log) -> dict:
                     "rank": e["rank"], "latest_title": latest["title"], "latest_url": latest["url"], "quality_flags": e["quality_flags"],
                     "locations": [{k: l.get(k) for k in ("iso3", "precision", "lon", "lat", "name")} for l in e["locations"]],
                     "origin_type": "site-derived", "days_since_last_report": e["days_since_last_report"],
-                    "counts_suppressed": e.get("counts_suppressed"), "supersedes": e.get("supersedes", [])})
+                    "counts_suppressed": e.get("counts_suppressed"), "supersedes": e.get("supersedes", []),
+                    "what": e.get("what"), "country_counts": {c: {k: {"value": v[k]["value"], "as_of": v[k]["as_of"]} for k in ("cases", "deaths") if k in v}
+                                                              for c, v in (e.get("country_counts") or {}).items()}})
     idx.sort(key=lambda x: (-x["rank"]["score"], x["event_id"]))
     from .events import RANK_METHOD, GROUP_METHOD, GEOCODE_METHOD, NO_RECENT_UPDATE_DAYS
     # The home page needs only the events still being reported, and the per-disease world totals: two small files
@@ -718,7 +724,8 @@ def build_quality(ctx: Context, meta: pd.DataFrame, lags: dict) -> dict:
             "completeness_basis": f"share of ever-reporting places present in the {FRESH_LAST.get(ptype, 0)} most recent complete periods" if ptype else None,
             "places": int(gp["iso3"].nunique()) if len(gp) else 0, "records": int(len(g)),
             "revision_rate": rr, "revision_rate_basis": f"{n_snap} snapshot(s)" + ("; not yet measurable" if n_snap < 2 else ""),
-            "lag": lg or None, "known_gaps": [x for x in [ds.get("surveillance_system_note")] if x],
+            "lag": lg or None,
+            "latest_shown": ts.period_add(lg["incomplete_from"], ptype, -1) if lg.get("incomplete_from") and ptype else None, "known_gaps": [x for x in [ds.get("surveillance_system_note")] if x],
             "link_check": linkcheck.get(ds["deep_link"].split("{")[0].rstrip("?&"), linkcheck.get(ds["source_id"], {"status": "not-checked"})),
             "license": ctx.registry[ds["source_id"]]["license"], "redistribute_raw": ctx.registry[ds["source_id"]]["redistribute_raw"],
             "origin_type": "site-derived"})
