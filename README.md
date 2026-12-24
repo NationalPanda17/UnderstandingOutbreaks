@@ -1,13 +1,13 @@
 # Understanding Outbreaks
 
-An open-source, static-first website that helps people understand infectious disease trends, from a global overview
+A static-first website that helps people understand infectious disease trends, from a global overview
 down to individual outbreaks, with every number traceable to its original source.
 
 **What it is not.** Understanding Outbreaks aggregates and explains official public reports. It is not a surveillance
 system, not an early-warning service, not a forecasting service, and not medical advice. Automated signal flags are
 informational labels, not alerts. The simulation sandbox is an educational tool and never describes a real outbreak.
 
-- Code: MIT (`LICENSE`). Written content: CC BY 4.0 (`LICENSE-CONTENT.md`). Data: each source keeps its own license.
+- Written content: CC BY 4.0 (`LICENSE-CONTENT.md`). Data: each source keeps its own license.
 - No tracking, no analytics, no accounts, no cookies, no server-side runtime, no third-party requests from the browser.
 
 ## Repository layout

@@ -6,8 +6,6 @@ site's own explanatory text in `site/src/i18n/`) is licensed under the
 
 Attribution: "Understanding Outbreaks contributors".
 
-Source code is licensed separately under the MIT License (see `LICENSE`).
-
 # Data
 
 Data is **not** relicensed. Every value keeps the license of the source it came from. The license of each source is

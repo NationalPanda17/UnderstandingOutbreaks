@@ -55,4 +55,3 @@ See the README: adding a source, a disease, a language, a model template or a le
 - One topic per pull request, with tests.
 - Describe what you verified and how. For sources, paste the live check output.
 - Update `docs/METHODS_CHANGELOG.md` for any change to a method, and `CORRECTIONS.md` for any corrected error.
-- By contributing you agree that your code is licensed under MIT and your written content under CC BY 4.0.

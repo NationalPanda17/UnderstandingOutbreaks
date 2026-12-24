@@ -48,7 +48,6 @@
   "persist.more": "Comment lire ces données",
   "footer.positioning": "Understanding Outbreaks rassemble et explique des rapports publics officiels.",
   "footer.official": "Recommandations officielles : Organisation mondiale de la Santé",
-  "footer.licenseCode": "Code : licence MIT",
   "footer.licenseContent": "Textes et documentation : CC BY 4.0",
   "footer.licenseData": "Données : chaque source conserve sa propre licence (affichée dans chaque panneau de traçabilité et chaque export)",
   "footer.privacy": "Aucun suivi, aucun cookie, aucun compte ; le script d’analyse de Cloudflare est bloqué",

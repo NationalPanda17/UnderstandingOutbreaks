@@ -48,7 +48,6 @@
   "persist.more": "How to read this data",
   "footer.positioning": "Understanding Outbreaks aggregates and explains official public reports.",
   "footer.official": "Official guidance: World Health Organization",
-  "footer.licenseCode": "Code: MIT license",
   "footer.licenseContent": "Text and documentation: CC BY 4.0",
   "footer.licenseData": "Data: each source keeps its own license (shown in every trace panel and export)",
   "footer.privacy": "No tracking, no cookies, no accounts; Cloudflare’s analytics script is blocked",

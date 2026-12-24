@@ -22,10 +22,10 @@ Drop a translated copy of `en.json` into `site/src/i18n/locales/` and add one li
 
 | Locale | Language | Status | Strings | Reviewed | Awaiting review |
 |---|---|---|---|---|---|
-| en | English | source | 2122 | – | – |
-| es | Español | machine-drafted | 2122 | 0 | 2122 |
-| fr | Français | machine-drafted | 2122 | 0 | 2122 |
-| de | Deutsch | machine-drafted | 2122 | 0 | 2122 |
+| en | English | source | 2121 | – | – |
+| es | Español | machine-drafted | 2121 | 0 | 2121 |
+| fr | Français | machine-drafted | 2121 | 0 | 2121 |
+| de | Deutsch | machine-drafted | 2121 | 0 | 2121 |
 
 ## Español (es): strings by review status
 
@@ -161,7 +161,7 @@ Drop a translated copy of `en.json` into `site/src/i18n/locales/` and add one li
 
 ### Interface strings (lower priority)
 
-1479 strings: 0 reviewed, 1479 machine-drafted and awaiting review.
+1478 strings: 0 reviewed, 1478 machine-drafted and awaiting review.
 
 Keys awaiting review: all keys in `es.json` not listed in a priority group above.
 
@@ -300,7 +300,7 @@ Keys awaiting review: all keys in `es.json` not listed in a priority group above
 
 ### Interface strings (lower priority)
 
-1479 strings: 0 reviewed, 1479 machine-drafted and awaiting review.
+1478 strings: 0 reviewed, 1478 machine-drafted and awaiting review.
 
 Keys awaiting review: all keys in `fr.json` not listed in a priority group above.
 
@@ -439,7 +439,7 @@ Keys awaiting review: all keys in `fr.json` not listed in a priority group above
 
 ### Interface strings (lower priority)
 
-1479 strings: 0 reviewed, 1479 machine-drafted and awaiting review.
+1478 strings: 0 reviewed, 1478 machine-drafted and awaiting review.
 
 Keys awaiting review: all keys in `de.json` not listed in a priority group above.
 
