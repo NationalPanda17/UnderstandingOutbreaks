@@ -630,7 +630,7 @@ def endings_from_text(text: str, scope: list[str], geocoder, published: str, dis
             continue
         if form == "after":
             # one sentence may say that other outbreaks go on elsewhere; the list itself must hold only countries
-            ended, tail = geocoder.countries(m.group("place")), ""
+            ended = geocoder.countries(m.group("place"))
             if geocoder.leftover(m.group("place")) or set(geocoder.countries(sent)) != set(ended):
                 continue
         else:
