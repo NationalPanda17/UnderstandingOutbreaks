@@ -163,17 +163,18 @@ miss real changes. Annual series are not flagged. Parameters are published in `/
 - **Status** (`status_from_notice` v2): "ongoing" only when the latest notice says so. "Declared over" only when
   notices state the end of the outbreak in every country they are about. The rule is strict on purpose: a missed ending
   is less harmful than a false one.
-  - An ending belongs to the one country its sentence names, or to those listed in "declared over in A, B". A sentence
-    that names no country counts for the notice's own country when there is exactly one, unless it names another place,
-    such as a province. A sentence that names several countries in any other way is not used.
-  - Not read as endings: sentences about the future, a condition, a denial or an earlier outbreak; endings dated more
-    than 45 days before the notice or after it; the end of an emergency; and an ending followed in the same notice by a
-    statement that the outbreak is ongoing or by a new case after it.
-  - A country is open again when a later notice reports on it without repeating the ending, or when a later notice about
-    many or unnamed countries says that the outbreak is ongoing.
+  - Only three forms of sentence count, and only when they name the country: "COUNTRY declared (or announced) the end of
+    the DISEASE outbreak", "the DISEASE outbreak in COUNTRY was declared over", and "outbreaks were declared over in A,
+    B and C". A sentence that names no country, such as "the Ministry of Health declared the end", is not used.
+  - The sentence is not used when it is about a plan, a condition, a denial, an earlier outbreak, another disease, a
+    phase or a response campaign, when it names a second country or a place within the country, when its date is after
+    the notice or more than 45 days before it, or when it or a later sentence of the notice says that the outbreak
+    continues or reports a new case or outbreak after the ending.
+  - A country is open again when a later notice reports on it, or on many or unnamed countries, without repeating the
+    ending.
   - Each ending is published with its sentence, date and notice (`countries_over`).
   - Otherwise the status is "reported", and after 90 days without a notice "no recent update", a recency indicator and
-    not a judgment. An ending worded in a way the rule does not know therefore shows as "reported" at first.
+    not a judgment. A real ending worded in another way therefore shows as "reported" at first.
 - **Summaries** (`template_summary` v1) are assembled in the interface from structured fields, with quoted phrases
   marked and the original notice linked. They contain no advice or speculation.
 

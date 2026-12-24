@@ -406,7 +406,7 @@ def test_a_notice_naming_two_open_groups_merges_them():
 
 def test_event_status_recency_indicator_and_unmapped_handling():
     ev, unmapped = _events([_rep("a", "Cholera", "Kenya", "2026-01-10", "The outbreak is ongoing."), _rep("b", "Mystery illness", "Kenya", "2026-11-01"),
-                            _rep("c", "Marburg virus disease", "Kenya", "2026-02-01", "Authorities declared the end of the outbreak.")])
+                            _rep("c", "Marburg virus disease", "Kenya", "2026-02-01", "On 1 February 2026, Kenya declared the end of the outbreak.")])
     by = {e["disease"]: e for e in ev}
     assert by["cholera"]["status"] == "no_recent_update" and by["cholera"]["status_basis"] == "recency-indicator" and by["cholera"]["status_quote"] is None
     assert by["marburg"]["status"] == "declared_over" and by["marburg"]["status_basis"] == "source-stated"
@@ -921,6 +921,7 @@ def test_us_state_figures_take_the_last_week_of_each_completed_year_and_only_com
 
 NIGERIA = "On 7 December 2026, Nigeria declared the end of its imported BVD outbreak after 42 consecutive days without a new confirmed case."  # 2026-DON636
 UGANDA = "On 28 July, the Ministry of Health of Uganda declared the end of the BVD outbreak in the country, following 42 days without a new confirmed locally transmitted case."  # 2026-DON614
+BVD = "The outbreak of Bundibugyo virus disease (BVD) was first reported in May."   # how the notices introduce the abbreviation
 KENYA_COUNTDOWN = "Kenya started its 42 days countdown on 12 November and will be declared free of Ebola on 23 December 2026 if no new case is recorded during that period."
 
 
@@ -936,11 +937,11 @@ def _rep_t(rid, title, day, text=""):
 def test_one_country_ending_does_not_close_an_outbreak_that_continues_elsewhere():
     """2026-DON636: Nigeria's imported outbreak ended while transmission continued in the DR Congo."""
     drc = "Ebola disease - Democratic Republic of the Congo"
-    e = _status(drc, f"Transmission remains sustained. {NIGERIA} {KENYA_COUNTDOWN}", "2026-12-18")
+    e = _status(drc, f"{BVD} Transmission remains sustained. {NIGERIA} {KENYA_COUNTDOWN}", "2026-12-18")
     assert e["status"] == "reported" and e["status_quote"] is None and e["rank"]["active"]
     # the same with the notices that name every affected country in one event
     reps = [_rep_t("n", "Ebola disease - Democratic Republic of the Congo, Kenya and Nigeria", "2026-11-06", "The outbreak is ongoing."),
-            _rep_t("m", drc, "2026-12-18", NIGERIA)]
+            _rep_t("m", drc, "2026-12-18", f"{BVD} {NIGERIA}")]
     ev, _ = _events(reps, today=dt.date(2026, 12, 24))
     assert len(ev) == 1 and ev[0]["status"] == "reported" and ev[0]["rank"]["active"]
     assert list(ev[0]["countries_over"]) == ["NGA"] and ev[0]["countries_over"]["NGA"]["quote"] == NIGERIA
@@ -953,7 +954,7 @@ def test_a_title_without_a_spaced_dash_is_still_read_for_status():
 
 
 def test_an_ending_dated_without_a_year_is_read_in_the_notices_year():
-    e = _status("Ebola disease - Kenya and Nigeria", UGANDA.replace("Uganda", "Nigeria") + " The last case left care on 16 June 2026.", "2026-08-01")
+    e = _status("Ebola disease - Kenya and Nigeria", BVD + " " + UGANDA.replace("Uganda", "Nigeria") + " The last case left care on 16 June 2026.", "2026-08-01")
     assert e["status"] == "reported" and list(e["countries_over"]) == ["NGA"] and E._dates(UGANDA, dt.date(2026, 8, 1)) == [dt.date(2026, 7, 28)]
     assert E._dates("On 30 December the outbreak ended.", dt.date(2026, 1, 5)) == [dt.date(2025, 12, 30)]
     assert E._dates("declared over on July 4, 2021.", dt.date(2026, 1, 5)) == [dt.date(2021, 7, 4)]
@@ -989,9 +990,8 @@ def test_future_conditional_and_earlier_endings_do_not_close_an_event(title, day
 
 @pytest.mark.parametrize("text", [
     "On 1 December 2025, the Ministry of Health (MoH) of Kenya declared the end of the Ebola virus disease (EVD) outbreak which had been declared on 4 September 2025.",  # 2025-DON589
-    "Although the outbreak has been declared over, health authorities are maintaining surveillance.",  # 2025-DON589
     "On 2 May 2025, the Ministry of Health of Kenya declared the end of the outbreak.",
-    "A total of 572 contacts were followed up.On 1 December 2025, the Ministry of Health declared the end of the outbreak.",  # 2025-DON589, run together in the source
+    "A total of 572 contacts were followed up.On 1 December 2025, the Ministry of Health of Kenya declared the end of the outbreak.",  # as 2025-DON589, run together in the source
 ])
 def test_a_real_ending_closes_a_single_country_event_and_is_quoted_in_full(text):
     e = _status("Ebola virus disease - Kenya", text, "2025-05-03" if "May" in text else "2025-12-01")
@@ -1028,6 +1028,21 @@ def test_a_global_notice_never_closes_an_event_but_a_country_it_lists_as_ended_c
     "On 1 December 2026, the Ministry of Health declared the end of the outbreak. On 15 December 2026, a new confirmed case was reported and the outbreak is ongoing.",
     "On 1 December 2026, the Ministry of Health declared the end of the outbreak. On 15 December 2026, a new confirmed case was reported.",
     "Two days after the end of the outbreak was declared, a new case was confirmed.",
+    "On 10 December 2026, the Ministry of Health of Kenya declared the end of the outbreak. Since then, five new cases have been confirmed.",
+    "On 10 December 2026, the Ministry of Health of Kenya declared the end of the outbreak. Transmission continues in Nairobi.",
+    "On 10 November 2026, the Ministry of Health of Kenya declared the end of the outbreak. On 15 December 2026, the Ministry of Health declared a new outbreak in Nairobi.",
+    "The outbreak in Kenya was declared over on 4 December 2026, and on 15 December 2026 a new case was confirmed.",
+    "On 10 December 2026, Kenya declared the end of the outbreak. On 15 December 2026, a confirmed case was reported in Nairobi.",
+    # part of the country, of the outbreak or of the response, with the country named
+    "On 7 December 2026, the Ministry of Health of Kenya declared the end of the outbreak in Nairobi County. Cases continue to be reported elsewhere.",
+    "On 7 December 2026, the Ministry of Health of Kenya declared the end of the outbreak in northern Turkana.", "Kenya declared the end of the outbreak on 7 December 2026 in Nairobi County.",
+    "The outbreak in three of the six affected counties of Kenya was declared over on 7 December 2026.", "Two of the five outbreaks in Kenya were declared over on 7 December 2026.",
+    "On 7 December 2026, Kenya declared the end of the acute phase of the outbreak.", "On 7 December 2026, Kenya declared the end of the second wave of the outbreak.",
+    "On 7 December 2026, the Ministry of Health of Kenya announced the end of the vaccination campaign launched in response to the outbreak.",
+    # another country, not named as one
+    "On 7 December 2026, Nigerian authorities declared the end of the outbreak.", "In Nigeria, all contacts completed follow-up. On 7 December 2026, the Ministry of Health declared the end of the outbreak.",
+    # another disease
+    "On 7 December 2026, Kenya declared the end of the Marburg virus disease outbreak.", "On 7 December 2026, Kenya declared the end of the cholera outbreak, freeing staff for the Ebola response.",
     # the end of something else
     "WHO declared the end of the public health emergency of international concern.", "The Government declared the end of the state of emergency caused by the outbreak.",
 ])
@@ -1037,9 +1052,10 @@ def test_unclear_or_unrelated_sentences_never_close_an_outbreak(text):
 
 
 @pytest.mark.parametrize("text", [
-    "On 10 December 2026, the Ministry of Health declared the outbreak over.", "On 10 December 2026, the Government of Kenya announced the end of the Ebola disease outbreak.",
-    "The end of the Ebola disease outbreak was declared on 10 December 2026.", "The outbreak was officially declared over on December 10, 2026.",
+    "On 10 December 2026, the Government of Kenya announced the end of the Ebola disease outbreak.",
+    "The Ebola disease outbreak in Kenya was officially declared over on December 10, 2026.",
     "Kenya officially declared the end of the outbreak; surveillance will continue for 90 days.",
+    "Ebola virus disease (EVD) was confirmed in May. On 10 December 2026, Kenya declared the end of the EVD outbreak. No new cases have been reported since then.",
 ])
 def test_common_wordings_of_a_real_ending_are_read(text):
     assert _status("Ebola disease - Kenya", text, "2026-12-18")["status"] == "declared_over", text
@@ -1053,6 +1069,22 @@ def test_later_notices_about_other_or_many_countries_keep_an_event_open():
     assert all(e["status"] != "declared_over" for e in ev if any(r["report_id"] == "b" for r in e["reports"]))
     ev, _ = _events([a, _rep_t("c", "Ebola disease: multi-country outbreak", "2026-12-18", "The outbreak is ongoing in several countries.")], today=dt.date(2026, 12, 20))
     assert all(e["status"] != "declared_over" for e in ev if any(r["report_id"] == "c" for r in e["reports"]))
+
+
+def test_one_country_of_a_list_can_go_on_and_any_later_wide_notice_opens_the_event():
+    title = "Ebola disease - Kenya and Nigeria"
+    for text in ("The outbreak was declared over in Kenya, while transmission continues in Nigeria.", "The outbreak was declared over in Kenya but remains active in Nigeria."):
+        assert _status(title, text, "2026-12-18")["status"] != "declared_over"
+    a = _rep_t("a", "Ebola disease - Kenya", "2026-12-02", "On 1 December 2026, Kenya declared the end of the outbreak.")
+    for text in ("As of 17 December 2026, 40 new cases have been reported in Uganda and Kenya.", "Transmission continues.", "Cases continue to be reported in all countries listed."):
+        ev, _ = _events([a, _rep_t("b", "Ebola disease: multi-country outbreak", "2026-12-18", text)], today=dt.date(2026, 12, 20))
+        assert len(ev) > 1 or ev[0]["status"] != "declared_over", text
+
+
+def test_an_undated_ending_repeated_elsewhere_does_not_close_a_reopened_country():
+    ev, _ = _events([_rep_t("a", "Ebola disease - Kenya and Nigeria", "2026-12-08", "On 7 December 2026, Nigeria declared the end of the outbreak."), _rep_t("b", "Ebola disease - Nigeria", "2026-12-12", "One new case was confirmed."),
+                     _rep_t("c", "Ebola disease - Kenya", "2026-12-18", "Nigeria declared the end of the outbreak. On 16 December 2026, Kenya declared the end of the outbreak.")], today=dt.date(2026, 12, 20))
+    assert ev[0]["status"] != "declared_over" and list(ev[0]["countries_over"]) == ["KEN"]
 
 
 def test_an_old_ending_repeated_later_does_not_close_a_country_that_was_opened_again():
