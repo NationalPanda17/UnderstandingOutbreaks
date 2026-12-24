@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import signals, timeseries as ts
+from . import checks, signals, timeseries as ts
 from .core import CADENCE_DAYS, DATA_OUT, ROOT, STATE, iso, read_json, record_issue, write_json
 
 SCHEMA_VERSION = "1.0.0"
