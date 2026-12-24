@@ -2124,7 +2124,7 @@
  "method.ukhsa_region_onset_year": "Para cada una de las nueve regiones de Inglaterra y cada año, se sumaron los casos de sarampión confirmados por laboratorio según la semana de inicio de los síntomas. Solo se muestran los años con todas las semanas presentes y fuera del retraso de notificación. Los contornos de las regiones se formaron combinando áreas del archivo de límites.",
  "event.basedOn": "{n, plural, one {# aviso oficial} other {# avisos oficiales}} hasta ahora, el más reciente del {date}",
  "event.noQuote": "El aviso no dice en una frase breve qué se notificó. Ábralo para saber más.",
- "event.what": "{source}, {date}:",
+ "event.what": "{source}, {date}",
  "event.define": "Un evento es un brote, tal como lo describen las fuentes oficiales. Un aviso es un informe oficial sobre él, así que «3 avisos» no significa 3 casos.",
  "event.stated": "El aviso del {date} indica",
  "outbreak.overIn": "Declarado terminado en {place}:",

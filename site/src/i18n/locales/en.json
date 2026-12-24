@@ -2124,7 +2124,7 @@
  "method.ukhsa_region_onset_year": "For each of England’s nine regions and each year, laboratory-confirmed measles cases were added up by the week in which symptoms began. Only years with every week present and outside the reporting delay are shown. The region outlines were made by combining areas of the boundary file.",
  "event.basedOn": "{n, plural, one {# official notice} other {# official notices}} so far, the latest on {date}",
  "event.noQuote": "The notice does not say in one short sentence what was reported. Open it to read more.",
- "event.what": "{source}, {date}:",
+ "event.what": "{source}, {date}",
  "event.define": "An event is one outbreak, as official sources describe it. A notice is one official report about it, so “3 notices” does not mean 3 cases.",
  "event.stated": "The notice of {date} states",
  "outbreak.overIn": "Declared over in {place}:",

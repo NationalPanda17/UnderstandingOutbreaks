@@ -415,6 +415,6 @@ table.bars tr.now .bar { background: var(--accent); } table.bars tr.now th, tabl
   nav.main a, .tabs a { display: inline-flex; align-items: center; }
   .chip { min-height: 32px; }
   details.more > summary { padding: 8px 0; }
-  footer.site li a, .summarylinks a, .chipline a, .list a, .summarylist a, .persist a, .linklike { display: inline-block; padding-block: 3px; min-height: 24px; }
+  footer.site li a, .summarylinks a, .chipline a, .list a, .summarylist a, .brieflist a, .persist a, footer.site p a, .readouts a, .linklike { display: inline-block; padding-block: 3px; min-height: 24px; }
   input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; }
 }

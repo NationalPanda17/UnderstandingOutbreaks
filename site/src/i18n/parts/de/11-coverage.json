@@ -19,7 +19,7 @@
   "method.ukhsa_region_onset_year": "Für jede der neun Regionen Englands und jedes Jahr wurden die laborbestätigten Masernfälle nach der Woche des Symptombeginns addiert. Gezeigt werden nur Jahre, in denen jede Woche vorliegt und außerhalb des Meldeverzugs liegt. Die Umrisse der Regionen wurden durch Zusammenfassen von Gebieten der Grenzdatei gebildet.",
   "event.basedOn": "{n, plural, one {# amtliche Mitteilung} other {# amtliche Mitteilungen}} bisher, die neueste vom {date}",
   "event.noQuote": "Die Mitteilung sagt nicht in einem kurzen Satz, was gemeldet wurde. Öffnen Sie sie, um mehr zu erfahren.",
-  "event.what": "{source}, {date}:",
+  "event.what": "{source}, {date}",
   "event.define": "Ein Ereignis ist ein Ausbruch, wie ihn amtliche Quellen beschreiben. Eine Mitteilung ist ein amtlicher Bericht darüber: „3 Mitteilungen“ heißt also nicht 3 Fälle.",
   "event.stated": "Die Mitteilung vom {date} nennt",
   "outbreak.overIn": "Für beendet erklärt in {place}:",
