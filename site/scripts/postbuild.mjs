@@ -143,17 +143,18 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
     let out = `${e.what ? `<p>${evWhat(e)}</p>` : ''}<p>${e.cases ? `The latest notice with a count states “${esc(e.cases.quote)}” (read automatically from the notice; check the original).${e.counts_suppressed ? ' ' + esc(en['event.countsHidden.' + e.counts_suppressed]) : ''}` : 'No single case count is quoted for this event.'}</p><h2>Official notices, newest first</h2>`;
     out += ul(full.reports.slice().reverse().slice(0, 40).map((r) => `<b>${longDate(r.published)}</b> · ${esc(sname(r.source_id))}: <a href="${esc(r.url)}" rel="noopener noreferrer">${esc(r.title)}</a>`));
     return out; };
-  // ---- pages that are mostly words: the same text as the app, in the same order, readable without scripts
+  // ---- pages that are mostly words: the same text as the app, in the same order, readable without scripts.
+  // No ids here: until the app has loaded both copies are in the page, and an id must be unique.
   const src = (f) => readFileSync(join(root, 'src', 'pages', f), 'utf8');
   const listIn = (rx, what) => { const m = src('InfoPages.tsx').match(rx); if (!m) throw new Error(`page text could not be written: ${what} not found in InfoPages.tsx`); return m[1]; };
   const ids = (s) => [...s.matchAll(/'([\w-]+)'/g)].map((m) => m[1]);
   const paras = (b) => { let out = ''; for (let i = 1; en[`${b}.p${i}`]; i++) out += `<p>${esc(en[`${b}.p${i}`])}</p>`; const lis = []; for (let i = 1; en[`${b}.li${i}`]; i++) lis.push(esc(en[`${b}.li${i}`])); return out + ul(lis); };
-  const sections = (b, list) => list.map((s) => `<h2 id="${s}">${esc(en[`${b}.${s}.title`])}</h2>${paras(`${b}.${s}`)}`).join('');
+  const sections = (b, list) => list.map((s) => `<h2>${esc(en[`${b}.${s}.title`])}</h2>${paras(`${b}.${s}`)}`).join('');
   const contact = site.identity.contact;
   const TEXT = {
-    about: () => sections('about', ids(listIn(/base="about" ids=\{\[([^\]]+)\]/, 'About sections'))) + `<h2 id="contact">${esc(en['contact.title'])}</h2><p>${contact ? `${esc(en['contact.email'])} <a href="mailto:${esc(contact)}">${esc(contact)}</a>` : esc(en['contact.none'])}</p>`,
+    about: () => sections('about', ids(listIn(/base="about" ids=\{\[([^\]]+)\]/, 'About sections'))) + `<h2>${esc(en['contact.title'])}</h2><p>${contact ? `${esc(en['contact.email'])} <a href="mailto:${esc(contact)}">${esc(contact)}</a>` : esc(en['contact.none'])}</p>`,
     methodology: () => `<p>${esc(en['methodology.lead'])}</p>` + sections('methodology', ids(listIn(/METHOD_SECTIONS = \[([^\]]+)\]/, 'Methodology sections'))),
-    glossary: () => `<dl>${ids(listIn(/GLOSSARY = \[([^\]]+)\]/, 'Glossary terms')).map((g) => `<dt id="${g}"><b>${esc(en[`glossary.${g}.term`])}</b></dt><dd>${esc(en[`glossary.${g}.def`])}</dd>`).join('')}</dl>`,
+    glossary: () => `<dl>${ids(listIn(/GLOSSARY = \[([^\]]+)\]/, 'Glossary terms')).map((g) => `<dt><b>${esc(en[`glossary.${g}.term`])}</b></dt><dd>${esc(en[`glossary.${g}.def`])}</dd>`).join('')}</dl>`,
     'reporters-guide': () => sections('guide', [...listIn(/const GUIDE[^=]*= \[([\s\S]*?)\n\];/, 'Guide sections').matchAll(/^ {2}\['([\w-]+)'/gm)].map((m) => m[1])),
     sources: () => ul(sourceList.map((s) => `<b>${esc(s.name)}</b> (${esc(s.publisher)}). ${/^https?:/.test(s.landing_url) ? `<a href="${esc(s.landing_url)}" rel="noopener noreferrer">${esc(en['trace.openOriginal'])}</a>. ` : ''}${esc(en['trace.license'])}: ${esc(s.license)}.`)),
     'data-quality': () => paras('quality.notes') + `<table class="data"><thead><tr><th scope="col">${esc(en['nav.sources'])}</th><th scope="col">Counted</th><th scope="col">${esc(en['quality.shown'])}</th></tr></thead><tbody>${qualityRows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`)).join('')}</tr>`).join('')}</tbody></table>`,
