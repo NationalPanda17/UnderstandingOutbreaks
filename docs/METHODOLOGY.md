@@ -160,8 +160,23 @@ miss real changes. Annual series are not flagged. Parameters are published in `/
   at most 120 days apart. A notice that matches two open groups joins them. Event ids persist between runs.
 - **Counts** (`regex_count_extraction` v1): the first stated case and death counts in the notice text, with the exact
   quoted phrase (at most 14 words) and the stated definition. Words are never converted to numbers.
-- **Status:** "ongoing" and "declared over" only when the latest notice says so; otherwise "reported"; after 90 days
-  without a notice, "no recent update", a recency indicator and not a judgment.
+- **Status** (`status_from_notice` v2): "ongoing" only when the latest notice says so. "Declared over" only when
+  notices state the end of the outbreak in every country they are about. The rule is strict on purpose: a missed ending
+  is less harmful than a false one.
+  - Only three forms of sentence count, and only when they name the country: "COUNTRY declared (or announced) the end of
+    the DISEASE outbreak", "the DISEASE outbreak in COUNTRY was declared over", and "outbreaks were declared over in A,
+    B and C". A sentence that names no country, such as "the Ministry of Health declared the end", is not used, and
+    neither is one in which a state, a province or another country declares.
+  - The sentence is not used when it is about a plan, a condition, a denial, an earlier outbreak, another disease, a
+    phase or a response campaign, when it names a second country or a place within the country, when its date is after
+    the notice or more than 45 days before it, or when it or another sentence of the notice says that the outbreak
+    continues or reports a new case or outbreak after the ending. These checks compare wording, so a phrase they do not
+    know can still be missed.
+  - A country is open again when a later notice reports on it, or on many or unnamed countries, without repeating the
+    ending.
+  - Each ending is published with its sentence, date and notice (`countries_over`).
+  - Otherwise the status is "reported", and after 90 days without a notice "no recent update", a recency indicator and
+    not a judgment. A real ending worded in another way therefore shows as "reported" at first.
 - **Summaries** (`template_summary` v1) are assembled in the interface from structured fields, with quoted phrases
   marked and the original notice linked. They contain no advice or speculation.
 

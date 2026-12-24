@@ -167,7 +167,7 @@
   "status.no_recent_update": "Keine aktuelle Meldung",
   "status.reported.explain": "Eine offizielle Quelle hat kürzlich eine Mitteilung zu diesem Ereignis veröffentlicht. Die Mitteilung sagt nicht, ob es andauert.",
   "status.ongoing.explain": "Die jüngste offizielle Mitteilung beschreibt das Ereignis als andauernd.",
-  "status.declared_over.explain": "Laut der jüngsten offiziellen Mitteilung wurde der Ausbruch für beendet erklärt.",
+  "status.declared_over.explain": "Laut amtlichen Meldungen ist der Ausbruch in allen Ländern dieses Ereignisses beendet.",
   "status.no_recent_update.explain": "Seit mehr als 90 Tagen wurde keine offizielle Mitteilung veröffentlicht. Das ist ein Hinweis auf das Alter der Information, keine Einschätzung, dass der Ausbruch beendet ist.",
   "statusbasis.source-stated": "von der Quelle angegeben",
   "statusbasis.source-published": "eine Mitteilung wurde veröffentlicht",

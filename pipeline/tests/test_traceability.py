@@ -155,6 +155,19 @@ def test_events_flags_and_derived_views_carry_sources(reg):
         assert doc.get("origin_type") in ORIGINS and set(doc["source_ids"]) <= set(reg), name
 
 
+def test_an_event_is_over_only_when_every_country_in_it_has_a_quoted_ending():
+    for e in J("events/index.json")["events"]:
+        if e["status"] != "declared_over":
+            continue
+        full = J(f"events/{e['event_id']}.json")
+        if "countries_over" not in full:
+            continue   # published before status_from_notice v2
+        assert full["countries_over"] and set(e["countries"]) <= set(full["countries_over"]), e["event_id"]
+        reports = {r["report_id"] for r in full["reports"]}
+        for o in full["countries_over"].values():
+            assert o["quote"] and o["report_id"] in reports, e["event_id"]
+
+
 def test_no_text_or_wording_implies_alerts_or_severity():
     banned = re.compile(r"\b(alert|warning|surge|outbreak detected|severe|dangerous)\b", re.I)
     for name in ("flags/recent.json", "weekly/latest.json"):

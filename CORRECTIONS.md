@@ -3,6 +3,18 @@
 Hand-edited log of corrected errors on the site. Each entry starts with `## YYYY-MM-DD — title`. An optional
 `<!-- type: correction|mapping|pipeline -->` line sets the label shown on the public changelog page.
 
+## 2026-12-24 — The Ebola outbreak in the DR Congo was shown as declared over
+<!-- type: correction -->
+From 18 December 2026 this site showed the Ebola event covering the DR Congo, Uganda, Kenya and Nigeria as "declared
+over". That was wrong. The World Health Organization's notice of 18 December says that transmission in the DR Congo
+continues. The same notice reports that Nigeria had declared the end of its own, imported outbreak, and the site read
+that sentence as the end of the whole event. The error also removed the event from the list of active outbreaks, the
+home page and the map. An event now counts as over only when notices state the end in every country it covers.
+
+Four older events were also shown as declared over because of a sentence about an earlier outbreak: cholera in
+Mozambique (2023), hepatitis E in Chad (2022), polio in Sudan (2023) and Ebola in the DR Congo (2022). They now show
+"no recent update". No counts were affected.
+
 ## 2026-11-25 — Archive notices from 1998 to 2021 were shown as recent outbreaks
 <!-- type: correction -->
 The World Health Organization re-issued its archive of older Disease Outbreak News under new dates (most of them

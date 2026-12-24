@@ -167,7 +167,7 @@
   "status.no_recent_update": "Pas de mise à jour récente",
   "status.reported.explain": "Une source officielle a récemment publié un avis sur cet événement. L’avis ne précise pas s’il est en cours.",
   "status.ongoing.explain": "Le dernier avis officiel décrit l’événement comme étant en cours.",
-  "status.declared_over.explain": "Le dernier avis officiel indique que la flambée a été déclarée terminée.",
+  "status.declared_over.explain": "Les avis officiels indiquent que l’épidémie est terminée dans tous les pays de cet événement.",
   "status.no_recent_update.explain": "Aucun avis officiel n’a été publié depuis plus de 90 jours. Il s’agit d’un indicateur d’ancienneté, pas d’un jugement selon lequel la flambée serait terminée.",
   "statusbasis.source-stated": "indiqué par la source",
   "statusbasis.source-published": "un avis a été publié",
