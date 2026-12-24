@@ -9,6 +9,7 @@ panel and export, so a change here must come with a version bump in the code.
   and an event is over only when every country in it is stated to have ended. Before, any "declared the end of" in the
   latest notice closed the whole event. See METHODOLOGY, "Status", and the corrections log.
 - Events carry `countries_over`: each ended country with the sentence, the notice and its date.
+- Names of pathogens that contain a place name (Crimean-Congo, Sudan virus, Zaire ebolavirus) no longer name a country.
 
 ## 2026-11-25 — Notice dates, German states
 

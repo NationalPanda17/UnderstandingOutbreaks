@@ -13,8 +13,7 @@ home page and the map. An event now counts as over only when notices state the e
 
 Four older events were also shown as declared over because of a sentence about an earlier outbreak: cholera in
 Mozambique (2023), hepatitis E in Chad (2022), polio in Sudan (2023) and Ebola in the DR Congo (2022). They now show
-"no recent update". The Ebola event of 2022 did have a declared end in July 2022, but a later notice reported a new
-case. No counts were affected.
+"no recent update". No counts were affected.
 
 ## 2026-11-25 — Archive notices from 1998 to 2021 were shown as recent outbreaks
 <!-- type: correction -->
