@@ -1398,7 +1398,7 @@ def test_the_middle_east_in_a_disease_name_is_not_a_region():
 
 
 def test_one_worldwide_notice_does_not_keep_the_others_apart():
-    ev, _ = _events([_rep_t("a", "Ebola disease - Haiti and Kenya", "2026-12-01"), _rep_t("g", "Ebola disease - Global update", "2026-12-03"),
+    ev, _ = _events([_rep_t("a", "Ebola disease - Nigeria and Kenya", "2026-12-01"), _rep_t("g", "Ebola disease - Global update", "2026-12-03"),
                      _rep_t("b", "Ebola disease: Multi-country outbreak 2026", "2026-12-05")], today=dt.date(2026, 12, 24))
     assert sorted([r["report_id"] for r in e["reports"]] for e in ev) == [["a", "b"], ["g"]]
 
