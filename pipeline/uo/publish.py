@@ -585,6 +585,9 @@ def publish_all(ctx: Context, log) -> dict:
                     "what": e.get("what"), "country_counts": {c: {k: {"value": v[k]["value"], "as_of": v[k]["as_of"]} for k in ("cases", "deaths") if k in v}
                                                               for c, v in (e.get("country_counts") or {}).items()}})
     idx.sort(key=lambda x: (-x["rank"]["score"], x["event_id"]))
+    for x in idx:   # the sentences readers see first, for whoever checks a build
+        if x["rank"]["active"]:
+            log(f"  what {x['event_id']}: {(x['what'] or {}).get('quote') or '(no sentence)'}")
     from .events import RANK_METHOD, GROUP_METHOD, GEOCODE_METHOD, NO_RECENT_UPDATE_DAYS
     # The home page needs only the events still being reported, and the per-disease world totals: two small files
     # instead of the full event index and every disease's overview grid.
