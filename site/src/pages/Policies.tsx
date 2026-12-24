@@ -6,7 +6,7 @@ import { getJSON, type EventIdx } from '../lib/data';
 import { copyText } from '../lib/exporters';
 import { date, num, periodLabel, t } from '../lib/i18n';
 import { measureInSentence, placeName, shownMovers, type Mover } from '../lib/series';
-import { eventPlaces, eventProv } from '../components/Events';
+import { EventWhat, eventPlaces } from '../components/Events';
 import { Empty, ErrorBox, Ext, HowToRead, Loading, diseaseName, useAsync } from '../components/Layout';
 import { Search } from '../components/Search';
 import { SourceChip, useApp } from '../components/SourceChip';
@@ -86,9 +86,9 @@ export function Briefing({ week }: { week?: string }) {
   const prov = { title: t('briefing.title', wt), origin: 'site-derived' as const, sourceIds: d.source_ids, asOf: d.to, snapshotId: d.snapshot_id, method: { name: 'weekly_changes', version: '1' } };
   const line = (e: EventIdx) => (
     <li key={e.event_id}>
-      <a href={href(route, 'outbreak/' + e.event_id)}><b>{diseaseName(core, e.disease)}</b> — {eventPlaces(core, e)}</a>: {t('summary.event', { date: date(e.last_report, 'long'), n: e.n_reports })}
-      {e.cases && !e.counts_suppressed && <> {t('briefing.states')} <q class="quote">{e.cases.quote}</q>.</>}
-      {' '}<span class="small"><Ext url={e.latest_url}>{core.sources[eventProv(core, e, null).links?.[0]?.sourceId ?? '']?.short_name ?? t('event.originalNotice')}</Ext></span>
+      <a href={href(route, 'outbreak/' + e.event_id)}><b>{diseaseName(core, e.disease)}</b> — {eventPlaces(core, e)}</a>
+      <div class="what"><EventWhat e={e} /></div>
+      <div class="small muted">{t('event.basedOn', { date: date(e.last_report, 'long'), n: e.n_reports })} · <Ext url={e.latest_url}>{t('event.originalNotice')}</Ext></div>
     </li>
   );
   const movers = shownMovers(d.movers, (k) => core.seriesByKey[k]?.period_type);

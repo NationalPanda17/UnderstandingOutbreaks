@@ -16,5 +16,17 @@
   "offline.banner": "No tiene conexión. Esta página y sus cifras se guardaron en este dispositivo en una visita anterior y pueden estar desactualizadas.",
   "policy.privacy.device.p3": "Para que las páginas que ya ha visitado se abran sin conexión, su navegador guarda una copia de ellas y de sus archivos de datos en su dispositivo. La copia nunca se envía a ningún sitio, y borrar los datos del sitio en su navegador la elimina.",
   "glossary.what": "qué significa",
-  "method.ukhsa_region_onset_year": "Para cada una de las nueve regiones de Inglaterra y cada año, se sumaron los casos de sarampión confirmados por laboratorio según la semana de inicio de los síntomas. Solo se muestran los años con todas las semanas presentes y fuera del retraso de notificación. Los contornos de las regiones se formaron combinando áreas del archivo de límites."
+  "method.ukhsa_region_onset_year": "Para cada una de las nueve regiones de Inglaterra y cada año, se sumaron los casos de sarampión confirmados por laboratorio según la semana de inicio de los síntomas. Solo se muestran los años con todas las semanas presentes y fuera del retraso de notificación. Los contornos de las regiones se formaron combinando áreas del archivo de límites.",
+  "event.basedOn": "{n, plural, one {# aviso oficial} other {# avisos oficiales}} hasta ahora, el más reciente del {date}",
+  "event.noQuote": "El aviso no dice en una frase breve qué se notificó. Ábralo para saber más.",
+  "event.what": "{source}, {date}",
+  "event.define": "Un evento es un brote, tal como lo describen las fuentes oficiales. Un aviso es un informe oficial sobre él, así que «3 avisos» no significa 3 casos.",
+  "event.stated": "El aviso del {date} indica",
+  "outbreak.overIn": "Declarado terminado en {place}:",
+  "summary.outbreaks": "Brotes en avisos oficiales recientes",
+  "summary.totals": "Últimos totales mundiales",
+  "summary.top": "{place} notificó el {share} de este total.",
+  "summary.order": "Primero van los brotes que nombran un país. Por lo demás, siguen el orden de la página de brotes, que tiene en cuenta lo reciente del aviso, las cifras que indica y su fuente. El orden no valora la gravedad de un evento.",
+  "overview.more": "Más: filtros, tabla, descarga, cita e inserción",
+  "quality.shown": "Periodo más reciente mostrado"
 }

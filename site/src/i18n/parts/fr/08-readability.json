@@ -9,7 +9,7 @@
   "summary.event": "dernier avis officiel le {date} ({n, plural, one {# avis} other {# avis}} à ce jour).",
   "summary.disease": "{value} {measure} pour {period}, dans {n} pays sur {N}.",
   "summary.diseaseNoN": "{value} {measure} pour {period}.",
-  "summary.note": "Chaque ligne est construite à partir des données publiées. Une ligne d’épidémie donne la date du dernier avis officiel. Une ligne de maladie donne le total mondial de la dernière période complète et le nombre de pays sur lequel il repose ; les périodes récentes encore en cours de déclaration sont omises.",
+  "summary.note": "Chaque ligne est produite à partir des données publiées. La ligne d’une épidémie cite, sans la modifier, une phrase d’un avis officiel récent. Un total mondial porte sur la dernière semaine, le dernier mois ou la dernière année complets et précise le nombre de pays concernés. Les semaines plus récentes, encore incomplètes, sont omises : un total peut donc dater de quelques semaines.",
   "howread.title": "Comment lire ceci",
   "trace.version": "Version des données",
   "chip.source": "Source : {source}",

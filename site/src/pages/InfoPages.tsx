@@ -73,7 +73,7 @@ export function Quality() {
       <p><SourceChip prov={prov} /> <span class="small muted">{t('quality.snapshots', { n: q.data.n_snapshots })}</span></p>
       <div class="tablewrap" style={{ maxHeight: 'none' }} tabIndex={0}>
         <table class="data">
-          <thead><tr><th>{t('quality.dataset')}</th><th>{t('quality.lastFetch')}</th><th>{t('quality.cadence')}</th><th>{t('quality.freshness')}</th><th class="n">{t('quality.completeness')}</th><th class="n">{t('quality.revisionRate')}</th><th>{t('quality.lag')}</th><th>{t('quality.links')}</th><th>{t('trace.license')}</th></tr></thead>
+          <thead><tr><th>{t('quality.dataset')}</th><th>{t('quality.lastFetch')}</th><th>{t('quality.cadence')}</th><th>{t('quality.freshness')}</th><th>{t('quality.shown')}</th><th class="n">{t('quality.completeness')}</th><th class="n">{t('quality.revisionRate')}</th><th>{t('quality.lag')}</th><th>{t('quality.links')}</th><th>{t('trace.license')}</th></tr></thead>
           <tbody>
             {q.data.datasets.map((d: any) => (
               <tr key={d.dataset_id}>
@@ -82,6 +82,7 @@ export function Quality() {
                 <td>{date(d.last_success)}{d.error && <div class="small">{d.error}</div>}</td>
                 <td>{t('cadence.' + d.expected_cadence)}</td>
                 <td>{d.latest_period ? (d.period_type ? periodLabel(d.latest_period, d.period_type) : date(d.latest_period)) : '–'}<div class="small muted">{d.freshness_days !== null && t('quality.daysOld', { n: d.freshness_days })}</div>{d.stale && <span class="badge stale">{t('badge.stale')}</span>}</td>
+                <td>{d.latest_shown && d.period_type ? periodLabel(d.latest_shown, d.period_type) : '–'}</td>
                 <td class="n">{d.completeness === null ? '–' : num(d.completeness, { style: 'percent', maximumFractionDigits: 0 })}</td>
                 <td class="n">{d.revision_rate === null ? <span class="muted small">{t('quality.notYet')}</span> : num(d.revision_rate, { style: 'percent', maximumFractionDigits: 1 })}</td>
                 <td>{d.lag ? <>{t('quality.lagPeriods', { n: d.lag.lag_periods })}<div class="small muted">{t('lag.basis.' + d.lag.basis)}</div></> : '–'}</td>

@@ -47,15 +47,26 @@ export function StatusBadge({ e }: { e: EventIdx }) {
   return <span class="badge" title={t('status.' + e.status + '.explain')}>{t('status.' + e.status)}</span>;
 }
 
+/** What happened, in the source's own words: one unchanged sentence with its source and date. When no sentence of the
+ *  notice qualifies, the figure the notice states is quoted; failing that, the reader is told there is none. */
+export function EventWhat({ e }: { e: EventIdx }) {
+  const { core } = useApp();
+  const link = (url: string, source: string | undefined, day: string) => <a class="ext" href={url} target="_blank" rel="noopener noreferrer">{t('event.what', { source: core.sources[source ?? '']?.short_name ?? '', date: date(day, 'long') })}</a>;
+  if (e.what) return <span data-testid="event-what">{link(e.what.url, e.what.source_id, e.what.published)} <q class="quote">{e.what.quote}</q></span>;
+  if (e.cases) return <span data-testid="event-what">{t('event.stated', { date: date(e.cases.as_of, 'long') })} <q class="quote">{e.cases.quote}</q>.{e.counts_suppressed && <> {t('event.countsHidden.' + e.counts_suppressed)}</>}</span>;
+  return <span class="muted" data-testid="event-what">{t('event.noQuote')}</span>;
+}
+
 /** Conservative, template-built summary. Quoted source phrases are visibly marked; nothing is presented as the source's own words otherwise. */
 export function EventSummary({ e, core }: { e: EventIdx; core: Core }) {
   const src = e.source_ids.map((s) => core.sources[s]?.short_name ?? s).join(', ');
   return (
     <div data-testid="event-summary">
+      {e.what && <p class="what"><EventWhat e={e} /></p>}
       <p>
         {t('event.sum.intro', { n: e.n_reports, source: src, disease: diseaseName(core, e.disease), places: eventPlaces(core, e), first: date(e.first_report, 'long'), last: date(e.last_report, 'long') })}{' '}
-        {e.cases && !e.counts_suppressed && <>{t('event.sum.cases', { date: date(e.cases.as_of, 'long') })} <q class="quote">{e.cases.quote}</q>. </>}
-        {e.deaths && !e.counts_suppressed && <>{t('event.sum.deaths')} <q class="quote">{e.deaths.quote}</q>. </>}
+        {e.cases && <>{t('event.sum.cases', { date: date(e.cases.as_of, 'long') })} <q class="quote">{e.cases.quote}</q>. </>}
+        {e.deaths && <>{t('event.sum.deaths')} <q class="quote">{e.deaths.quote}</q>. </>}
         {e.counts_suppressed && <>{t('event.countsHidden.' + e.counts_suppressed)} </>}
         {!e.cases && !e.deaths && <>{t('event.sum.noCounts')} </>}
         {t('status.' + e.status + '.explain')}
@@ -73,6 +84,7 @@ export function EventRow({ e, showScore }: { e: EventIdx; showScore?: boolean })
         <a href={href(route, 'outbreak/' + e.event_id)}><b>{diseaseName(core, e.disease)}</b> — {eventPlaces(core, e)}</a>
         <StatusBadge e={e} />
       </div>
+      <div class="what"><EventWhat e={e} /></div>
       <div class="small muted">
         {t('event.lastUpdate', { date: date(e.last_report) })}
         {' · '}<span data-testid="event-scope">{e.countries.length === 1 ? t('event.scope.one', { place: placeName(core, e.countries[0]) }) : e.countries.length > 1 ? t('event.scope.multi', { n: e.countries.length }) : t('event.scope.none')}</span>

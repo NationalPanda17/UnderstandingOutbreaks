@@ -293,6 +293,7 @@ export function Outbreak({ id }: { id: string }) {
               <div>{t('outbreak.deaths')}<b>{e.deaths ? num(e.deaths.value) : '–'}</b><span class="small">{e.deaths ? t('chip.asOf', { date: date(e.deaths.as_of) }) : t('outbreak.notStated')}</span></div>
               <div>{t('outbreak.lastReport')}<b>{date(e.last_report)}</b><span class="small">{t('outbreak.daysAgo', { n: e.days_since_last_report })}</span></div>
             </div>
+            {e.status !== 'declared_over' && Object.keys(e.countries_over ?? {}).length > 0 && <div data-testid="over-in">{Object.entries(e.countries_over as Record<string, any>).map(([c, v]) => <p class="small" key={c}>{t('outbreak.overIn', { place: placeName(core, c) })} <q class="quote">{v.quote}</q> <Ext url={v.url}>{t('event.originalNotice')}</Ext></p>)}</div>}
             {e.status_quote && <p class="small">{t('outbreak.statusQuote')} <q class="quote">{e.status_quote}</q></p>}
             <CountryFigures e={e} />
             <HowToRead><p>{t('outbreak.countsNote')}</p></HowToRead>

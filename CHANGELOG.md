@@ -2,6 +2,16 @@
 
 Release notes. Each entry starts with `## YYYY-MM-DD — title` and is shown on the public changelog page.
 
+## 2026-12-24 — Clearer first page and outbreak summaries
+<!-- type: release -->
+- Each outbreak now says what was reported in one unchanged sentence from an official notice, with its source and date.
+- A world total says when one country reported more than half of it.
+- The home page is shorter. Filters, the table, downloads, citing and embedding are under "More" below the map, and
+  always visible under "More options".
+- Figures of outbreaks in several countries are quoted with a note, instead of being left out.
+- About, Methodology, Sources, Data quality, Glossary and the Reporter's guide can be read without scripts.
+- Buttons and links are easier to tap on phones.
+
 ## 2026-11-25 — Correct notice dates, German states, offline reading, review tools
 <!-- type: release -->
 - Correction: WHO notices are dated by when they were first published, not by a later re-issue. 299 archive

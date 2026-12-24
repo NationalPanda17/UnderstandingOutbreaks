@@ -403,3 +403,18 @@ table.bars tr.now .bar { background: var(--accent); } table.bars tr.now th, tabl
 .prose section[id], .prose h2[id] { scroll-margin-top: 80px; }
 @media (max-width: 900px) { .withtoc { grid-template-columns: 1fr; gap: 12px; } .toc { position: static; max-height: none; } }
 @media print { .toc { display: none; } .withtoc { display: block; } }
+
+/* ---- what happened: the notice's own sentence under an outbreak's name ---- */
+.what { margin: 3px 0 2px; max-width: 80ch; }
+.what q.quote { display: inline; border: 0; padding: 0; margin: 0; background: none; font-style: normal; font-weight: 400; color: var(--ink); }
+.summary h3 { margin: 14px 0 4px; } .summarylist .row { justify-content: flex-start; gap: 8px; }
+
+/* ---- fingers need more room than a mouse pointer: at least 24 by 24 CSS pixels everywhere, 40 for buttons and menus ---- */
+@media (pointer: coarse), (max-width: 640px) {
+  .btn, .btn.small, .seg button, .tabs a, .tabs button, select, input[type="text"], input[type="number"], input[type="date"], input[type="search"], .menubtn, nav.main a { min-height: 40px; }
+  nav.main a, .tabs a { display: inline-flex; align-items: center; }
+  .chip { min-height: 32px; }
+  details.more > summary { padding: 8px 0; }
+  footer.site li a, .summarylinks a, .chipline a, .list a, .summarylist a, .brieflist a, .persist a, footer.site p a, .readouts a, .linklike { display: inline-block; padding-block: 3px; min-height: 24px; }
+  input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; }
+}

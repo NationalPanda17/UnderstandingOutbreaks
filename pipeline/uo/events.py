@@ -731,6 +731,7 @@ def normalize_reports(reports: list[dict], normalizer: DiseaseNormalizer, geocod
             r["status_stated"], r["status_quote"] = "declared_over", r["ended"][r["status_scope"][0]]["quote"]
         else:
             r["status_stated"], r["status_quote"] = ("ongoing", ongoing) if ongoing else ("reported", None)
+        r["statement"] = first_statement(r["text"], str(r["published"]), r["status_scope"], geocoder, did, dpart, normalizer)
         r["route_quotes"] = quoted_sentences(r["text"], ROUTE_RX)
         r["onset_quotes"] = quoted_sentences(r["text"], ONSET_RX)
     if problems is not None:
@@ -925,6 +926,52 @@ def event_endings(reps: list[dict]) -> tuple[dict, list[str]]:
     return {c: over[c] for c in places if c in over}, places
 
 
+WHAT_RX = re.compile(r"\b(?:cases?|deaths?|infections?|outbreaks?|transmission)\b", re.I)
+WHAT_VERB_RX = re.compile(r"\b(?:reported|notified|confirmed|informed|received|declared|detected|identified|recorded|registered|ongoing|continues?|remains?|increas\w+|spread\w*|affected|there (?:is|are|has|have))\b", re.I)
+WHAT_COUNT_RX = re.compile(r"\b\d[\d,. ]*\s(?:\w+[- ]){0,3}(?:cases?|deaths?|infections?)\b", re.I)
+# Sentences that lean on the one before them, deny something, or are about a part of the cases or about the web page.
+WHAT_SKIP_RX = re.compile(r"^(?:of|among|while|however|this|these|those|they|it|such|during the same|in the same|in addition|additionally|moreover|furthermore|therefore)\b"
+                          r"|\b(?:also|no(?!-)|not(?! (?:previously )?recommended)|none|neither|if|(?-i:may)|might|could|would|these diseases|the public|web ?page|website)\b", re.I)
+WHAT_METHOD = {"name": "first_statement_quote", "version": "1", "max_chars": 280, "newest_notices": 3}
+
+
+def first_statement(text: str, published: str, scope: list[str], geocoder, disease: str, name: str, normalizer) -> str | None:
+    """The first sentence of a notice that says what was reported, unchanged, or None.
+
+    It speaks of cases, deaths, infections, transmission or an outbreak, and names the disease or gives a count. It names
+    no other disease and does not name only other countries than the notice is about. Never rewritten or shortened: a
+    sentence that is too long is passed over. So are sentences about an earlier outbreak or year and about the end of an
+    outbreak (an ending has its own rule). No sentence is better than a wrong one.
+    """
+    year = int(published[:4])
+    for sent in _sentences(text):
+        sent = sent.strip()
+        if not 40 <= len(sent) <= WHAT_METHOD["max_chars"] or not sent.endswith(".") or not sent[0].isupper():
+            continue
+        if not WHAT_RX.search(sent) or not WHAT_VERB_RX.search(sent) or WHAT_SKIP_RX.search(sent) or CAPTION_CUE_RX.search(sent) or EARLIER_OUTBREAK_RX.search(sent):
+            continue
+        if any(int(y) < year - 1 for y in YEAR_RX.findall(sent)) or any(rx.search(sent) for _, rx in ENDING_FORMS):
+            continue
+        named = normalizer.normalize(sent)[0]
+        this = named == disease if disease != "other" else fold(name) in fold(sent)
+        if not this and (named or not WHAT_COUNT_RX.search(sent)):
+            continue
+        places = geocoder.countries(sent)
+        if scope and places and not set(places) & set(scope):
+            continue
+        return sent
+    return None
+
+
+def what_happened(reps: list[dict]) -> dict | None:
+    """The statement of the newest notice that has one, among the three newest notices of an event."""
+    for r in reversed(reps[-WHAT_METHOD["newest_notices"]:]):
+        if r.get("statement"):
+            return {"quote": r["statement"], "published": r["published"], "report_id": r["report_id"], "url": r["url"], "source_id": r["source_id"],
+                    "method": WHAT_METHOD["name"], "method_version": WHAT_METHOD["version"]}
+    return None
+
+
 def build_event(eid: str, g: dict, today: dt.date) -> dict:
     reps = g["reports"]
     latest = reps[-1]
@@ -980,7 +1027,7 @@ def build_event(eid: str, g: dict, today: dt.date) -> dict:
         "event_id": eid, "disease": g["disease"], "name_in_source": g["name_in_source"], "pathogen": None,
         "countries": g["countries"], "locations": locs, "first_report": g["first_report"], "last_report": g["last_report"],
         "event_start_date": None, "status": status, "status_basis": basis, "status_quote": quote if status == stated else None,
-        "days_since_last_report": days, "countries_over": over,
+        "days_since_last_report": days, "countries_over": over, "what": what_happened(reps),
         "cases": ({**latest_counts["cases"], "as_of": counts_report["published"], "report_id": counts_report["report_id"]}
                   if "cases" in latest_counts else None),
         "deaths": ({**latest_counts["deaths"], "as_of": counts_report["published"], "report_id": counts_report["report_id"]}
@@ -989,7 +1036,7 @@ def build_event(eid: str, g: dict, today: dt.date) -> dict:
         "country_counts": {c: country_counts[c] for c in g["countries"] if c in country_counts},
         "source_ids": sorted({r["source_id"] for r in reps}), "quality_flags": qf, "origin_type": "site-derived",
         "methods": {"grouping": GROUP_METHOD, "place": PLACE_METHOD, "status": STATUS_METHOD, "geocoding": GEOCODE_METHOD, "summary": SUMMARY_METHOD, "counts": COUNT_METHOD,
-                    "country_counts": COUNTRY_COUNT_METHOD},
+                    "country_counts": COUNTRY_COUNT_METHOD, "what": WHAT_METHOD},
         "reports": [{k: (r.get(k) or {}) if k == "country_counts" else r[k] for k in ("report_id", "source_id", "dataset_id", "title", "url", "published", "last_modified",
                                        "fetch_id", "raw_record_ref", "countries", "broad", "counts", "country_counts", "status_stated", "status_quote",
                                        "disease_name_in_source", "route_quotes", "onset_quotes")} | {"origin_type": "source-reported"}

@@ -3,6 +3,15 @@
 Versioned log of method changes. Each entry starts with `## YYYY-MM-DD — title`. Method versions appear in every trace
 panel and export, so a change here must come with a version bump in the code.
 
+## 2026-12-24 — One sentence that says what happened; totals that rest on one country
+
+- `first_statement_quote` v1 (new): events carry `what`, one unchanged sentence from one of the three newest notices
+  that says what was reported. Nothing is rewritten. When no sentence qualifies, none is shown.
+- `global.top` (new) names the country behind a world total when it reported more than half of it.
+- Figures of events that cover several countries, or whose case definition is not stated, are now shown on event
+  lists and pages as a quotation with a note saying so. They are still never shown as a headline number.
+- The data quality page lists the newest period shown for each dataset (`latest_shown`).
+
 ## 2026-12-24 — Recent weeks, places in titles, mpox by month, checks before publishing
 
 - `revision_lag` v2: measured on recent periods only, over all values, and counted from the source's newest period. v1

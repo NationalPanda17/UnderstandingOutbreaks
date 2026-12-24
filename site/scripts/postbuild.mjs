@@ -109,20 +109,24 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
   const measure = (skey) => { const m = seriesMeta[skey]; if (!m) return 'reported'; const plain = m.metric === 'detections' || m.metric === 'specimens_processed' || m.case_definition === 'not_applicable'; return en[plain ? `measureIn.${m.metric}` : `measureIn.${m.metric}.${m.case_definition}`] ?? m.metric; };
   const overviews = {}; for (const d of diseasesAll) if (d.has_timeseries && existsSync(join(data, 'overview', `${d.id}.json`))) overviews[d.id] = J(`overview/${d.id}.json`);
   const worldLine = (id) => { const o = overviews[id]; if (!o) return null; let i = -1; o.global.p.forEach((p, k) => { if (p < o.incomplete_from && o.global.v[k] !== null) i = k; }); if (i < 0) return null;
-    const n = o.global.n?.[i]; return `${num(o.global.v[i])} ${esc(measure(o.skey))} for ${period(o.global.p[i], o.period_type)}${n && o.global.n_total ? `, from ${n} of ${o.global.n_total} countries` : ''}.`; };
+    const n = o.global.n?.[i]; return `${num(o.global.v[i])} ${esc(measure(o.skey))} for ${period(o.global.p[i], o.period_type)}${n && o.global.n_total ? `, from ${n} of ${o.global.n_total} countries` : ''}.${o.global.top ? ` ${esc(cname(o.global.top.iso3))} reported ${Math.round(o.global.top.share * 100)}% of this total.` : ''}`; };
   // the period a country's figure covers: the map window (one period, or several for diseases mapped over a few weeks)
   const span = (r, o) => { const w = r.window ?? [o.anchor, o.anchor]; return w[0] === w[1] ? period(w[1], o.period_type, false) : `${period(w[0], o.period_type, false)} to ${period(w[1], o.period_type, false).replace('Week of ', 'week of ')}`; };
   const allEvents = J('events/index.json').events;
+  const sourceList = J('sources.json').sources; const sourceNames = Object.fromEntries(sourceList.map((s) => [s.id, s.short_name]));
   const placesDoc = J('places.json').places;
   const regions0 = new Intl.DisplayNames(['en'], { type: 'region' });
   const PLAIN0 = { CD: 'DR Congo', CG: 'Republic of the Congo', MM: 'Myanmar', HK: 'Hong Kong', MO: 'Macao' };   // same as src/lib/i18n.ts
   const cname = (iso3) => { const p = placesDoc[iso3]; if (!p) return iso3; try { return PLAIN0[p.iso2] ?? regions0.of(p.iso2) ?? p.name; } catch { return p.name; } };
   const evPlaces = (cs) => (cs.length ? cs.slice(0, 4).map(cname).join(', ') + (cs.length > 4 ? ` +${cs.length - 4}` : '') : 'several countries');
-  const evLine = (e) => `${a('outbreak/' + e.event_id, `${dnameAll[e.disease] ?? 'Outbreak'} — ${evPlaces(e.countries)}`)}: latest official notice on ${longDate(e.last_report)} (${e.n_reports} notice${e.n_reports === 1 ? '' : 's'} so far).${e.cases && !e.counts_suppressed ? ` The notice states “${esc(e.cases.quote)}”.` : ''}`;
+  // one unchanged sentence of a notice that says what was reported, or the figure it states (same rule as components/Events.tsx)
+  const evWhat = (e) => (e.what ? ` <a href="${esc(e.what.url)}" rel="noopener noreferrer">${esc(sourceNames[e.what.source_id] ?? 'Official notice')}, ${longDate(e.what.published)}</a>: “${esc(e.what.quote)}”`
+    : e.cases ? ` The notice of ${longDate(e.cases.as_of)} states “${esc(e.cases.quote)}”.${e.counts_suppressed ? ' ' + esc(en['event.countsHidden.' + e.counts_suppressed]) : ''}` : '');
+  const evLine = (e) => `${a('outbreak/' + e.event_id, `${dnameAll[e.disease] ?? 'Outbreak'} — ${evPlaces(e.countries)}`)}.${evWhat(e)} (${e.n_reports} official notice${e.n_reports === 1 ? '' : 's'} so far, the latest on ${longDate(e.last_report)}.)`;
   const recent = (list, n = 8) => list.slice().sort((x, y) => (x.last_report < y.last_report ? 1 : -1)).slice(0, n);
-  const homeBody = () => { const act = allEvents.filter((e) => e.rank?.active).sort((x, y) => y.rank.score - x.rank.score); const named = [...act.filter((e) => e.countries.length && e.disease !== 'other'), ...act.filter((e) => !e.countries.length)].slice(0, 3);
+  const homeBody = () => { const act = allEvents.filter((e) => e.rank?.active).sort((x, y) => y.rank.score - x.rank.score); const named = [...act.filter((e) => e.countries.length && e.disease !== 'other'), ...act.filter((e) => !e.countries.length)].slice(0, 5);
     const ds = Object.keys(overviews).sort((x, y) => 'WMY'.indexOf(overviews[x].period_type) - 'WMY'.indexOf(overviews[y].period_type)).slice(0, 3);
-    return `<h2>${esc(en['summary.title'])}</h2>${ul([...named.map(evLine), ...ds.map((id) => `${a('disease/' + id, dnameAll[id])}: ${worldLine(id) ?? ''}`)])}<p>${a('outbreaks', `All ${allEvents.length} outbreak events`)} · ${a('diseases', en['title.diseases'])} · ${a('briefing', en['title.briefing'])}</p>`; };
+    return `<h2>${esc(en['summary.title'])}</h2><h3>${esc(en['summary.outbreaks'])}</h3>${ul(named.map(evLine))}<p>${esc(en['event.define'])}</p><h3>${esc(en['summary.totals'])}</h3>${ul([...ds.map((id) => `${a('disease/' + id, dnameAll[id])}: ${worldLine(id) ?? ''}`)])}<p>${a('outbreaks', `All ${allEvents.length} outbreak events`)} · ${a('diseases', en['title.diseases'])} · ${a('briefing', en['title.briefing'])}</p>`; };
   const diseaseBody = (d) => { const o = overviews[d.id]; const mine = recent(allEvents.filter((e) => e.disease === d.id)); let out = '';
     if (o) { const wl = worldLine(d.id); if (wl) out += `<h2>Latest complete period</h2><p>World total: ${wl}</p>`;
       const top = Object.entries(o.latest).filter(([, r]) => r.value !== null && r.value !== undefined).sort((x, y) => (y[1].value ?? 0) - (x[1].value ?? 0)).slice(0, 10);
@@ -136,9 +140,26 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
     return out; };
   const eventBody = (e) => { const f = join(data, 'events', `${e.event_id}.json`); if (!existsSync(f)) return ''; const full = JSON.parse(readFileSync(f, 'utf8')); const src = JSON.parse(readFileSync(join(data, 'sources.json'), 'utf8')).sources;
     const sname = (id) => src.find((x) => x.id === id)?.short_name ?? id;
-    let out = `<p>${e.cases && !e.counts_suppressed ? `The latest notice with a count states “${esc(e.cases.quote)}” (read automatically from the notice; check the original).` : 'No single case count is quoted for this event.'}</p><h2>Official notices, newest first</h2>`;
+    let out = `${e.what ? `<p>${evWhat(e)}</p>` : ''}<p>${e.cases ? `The latest notice with a count states “${esc(e.cases.quote)}” (read automatically from the notice; check the original).${e.counts_suppressed ? ' ' + esc(en['event.countsHidden.' + e.counts_suppressed]) : ''}` : 'No single case count is quoted for this event.'}</p><h2>Official notices, newest first</h2>`;
     out += ul(full.reports.slice().reverse().slice(0, 40).map((r) => `<b>${longDate(r.published)}</b> · ${esc(sname(r.source_id))}: <a href="${esc(r.url)}" rel="noopener noreferrer">${esc(r.title)}</a>`));
     return out; };
+  // ---- pages that are mostly words: the same text as the app, in the same order, readable without scripts.
+  // No ids here: until the app has loaded both copies are in the page, and an id must be unique.
+  const src = (f) => readFileSync(join(root, 'src', 'pages', f), 'utf8');
+  const listIn = (rx, what) => { const m = src('InfoPages.tsx').match(rx); if (!m) throw new Error(`page text could not be written: ${what} not found in InfoPages.tsx`); return m[1]; };
+  const ids = (s) => [...s.matchAll(/'([\w-]+)'/g)].map((m) => m[1]);
+  const paras = (b) => { let out = ''; for (let i = 1; en[`${b}.p${i}`]; i++) out += `<p>${esc(en[`${b}.p${i}`])}</p>`; const lis = []; for (let i = 1; en[`${b}.li${i}`]; i++) lis.push(esc(en[`${b}.li${i}`])); return out + ul(lis); };
+  const sections = (b, list) => list.map((s) => `<h2>${esc(en[`${b}.${s}.title`])}</h2>${paras(`${b}.${s}`)}`).join('');
+  const contact = site.identity.contact;
+  const TEXT = {
+    about: () => sections('about', ids(listIn(/base="about" ids=\{\[([^\]]+)\]/, 'About sections'))) + `<h2>${esc(en['contact.title'])}</h2><p>${contact ? `${esc(en['contact.email'])} <a href="mailto:${esc(contact)}">${esc(contact)}</a>` : esc(en['contact.none'])}</p>`,
+    methodology: () => `<p>${esc(en['methodology.lead'])}</p>` + sections('methodology', ids(listIn(/METHOD_SECTIONS = \[([^\]]+)\]/, 'Methodology sections'))),
+    glossary: () => `<dl>${ids(listIn(/GLOSSARY = \[([^\]]+)\]/, 'Glossary terms')).map((g) => `<dt><b>${esc(en[`glossary.${g}.term`])}</b></dt><dd>${esc(en[`glossary.${g}.def`])}</dd>`).join('')}</dl>`,
+    'reporters-guide': () => sections('guide', [...listIn(/const GUIDE[^=]*= \[([\s\S]*?)\n\];/, 'Guide sections').matchAll(/^ {2}\['([\w-]+)'/gm)].map((m) => m[1])),
+    sources: () => ul(sourceList.map((s) => `<b>${esc(s.name)}</b> (${esc(s.publisher)}). ${/^https?:/.test(s.landing_url) ? `<a href="${esc(s.landing_url)}" rel="noopener noreferrer">${esc(en['trace.openOriginal'])}</a>. ` : ''}${esc(en['trace.license'])}: ${esc(s.license)}.`)),
+    'data-quality': () => paras('quality.notes') + `<table class="data"><thead><tr><th scope="col">${esc(en['nav.sources'])}</th><th scope="col">Counted</th><th scope="col">${esc(en['quality.shown'])}</th></tr></thead><tbody>${qualityRows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`)).join('')}</tr>`).join('')}</tbody></table>`,
+  };
+  const qualityRows = Object.values(overviews).map((o) => [`${dnameAll[o.disease]}: ${o.source_ids.filter((s) => s !== 'worldbank').map((s) => sourceNames[s] ?? s).join(', ')}`, measure(o.skey), period(o.anchor, o.period_type, false)]);
   const policyBody = (id) => { let out = ''; const base = `policy.${id}.`; const secs = [...new Set(Object.keys(en).filter((k) => k.startsWith(base) && k.endsWith('.title')).map((k) => k.slice(base.length, -6)))];
     for (const sec of secs) { out += `<h2>${esc(en[`${base}${sec}.title`])}</h2>`; for (let i = 1; en[`${base}${sec}.p${i}`]; i++) out += `<p>${esc(en[`${base}${sec}.p${i}`])}</p>`; const lis = []; for (let i = 1; en[`${base}${sec}.li${i}`]; i++) lis.push(esc(en[`${base}${sec}.li${i}`])); out += ul(lis); }
     return out; };
@@ -162,7 +183,7 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
   ];
   const POLICY = new Set(['privacy', 'accessibility', 'corrections', 'editorial-standards']);
   const latestWeek = existsSync(join(data, 'weekly', 'latest.json')) ? J('weekly/latest.json') : null;
-  for (const [p, title, d] of STATIC) write(p, title, d, { lastmod: built, body: POLICY.has(p) ? policyBody(p) : p === 'briefing' && latestWeek ? weekBody(latestWeek) : p === 'outbreaks' ? ul(recent(allEvents.filter((e) => e.rank?.active), 20).map(evLine)) : p === 'diseases' ? ul(diseasesAll.map((d) => a('disease/' + d.id, d.name))) : '' });
+  for (const [p, title, d] of STATIC) write(p, title, d, { lastmod: built, body: POLICY.has(p) ? policyBody(p) : TEXT[p] ? TEXT[p]() : p === 'briefing' && latestWeek ? weekBody(latestWeek) : p === 'outbreaks' ? ul(recent(allEvents.filter((e) => e.rank?.active), 20).map(evLine)) : p === 'diseases' ? ul(diseasesAll.map((d) => a('disease/' + d.id, d.name))) : '' });
   const diseases = J('diseases.json').diseases; const dname = Object.fromEntries(diseases.map((d) => [d.id, d.name]));
   for (const d of diseases) write(`disease/${d.id}`, d.name, d.has_timeseries
     ? `${d.name}: officially reported figures by country, the latest complete period, outbreak notices and sources.`

@@ -1352,6 +1352,44 @@ def test_a_headline_far_behind_the_newest_well_reported_period_is_reported():
     assert checks.headline_behind(well, "2026-11-16", "W") == 0 and checks.headline_behind(None, "2026-11-16", "W") == 0
 
 
+def _what(*texts, title="Measles - Kenya"):
+    ev, _ = _events([_rep_t(f"r{i}", title, f"2026-12-{10 + i:02d}", t) for i, t in enumerate(texts)], today=dt.date(2026, 12, 24))
+    return ev[0]["what"] and ev[0]["what"]["quote"]
+
+
+def test_what_happened_is_one_unchanged_sentence_about_the_outbreak():
+    lead = "On 5 December 2026, the Ministry of Health of Kenya notified WHO of 12 confirmed cases of measles."
+    assert _what("Situation at a glance. " + lead + " Two people died.") == lead
+    # the newest notice that has such a sentence wins, and an older one is used when the newest has none
+    newer = "As of 11 December 2026, 40 confirmed cases have been reported in Kenya."
+    assert _what(lead, newer) == newer
+    assert _what(lead, "WHO advises routine vaccination for travellers.") == lead
+    may = "On 5 May 2026, the Ministry of Health of Kenya notified WHO of 12 confirmed cases of measles."
+    assert _what(may) == may
+    for title, text in (("Yellow fever - Kenya", "The Ministry of Health has reported cases of yellow fever in Nairobi, where vaccine was previously not recommended."),
+                        ("Malaria - Kenya", "Increased cases of malaria have been reported in areas of Kenya that were previously considered no-risk."),
+                        ("Avian Influenza A(H5N1) - Kenya", "On 4 November 2026, Kenya notified WHO of three laboratory-confirmed human infections with influenza A(H5) virus.")):
+        assert _what(text, title=title) == text
+
+
+@pytest.mark.parametrize("text", [
+    "WHO advises routine vaccination for travellers to all areas.",
+    "In 2019, an outbreak in the same district caused 3470 confirmed cases of measles.",   # an earlier outbreak
+    "Officials reported " + "many different things about the measles outbreak, " * 9 + "in Kenya.",   # too long: never cut
+    "On 5 December 2026, the Ministry of Health of Kenya declared the end of the measles outbreak.",
+    "On 5 December 2026, 14 confirmed cases of cholera were reported in Kenya.",   # another disease
+    "On 5 December 2026, 14 confirmed cases of measles were reported in Nigeria.",   # another country
+    "During the same period, 300 confirmed cases of measles were reported in Kenya.",   # which period?
+    # sentences chosen from real notices of December 2026 by a first version of the rule
+    "The public is informed through the Disease Outbreak News (DON) web page and emergency situation reports.",
+    "Chinese authorities state that no epidemiological link among the three cases has been identified thus far.",
+    "The authorities also reported that no biosecurity incidents had occurred in the laboratory, contrary to reports in the media, and that there were no further case of severe pneumonia linked to this case.",
+    "While the epidemiology and burden of these diseases vary by location, recent increases in their transmission have been reported in several WHO Regions, including in previously unaffected areas.",
+    ""])
+def test_what_happened_says_nothing_rather_than_something_wrong(text):
+    assert _what(text) is None
+
+
 # ---------------------------------------------------------------- found by the independent review of 24 December 2026
 
 def test_a_renamed_event_keeps_its_history_and_is_not_judged_again():

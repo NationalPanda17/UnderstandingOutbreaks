@@ -9,7 +9,7 @@
   "summary.event": "jüngste offizielle Meldung am {date} (bisher {n, plural, one {# Meldung} other {# Meldungen}}).",
   "summary.disease": "{value} {measure} für {period}, aus {n} von {N} Ländern.",
   "summary.diseaseNoN": "{value} {measure} für {period}.",
-  "summary.note": "Jede Zeile wird aus den veröffentlichten Daten gebildet. Eine Ausbruchszeile nennt das Datum der jüngsten offiziellen Meldung. Eine Krankheitszeile nennt die weltweite Summe des letzten vollständigen Zeitraums und die Zahl der Länder, auf denen sie beruht; jüngste, noch unvollständige Zeiträume bleiben außen vor.",
+  "summary.note": "Jede Zeile entsteht aus den veröffentlichten Daten. Die Zeile zu einem Ausbruch zitiert unverändert einen Satz aus einer aktuellen amtlichen Mitteilung. Eine weltweite Summe gilt für die letzte vollständige Woche, den letzten Monat oder das letzte Jahr und nennt die Zahl der Länder. Neuere, noch unvollständige Wochen fehlen, daher kann eine Summe einige Wochen alt sein.",
   "howread.title": "So ist das zu lesen",
   "trace.version": "Datenstand",
   "chip.source": "Quelle: {source}",

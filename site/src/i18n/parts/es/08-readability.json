@@ -9,7 +9,7 @@
   "summary.event": "aviso oficial más reciente el {date} ({n, plural, one {# aviso} other {# avisos}} hasta ahora).",
   "summary.disease": "{value} {measure} en {period}, de {n} de {N} países.",
   "summary.diseaseNoN": "{value} {measure} en {period}.",
-  "summary.note": "Cada línea se construye con los datos publicados. Una línea de brote indica la fecha del aviso oficial más reciente. Una línea de enfermedad indica el total mundial del último periodo completo y en cuántos países se basa; se omiten los periodos recientes que aún se están completando.",
+  "summary.note": "Cada línea se crea a partir de los datos publicados. La línea de un brote cita, sin cambios, una frase de un aviso oficial reciente. Un total mundial corresponde a la última semana, mes o año completos e indica en cuántos países se basa. Las semanas más recientes, aún incompletas, se omiten, por lo que un total puede tener algunas semanas.",
   "howread.title": "Cómo leer esto",
   "trace.version": "Versión de los datos",
   "chip.source": "Fuente: {source}",

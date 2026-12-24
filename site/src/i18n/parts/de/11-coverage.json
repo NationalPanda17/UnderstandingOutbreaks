@@ -16,5 +16,17 @@
   "offline.banner": "Sie sind offline. Diese Seite und ihre Zahlen wurden bei einem früheren Besuch auf diesem Gerät gespeichert und sind möglicherweise nicht aktuell.",
   "policy.privacy.device.p3": "Damit bereits besuchte Seiten ohne Verbindung geöffnet werden können, behält Ihr Browser eine Kopie davon und von ihren Datendateien auf Ihrem Gerät. Die Kopie wird nirgendwohin gesendet; wenn Sie die Daten der Website im Browser löschen, wird sie entfernt.",
   "glossary.what": "was das bedeutet",
-  "method.ukhsa_region_onset_year": "Für jede der neun Regionen Englands und jedes Jahr wurden die laborbestätigten Masernfälle nach der Woche des Symptombeginns addiert. Gezeigt werden nur Jahre, in denen jede Woche vorliegt und außerhalb des Meldeverzugs liegt. Die Umrisse der Regionen wurden durch Zusammenfassen von Gebieten der Grenzdatei gebildet."
+  "method.ukhsa_region_onset_year": "Für jede der neun Regionen Englands und jedes Jahr wurden die laborbestätigten Masernfälle nach der Woche des Symptombeginns addiert. Gezeigt werden nur Jahre, in denen jede Woche vorliegt und außerhalb des Meldeverzugs liegt. Die Umrisse der Regionen wurden durch Zusammenfassen von Gebieten der Grenzdatei gebildet.",
+  "event.basedOn": "{n, plural, one {# amtliche Mitteilung} other {# amtliche Mitteilungen}} bisher, die neueste vom {date}",
+  "event.noQuote": "Die Mitteilung sagt nicht in einem kurzen Satz, was gemeldet wurde. Öffnen Sie sie, um mehr zu erfahren.",
+  "event.what": "{source}, {date}",
+  "event.define": "Ein Ereignis ist ein Ausbruch, wie ihn amtliche Quellen beschreiben. Eine Mitteilung ist ein amtlicher Bericht darüber: „3 Mitteilungen“ heißt also nicht 3 Fälle.",
+  "event.stated": "Die Mitteilung vom {date} nennt",
+  "outbreak.overIn": "Für beendet erklärt in {place}:",
+  "summary.outbreaks": "Ausbrüche in aktuellen amtlichen Mitteilungen",
+  "summary.totals": "Neueste weltweite Summen",
+  "summary.top": "{place} meldete {share} dieser Summe.",
+  "summary.order": "Ausbrüche, die ein Land nennen, stehen zuerst. Sonst gilt die Reihenfolge der Ausbruchsseite, die Aktualität, genannte Zahlen und Quelle berücksichtigt. Die Reihenfolge bewertet nicht, wie schwer ein Ereignis ist.",
+  "overview.more": "Mehr: Filter, Tabelle, Download, Zitieren und Einbetten",
+  "quality.shown": "Neuester gezeigter Zeitraum"
 }

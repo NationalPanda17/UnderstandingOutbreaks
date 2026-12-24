@@ -191,6 +191,10 @@ miss real changes. Annual series are not flagged. Parameters are published in `/
   part in that place keeps it, and otherwise the old address leads to the event the page was about.
 - **Counts** (`regex_count_extraction` v1): the first stated case and death counts in the notice text, with the exact
   quoted phrase (at most 14 words) and the stated definition. Words are never converted to numbers.
+- **What happened** (`first_statement_quote` v1): one unchanged sentence from one of the three newest notices, the first
+  that says something about cases, deaths, transmission or an outbreak and names the disease or gives a count. Sentences
+  that name another disease or only other countries, lean on the sentence before, or are longer than 280 characters, about an
+  earlier year or outbreak, or about the end of an outbreak are passed over. If none qualifies, the page says so.
 - **Status** (`status_from_notice` v2): "ongoing" only when the latest notice says so. "Declared over" only when
   notices state the end of the outbreak in every country they are about. The rule is strict on purpose: a missed ending
   is less harmful than a false one.
