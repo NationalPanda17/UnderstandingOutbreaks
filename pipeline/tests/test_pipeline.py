@@ -583,6 +583,7 @@ def test_reviewed_unclassified_names_stay_other_without_raising_an_issue():
                             _rep("c", "Psittacosis", "Kenya", "2026-11-01")])
     assert unmapped == ["Mystery illness"]
     assert sorted(e["disease"] for e in ev) == ["other", "other", "psittacosis"]
+    assert _events([_rep("d", "WHO’s Global Public Health Intelligence Activities", "Kenya", "2026-11-01")])[1] == []   # curly apostrophe
 
 
 def test_reused_fetch_restores_public_raw_copy_and_local_path(tmp_path, monkeypatch):
