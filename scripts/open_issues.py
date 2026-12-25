@@ -30,6 +30,7 @@ def ensure_labels(names: set[str]) -> None:
 REMIND_AFTER_DAYS = 7
 FAILED_TITLE = "[pipeline] Scheduled update failed"
 PAUSED_TITLE = "[pipeline] Updates are paused: the code on main has not passed CI"
+ALARM_TITLE = "[alarm] The live site is not being updated"   # opened by the timer (scheduler/); no new alarm is sent while it is open
 # Kinds that every run reports again while the cause is there, so an issue that is not reported any more is settled.
 REPORTED_EVERY_RUN = {"unmapped-disease", "count-review", "held-change", "event-check", "headline-behind", "backup"}
 
@@ -47,7 +48,7 @@ def settled(open_issues: list[dict], reported: set[str]) -> list[tuple[int, str]
     out = []
     for i in open_issues:
         kinds = {x["name"] for x in i.get("labels", [])}
-        if i["title"] in (FAILED_TITLE, PAUSED_TITLE):
+        if i["title"] in (FAILED_TITLE, PAUSED_TITLE, ALARM_TITLE):
             out.append((i["number"], "A later update succeeded. Closed automatically; a new failure opens a new issue."))
         elif "pipeline" in kinds and kinds & REPORTED_EVERY_RUN and i["title"] not in reported:
             out.append((i["number"], "The latest update no longer reports this. Closed automatically."))
@@ -97,7 +98,7 @@ def main() -> int:
     if not dry:
         close_recovered()
         if "--run-ok" in sys.argv:
-            for n, why in settled(json.loads(gh("issue", "list", "--state", "open", "--label", "pipeline", "--limit", "100", "--json", "number,title,labels")), reported):
+            for n, why in settled(json.loads(gh("issue", "list", "--state", "open", "--limit", "100", "--json", "number,title,labels")), reported):
                 gh("issue", "close", str(n), "--reason", "completed", "--comment", why)
     print(f"{len(files)} issue request(s) processed" + (" (dry run)" if dry else ""))
     return 0

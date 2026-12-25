@@ -45,7 +45,7 @@ env:
 jobs:
   # The schedules above are the fallback: an external timer (scheduler/) starts this workflow on time, because
   # GitHub's scheduler can be hours late. A run started by GitHub's own timer is skipped when another full update
-  # ran in the previous three hours, so a late fallback run does not repeat the work.
+  # ran in the previous six hours (they have started up to five hours late), so a late fallback run does not repeat the work.
   gate:
     runs-on: ubuntu-latest
     timeout-minutes: 25   # it may wait for CI of a commit that was merged a moment ago
@@ -61,7 +61,7 @@ jobs:
               --jq '[.workflow_runs[] | select(.id != ${{ github.run_id }} and .conclusion != "failure" and .conclusion != "cancelled" and .conclusion != "skipped") | .created_at][0] // ""' || echo "")
             if [ -n "$last" ]; then
               age=$(( $(date -u +%s) - $(date -u -d "$last" +%s) ))
-              if [ "$age" -lt 10800 ]; then
+              if [ "$age" -lt 21600 ]; then
                 go=false
                 echo "Another full update started $((age / 60)) minutes ago, so this fallback run is skipped." >> "$GITHUB_STEP_SUMMARY"
               fi
@@ -104,11 +104,18 @@ jobs:
       - name: Pipeline unit tests (nothing is fetched or published if these fail)
         working-directory: pipeline
         run: python -m pytest -q tests/test_pipeline.py tests/test_scripts.py
-      - name: Restore pipeline state (revision history, raw archive index, last good data) from R2
+      - name: Restore pipeline state (revision history, last good data) from the private bucket
+        id: state
         if: env.R2_STATE_BUCKET != '' && env.AWS_ACCESS_KEY_ID != ''
         run: |
-          aws s3 sync "s3://$R2_STATE_BUCKET/state/" state/ --endpoint-url "$R2_ENDPOINT" --only-show-errors
-          aws s3 sync "s3://$R2_STATE_BUCKET/published/data/" site/public/data/ --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          for i in 1 2 3; do
+            python scripts/state_store.py restore && break
+            [ "$i" = 3 ] && exit 1
+            echo "restore attempt $i failed; retrying" >&2; sleep $((i * 20))
+          done
+      - name: The live site is behind the saved data (an earlier deploy failed), so this run deploys in any case
+        if: steps.state.outputs.behind == 'true'
+        run: echo "ALWAYS_DEPLOY=true" >> "$GITHUB_ENV"
       - name: Restore pipeline state from the Actions cache (when R2 is not configured)
         if: env.R2_STATE_BUCKET == '' || env.AWS_ACCESS_KEY_ID == ''
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -120,9 +127,10 @@ jobs:
       - name: Nothing changed
         if: env.ALWAYS_DEPLOY != 'true' && steps.pipeline.outputs.changed != 'true'
         run: echo "No new or revised data since the last snapshot. Nothing is rebuilt or deployed." >> "$GITHUB_STEP_SUMMARY"
-      - name: Keep the update history when nothing was published
+      - name: Save pipeline state when nothing was published (update history, link checks)
         if: env.R2_STATE_BUCKET != '' && env.AWS_ACCESS_KEY_ID != '' && env.ALWAYS_DEPLOY != 'true' && steps.pipeline.outputs.changed != 'true'
-        run: aws s3 cp state/run_log.json "s3://$R2_STATE_BUCKET/state/run_log.json" --endpoint-url "$R2_ENDPOINT" --only-show-errors || true
+        run: |
+          for i in 1 2 3; do python scripts/state_store.py save && exit 0; echo "save attempt $i failed; retrying" >&2; sleep $((i * 20)); done; exit 1
       - name: Check source links
         if: inputs.linkcheck || github.event.schedule == '23 6 * * 1'
         working-directory: pipeline
@@ -151,10 +159,8 @@ jobs:
         if: env.R2_STATE_BUCKET != '' && env.AWS_ACCESS_KEY_ID != '' && (env.ALWAYS_DEPLOY == 'true' || steps.pipeline.outputs.changed == 'true')
         run: |
           aws configure set default.s3.max_concurrent_requests 4
-          # sync is safe to repeat: a second pass uploads only what the first one missed
-          retry() { for i in 1 2 3; do "$@" && return 0; echo "upload pass $i failed; retrying" >&2; sleep $((i * 20)); done; return 1; }
-          retry aws s3 sync state/ "s3://$R2_STATE_BUCKET/state/" --endpoint-url "$R2_ENDPOINT" --only-show-errors --exclude "issues/*"
-          retry aws s3 sync site/public/data/ "s3://$R2_STATE_BUCKET/published/data/" --endpoint-url "$R2_ENDPOINT" --only-show-errors --delete
+          # one checked archive; until it is complete the previous one stays in use, so a retry is safe
+          for i in 1 2 3; do python scripts/state_store.py save && exit 0; echo "save attempt $i failed; retrying" >&2; sleep $((i * 20)); done; exit 1
       - name: Keep a dated copy of the state that cannot be downloaded again (weekly and monthly, private bucket)
         id: backup
         if: env.R2_STATE_BUCKET != '' && env.AWS_ACCESS_KEY_ID != '' && (env.ALWAYS_DEPLOY == 'true' || steps.pipeline.outputs.changed == 'true')
@@ -183,6 +189,9 @@ jobs:
             echo "deploy attempt $i failed; retrying" >&2; sleep $((i * 30))
           done
           exit 1
+      - name: Remember which snapshot is live, and which notices it knows
+        if: steps.deploy.outcome == 'success' && env.R2_STATE_BUCKET != '' && env.AWS_ACCESS_KEY_ID != ''
+        run: python scripts/state_store.py mark-deployed || echo "::warning::Could not record the live snapshot; the next run deploys again."
       - name: Start the live-site health check
         if: steps.deploy.outcome == 'success'
         env: { GH_TOKEN: "${{ github.token }}" }
@@ -191,8 +200,8 @@ jobs:
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: python scripts/open_issues.py ${{ job.status == 'success' && '--run-ok' || '' }}
-      - name: Open an issue if the run itself failed
-        if: failure()
+      - name: Open an issue if the run itself failed (or ran out of time)
+        if: failure() || cancelled()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh label create pipeline --color 6b7280 2>/dev/null || true

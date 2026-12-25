@@ -41,6 +41,18 @@ page.on('response', (r) => {
 });
 page.on('console', (m) => { const x = m.text().match(/Loading the script '(https?:\/\/[^/']+)/); if (x && /Content Security Policy/.test(m.text())) blocked.add(x[1]); });
 
+// Cloudflare can ask an automated browser to prove it is human. The site is then not down; this check simply cannot see
+// it. Exit code 3 says so, and the workflow does not report a broken site.
+{
+  const r = await page.goto(`${BASE}/en/`, { waitUntil: 'domcontentloaded' }).catch(() => null);
+  if (r?.headers()['cf-mitigated'] === 'challenge') {
+    writeFileSync(new URL('./health-report.md', import.meta.url), `# Live-site health check: could not look\n\nChecked: ${new Date().toISOString()}\n\nCloudflare's bot protection asked this automated browser for a human check, so nothing could be checked. Visitors are not affected. The same checks passed on the built site before it was deployed.\n`);
+    console.log('blocked by bot protection: not checked');
+    await browser.close();
+    process.exit(3);
+  }
+}
+
 await check('Home page loads and the map draws', async () => {
   await page.goto(`${BASE}/en/`, { waitUntil: 'domcontentloaded' });
   await page.locator('h1').first().waitFor({ timeout: 30000 });
