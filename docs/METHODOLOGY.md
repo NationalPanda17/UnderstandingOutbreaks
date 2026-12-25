@@ -159,7 +159,8 @@ Influenza is flagged on the percentage of samples positive (`rolling_baseline_c2
   enter the ratio, and a system-week with more detections than samples is dropped as not computable. Dividing the
   national sum of detections by the national sum of samples mixed systems and produced values above 100%.
 - FluNet has no row for the United Kingdom. Its four nations report under WHO's own codes (X09 to X12). The United
-  Kingdom is their sum (`sum_nations` v1), for each surveillance system and week in which all four reported.
+  Kingdom is everything they reported (`sum_nations` v1), for weeks in which all four reported something. The series of a
+  single surveillance system needs all four in that system, so it has more gaps.
 - FluNet leaves the detections field blank, never 0, when samples were tested and none was positive (the file
   contains no zero; wherever the negative count is filled in on such rows it equals the samples processed). A blank
   detections field beside a positive number of samples is therefore read as zero. It stays missing when no samples

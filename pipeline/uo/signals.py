@@ -144,11 +144,12 @@ def estimate_lag(history: pd.DataFrame, ptype: str, default_periods: int, snapsh
             "basis": "estimated-from-revisions", "change_by_age": [round(float(x), 4) for x in share]}
 
 
-def thin_years(n_by_period: dict[str, int], edge: str, share: float = 0.75, cap: int = 3) -> int:
+def thin_years(n_by_period: dict[str, int], edge: str, share: float = 0.75, cap: int = 1) -> int:
     """How many of the newest years have clearly fewer reporting places than usual (``thin_years`` v1).
 
     "Usual" is the median of the five years before each year. When the first few countries of a new year arrive, the
-    total of that year must not replace the last full one.
+    total of that year must not replace the last full one. Only the newest year is held back (``cap``): a source that has
+    lost countries for good must not show an old year for ever.
     """
     lag = 0
     while lag < cap:

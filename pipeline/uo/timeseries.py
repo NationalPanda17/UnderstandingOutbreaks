@@ -47,6 +47,8 @@ def derive_flu_all_systems(df: pd.DataFrame) -> pd.DataFrame:
     The result is labelled site-derived and lists its input series. The per-system series stay available.
     """
     src = df[(df["dataset_id"] == "who_flunet_weekly")]
+    # a country reported in parts already has its total (see connectors.sum_nations)
+    src = src[~src["iso3"].isin(src.loc[src["surveillance_system"] == "all_reported", "iso3"].unique())]
     if src.empty:
         return src
     g = src.groupby(["disease", "iso3", "period", "period_type", "metric", "case_definition", "case_definition_detail", "dataset_id"],
