@@ -31,7 +31,7 @@ export function SourceChip({ prov, compact }: { prov: Prov; compact?: boolean })
   const basis = prov.series?.length ? core.seriesByKey[prov.series[0].skey]?.date_basis : undefined;
   // Shown on the chip: who published it and how recent it is. The full label (kind of figure, every source, what the
   // dates mean) is the chip's accessible name and tooltip, and the panel it opens.
-  const full = `${t('origin.' + prov.origin)} · ${sourceNames(core, prov)}${prov.asOf ? ' · ' + t('chip.asOf', { date: date(prov.asOf) }) : ''}${basis ? ' · ' + t('datebasis.short.' + basis) : ''}`;
+  const full = `${t('origin.' + prov.origin)} · ${sourceNames(core, prov)}${prov.asOf ? ' · ' + (prov.asOfKind === 'published' ? t('citep.latestNotice') + ' ' + date(prov.asOf) : t('chip.asOf', { date: date(prov.asOf) })) : ''}${basis ? ' · ' + t('datebasis.short.' + basis) : ''}`;
   // Reported figures read "Source: …"; figures this site calculated read "Calculated from …". Simulated, user-supplied
   // and test data keep their full label: what they are must never be one click away.
   const plainOrigin = prov.origin === 'source-reported' || prov.origin === 'site-derived';
@@ -133,7 +133,7 @@ export function TracePanel({ prov, onClose }: { prov: Prov; onClose: () => void 
       <p class="muted">{t('origin.' + prov.origin + '.explain')}</p>
       <PlainSteps prov={prov} />
       <dl>
-        <dt>{t('trace.asOf')}</dt><dd>{prov.asOf ? date(prov.asOf, 'long') : t('trace.notApplicable')}</dd>
+        <dt>{prov.asOfKind === 'published' ? t('citep.latestNotice') : t('trace.asOf')}</dt><dd>{prov.asOf ? date(prov.asOf, 'long') : t('trace.notApplicable')}</dd>
         <dt>{t('trace.version')}</dt><dd>{snapLabel(prov.snapshotId)}{full && <> <code class="small">{prov.snapshotId}</code></>}</dd>
         {!!prov.caseDefinitions?.length && (<><dt>{t('trace.caseDefinition')}</dt><dd>{prov.caseDefinitions.map((c) => t('def.' + c)).join('; ')}</dd></>)}
         {prov.method && (<><dt>{t('trace.method')}</dt><dd><code>{prov.method.name}</code> v{prov.method.version} — {t('method.' + prov.method.name)}</dd></>)}

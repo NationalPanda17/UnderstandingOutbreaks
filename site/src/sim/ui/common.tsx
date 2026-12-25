@@ -119,10 +119,13 @@ export function SimChartCard(p: SimCardProps) {
   const flash = (k: string) => { setCopied(k); setTimeout(() => setCopied(''), 1600); };
   const params = p.spec ? Object.entries(p.spec.parameters).map(([k, v]) => `${k}=${Number(v.value.toPrecision(4))}`).join(', ') : '';
   const cap = () => `${caption(core, p.prov, p.title, sub)}${params ? ' Parameters: ' + params + '.' : ''}`;
+  const [printing, setPrinting] = useState(false);   // a downloaded image always has the same width, whatever the screen
   const image = async (kind: 'png' | 'svg') => {
     if (!svgRef.current) return;
+    setPrinting(true); await new Promise((r) => setTimeout(r, 60));
+    const inner = serializeSvg(svgRef.current); setPrinting(false);
     const meta = imageMeta(core, p.prov, p.title, sub + (params ? ` · ${params}` : ''));
-    await exportImage(kind, serializeSvg(svgRef.current), meta, p.title, { ...provBlock(core, p.prov), model_spec: p.spec ?? undefined }, cap(), `${t('sim.banner')} ${altText(series, p.title)}`);
+    await exportImage(kind, inner, meta, p.title, { ...provBlock(core, p.prov), model_spec: p.spec ?? undefined }, cap(), `${t('sim.banner')} ${altText(series, p.title)}`);
   };
   const exportRun = () => {
     const rows = series.flatMap((s) => s.p.map((x, i) => ({ series: s.label, t: x, value: s.v[i], origin_type: 'simulated', engine_version: ENGINE_VERSION, seed: p.spec?.seed ?? '', solver: p.spec?.solver.method ?? '' })));
@@ -137,7 +140,7 @@ export function SimChartCard(p: SimCardProps) {
   return (
     <section class="card simwrap" id={p.id} data-sim-card>
       <header><div><H>{p.title} <span class="badge sim">{t('sim.simulated')}</span></H><p class="sub" data-testid="sim-subtitle">{sub}</p></div><SourceChip prov={p.prov} /></header>
-      {!table && <Chart {...p} series={series} xMode={p.xMode ?? 'index'} xLabel={p.xLabel ?? t('sim.dayAxis')} ariaLabel={`${t('sim.banner')} ${altText(series, p.title)}`} svgRef={svgRef} simulated />}
+      {!table && <Chart {...p} series={series} xMode={p.xMode ?? 'index'} xLabel={p.xLabel ?? t('sim.dayAxis')} ariaLabel={`${t('sim.banner')} ${altText(series, p.title)}`} svgRef={svgRef} simulated printing={printing} />}
       {table && <SeriesTable series={series} />}
       {p.means && <p class="means">{p.means}</p>}
       <div class="btnrow">

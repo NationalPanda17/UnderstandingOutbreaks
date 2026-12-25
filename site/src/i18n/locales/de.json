@@ -301,7 +301,7 @@
  "map.metric.rate.W": "Fälle pro 100.000 Einwohner, {n, plural, one {letzte vollständige Woche} other {letzte # vollständige Wochen}}",
  "map.metric.rate.M": "Fälle pro 100.000 Einwohner, letzter vollständiger Monat",
  "map.metric.rate.Y": "Fälle pro 100.000 Einwohner, letztes vollständiges Jahr",
- "map.metric.percentPositive": "Anteil positiver Proben in Prozent, {n, plural, one {letzte vollständige Woche} other {letzte # vollständige Wochen}}",
+ "map.metric.percentPositive": "Anteil positiver untersuchter Proben in Prozent, {n, plural, one {letzte vollständige Woche} other {letzte # vollständige Wochen}}",
  "map.metric.ratePeriod": "Fälle pro 100.000 Einwohner im Zeitraum",
  "map.metric.pctPeriod": "Anteil positiver untersuchter Proben in Prozent im Zeitraum",
  "map.attr.boundaries": "Grenzen: Natural Earth (gemeinfrei). Die Grenzen sind ungefähr und bedeuten keine Stellungnahme zu einem Gebiet.",

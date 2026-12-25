@@ -2,13 +2,13 @@
  *  nothing typed leaves the browser. Pure functions, so the ranking can be tested. */
 
 export interface SearchItem { kind: 'disease' | 'place' | 'combo' | 'event' | 'page'; label: string; sub?: string; path: string; params?: Record<string, string>; rank: number }
-export interface Entry { kind: SearchItem['kind']; label: string; sub?: string; path: string; params?: Record<string, string>; words: string[]; id: string; note?: string }
+export interface Entry { kind: SearchItem['kind']; label: string; sub?: string; path: string; params?: Record<string, string>; words: string[]; /** full names, folded */ names: string[]; id: string; note?: string }
 
 export function fold(s: string): string {
   return s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 export function entry(kind: Entry['kind'], id: string, label: string, path: string, extra: string[] = [], sub?: string, params?: Record<string, string>): Entry {
-  return { kind, id, label, sub, path, params, words: Array.from(new Set([label, ...extra].flatMap((x) => fold(x).split(' ')).filter(Boolean))) };
+  return { kind, id, label, sub, path, params, names: [label, ...extra].map(fold), words: Array.from(new Set([label, ...extra].flatMap((x) => fold(x).split(' ')).filter(Boolean))) };
 }
 
 /** Which query tokens an entry accounts for: a token counts when it is the start of one of the entry's words. */
@@ -18,10 +18,10 @@ function hits(tokens: string[], e: Entry): boolean[] {
 function score(tokens: string[], e: Entry): number {
   const first = fold(e.label).split(' ')[0] ?? '';
   const exact = tokens.filter((tk) => e.words.includes(tk)).length;
-  return (first.startsWith(tokens[0]) ? 2 : 0) + exact - e.label.length / 200;
+  return (first.startsWith(tokens[0]) ? 2 : 0) + exact * 2.5 - e.label.length / 200;
 }
 /** Words people add around a name ("is there ebola in kenya", "cholera outbreak"), in the site's four languages. */
-const FILLER = new Set(('is are there any the a an in of at for and what where how many outbreak outbreaks epidemic cases case now current latest news virus disease '
+const FILLER = new Set(('is are there any the a an in of at for and what where how many outbreak outbreaks epidemic cases case now current latest news today from about virus disease '
   + 'hay un una el la los las en de del y donde cuantos brote brotes epidemia casos caso enfermedad actual '
   + 'y a t il le les des du au aux dans et ou combien epidemie epidemies cas maladie actuel foyer foyers '
   + 'gibt es ein eine der die das im und wo wie viele ausbruch ausbruche epidemie falle fall krankheit aktuell').split(' '));
@@ -50,7 +50,10 @@ export function search(query: string, entries: Entry[], comboLabel: (disease: st
   }
   for (const e of entries) {
     if (!hits(tokens, e).every(Boolean)) continue;
-    out.push({ kind: e.kind, label: e.label, sub: e.sub, path: e.path, params: e.params, rank: KIND_ORDER[e.kind] + score(tokens, e) });
+    // every word is a whole word of this country's or disease's name: that is what was asked for ("Republic of the Congo")
+    const named = tokens.length > 1 && (e.kind === 'place' || e.kind === 'disease') && tokens.every((w) => e.words.includes(w));
+    const whole = e.kind !== 'event' && e.names.includes(all.join(' '));
+    out.push({ kind: e.kind, label: e.label, sub: e.sub, path: e.path, params: e.params, rank: KIND_ORDER[e.kind] + score(tokens, e) + (named ? 60 : 0) + (whole ? 60 : 0) });
   }
   return out.sort((a, b) => b.rank - a.rank).slice(0, limit);
 }

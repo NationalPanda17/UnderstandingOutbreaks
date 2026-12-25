@@ -70,7 +70,7 @@ export function sourceLinks(core: Core, prov: Prov, places?: Record<string, Plac
 
 export function suggestedCitation(core: Core, prov: Prov): string {
   const names = prov.sourceIds.map((s) => core.sources[s]?.short_name ?? s).join('; ');
-  const d = prov.asOf ? ` Data as of ${prov.asOf}.` : '';
+  const d = prov.asOf ? ` ${prov.asOfKind === 'published' ? 'Latest notice published' : 'Data as of'} ${prov.asOf}.` : '';
   return `${SITE.identity.creator}. ${SITE.name}: ${prov.title}. Snapshot ${prov.snapshotId}.${d} Sources: ${names}. ${SITE.shortUrl}`;
 }
 

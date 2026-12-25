@@ -301,7 +301,7 @@
   "map.metric.rate.W": "Cas pour 100 000 habitants, {n, plural, one {dernière semaine complète} other {# dernières semaines complètes}}",
   "map.metric.rate.M": "Cas pour 100 000 habitants, dernier mois complet",
   "map.metric.rate.Y": "Cas pour 100 000 habitants, dernière année complète",
-  "map.metric.percentPositive": "Pourcentage d’échantillons positifs, {n, plural, one {dernière semaine complète} other {# dernières semaines complètes}}",
+  "map.metric.percentPositive": "Pourcentage d’échantillons analysés positifs, {n, plural, one {dernière semaine complète} other {# dernières semaines complètes}}",
   "map.metric.ratePeriod": "Cas pour 100 000 habitants sur la période",
   "map.metric.pctPeriod": "Pourcentage d’échantillons analysés positifs sur la période",
   "map.attr.boundaries": "Frontières : Natural Earth (domaine public). Les frontières sont approximatives et n’impliquent aucune prise de position sur un territoire.",

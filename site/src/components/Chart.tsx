@@ -94,7 +94,12 @@ export function Chart(props: ChartProps) {
   }, [series, xMode, log, H, W, M.l, M.t, ribbons, hline?.y, props.domain?.x0, props.domain?.x1, props.domain?.y1]);
 
   const { data, sx, sy, useLog } = model;
-  const yTicks = (sy as any).ticks(useLog ? 4 : 5) as number[];
+  // axis numbers that would touch the one below are left out (a logarithmic axis is crowded near each power of ten)
+  const yTicks = ((sy as any).ticks(useLog ? 4 : 5) as number[]).sort((a, b) => a - b).reduce<number[]>((kept, v) => (kept.length && sy(kept[kept.length - 1]) - sy(v) < 18 ? kept : [...kept, v]), []);
+  // the warning on a simulation is never cut off: on a narrow chart it takes two lines
+  const warning = props.simulated ? t('sim.watermarkShort') : '';
+  const watermark = warning.length * 8.6 > W - M.l - M.r ? warning.split(' · ') : [warning];
+  const wmSize = Math.min(CHART.text, (W - M.l - M.r - 8) / (Math.max(1, ...watermark.map((x) => x.length)) * 0.76));
   const xTicks = useMemo(() => {
     if (xMode === 'index') return sx.ticks(Math.max(3, Math.min(8, Math.floor(W / 90)))).map((v) => ({ v, label: num(v) }));
     const span = model.x1 - model.x0; const day = 86400000;
@@ -229,7 +234,7 @@ export function Chart(props: ChartProps) {
           <g key={'m' + i}><line x1={toX(m.x)} x2={toX(m.x)} y1={M.t} y2={H - M.b} stroke={CHART.note} stroke-dasharray="2 3" />
             <path d={`M${toX(m.x) - 5},${M.t} l10,0 l-5,7 z`} fill={CHART.note}><title>{m.label}</title></path></g>
         ))}
-        {props.simulated && <text x={W - M.r - 4} y={H - M.b - 6} text-anchor="end" font-size={CHART.text} font-weight="700" fill="#6a3d9a" opacity="0.9" letter-spacing="0.5">{t('sim.watermarkShort')}</text>}
+        {props.simulated && watermark.map((line, i) => <text key={'wm' + i} x={W - M.r - 4} y={H - M.b - 6 - (watermark.length - 1 - i) * 15} text-anchor="end" font-size={wmSize} font-weight="700" fill="#6a3d9a" stroke="#fff" stroke-width="3" paint-order="stroke" letter-spacing="0.3">{line}</text>)}
         {brush && longest.x.length > 0 && (
           <rect data-noexport x={Math.min(sx(longest.x[brush[0]]), sx(longest.x[brush[1]]))} y={M.t} width={Math.abs(sx(longest.x[brush[1]]) - sx(longest.x[brush[0]]))} height={H - M.b - M.t} fill="#1a3a7a" opacity="0.15" />
         )}

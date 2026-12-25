@@ -633,6 +633,20 @@ describe('found by the design review of 24 December 2026', () => {
     expect(top('hay ébola')).toBe('Ebola disease');
     expect(top('outbreaks')).toBe('Outbreaks');
     expect(top('zzz')).toBeUndefined();
+    // full country names that share words with a disease ("Crimean-Congo haemorrhagic fever")
+    const congo = [entry('disease', 'cchf', 'Crimean-Congo haemorrhagic fever', 'disease/cchf'), entry('place', 'COG', 'Republic of the Congo', 'place/COG'),
+      entry('place', 'COD', 'DR Congo', 'place/COD', ['Democratic Republic of the Congo', 'DRC']), entry('place', 'LAO', "Lao People's Democratic Republic", 'place/LAO'), entry('disease', 'ebola', 'Ebola disease', 'disease/ebola')];
+    const first = (q: string) => search(q, congo, (d, p) => `${d} in ${p}`)[0]?.path;
+    expect(first('republic of the congo')).toBe('place/COG');
+    expect(first('democratic republic of the congo')).toBe('place/COD');
+    expect(search('drc ebola', congo, (d, p) => `${d} in ${p}`)[0]?.label).toBe('Ebola disease in DR Congo');
+  });
+
+  it('dates a source that is a notice as published, never as the date of the data', async () => {
+    const { suggestedCitation } = await import('../src/lib/prov');
+    const core = { sources: {} } as any; const base = { title: 'T', origin: 'site-derived', sourceIds: ['x'], asOf: '2026-12-18', snapshotId: 's' } as any;
+    expect(suggestedCitation(core, { ...base, asOfKind: 'published' })).toContain('Latest notice published 2026-12-18.');
+    expect(suggestedCitation(core, base)).toContain('Data as of 2026-12-18.');
   });
 
   it('a count read from a notice is dated as the notice, not as the day the figure describes', () => {

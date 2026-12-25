@@ -45,7 +45,9 @@ export function ChartCard(props: ChartCardProps) {
   const { core, route } = useApp();
   const analyst = route.mode === 'analyst';
   const pkey = 'tf_' + props.id;
-  const tr = useMemo<TransformState>(() => transformsFromParam(route.params.get(pkey) ?? props.defaultTransforms ?? ''), [route.params.get(pkey), props.defaultTransforms]);
+  // laboratory detections are not a count of people ill: no rate per person, also when a saved link asks for one
+  const noRate = props.series.length > 0 && props.series.every((s) => core.seriesByKey[s.skey ?? '']?.metric === 'detections');
+  const tr = useMemo<TransformState>(() => { const x = transformsFromParam(route.params.get(pkey) ?? props.defaultTransforms ?? ''); return noRate ? { ...x, perCapita: false } : x; }, [route.params.get(pkey), props.defaultTransforms, noRate]);
   const setTr = (patch: Partial<TransformState>) => setParams({ [pkey]: transformsToParam({ ...tr, ...patch }) || (props.defaultTransforms ? 'none' : null) });
   const [view, setView] = useState<View>('line');
   const [dialog, setDialog] = useState<null | 'embed' | 'code' | 'api'>(null);
@@ -164,7 +166,7 @@ export function ChartCard(props: ChartCardProps) {
       <div class="btnrow" role="group" aria-label={t('chart.actions')}>
         <button type="button" class="btn small" onClick={() => doImage('png')}>{t('action.png')}</button>
         <button type="button" class="btn small" onClick={() => doImage('svg')}>{t('action.svg')}</button>
-        <CiteButton prov={prov} title={title} subtitle={subtitle} />
+        <CiteButton prov={prov} title={title} subtitle={keys.length ? subtitle : undefined} />
         <button type="button" class="btn small" onClick={doPack} data-testid="chart-pack">{t('action.chartPack')}</button>
         {props.embed && <button type="button" class="btn small" onClick={() => setDialog('embed')}>{t('action.embed')}</button>}
         {analyst && (

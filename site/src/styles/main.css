@@ -511,3 +511,7 @@ html { scroll-padding-top: 76px; }
   .seg button[aria-pressed="true"], .search li.on { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .maplegend .sw { forced-color-adjust: none; } nav.main > a[aria-current="page"], .moremenu > button.on { text-decoration: underline; }
 }
+/* paper is white, whatever the screen */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) { --accent: #1a3a7a; --accent-ink: #0b4c9e; --ink: #1b1b1b; --ink-2: #4b4f54; --ink-3: #63676d; --line: #d3d6da; --line-2: #e8eaec; --rule: #1b1b1b; --bg: #fff; --card: #fff; --paper: #fff; --wash: #fff; --note: #fff9dc; --note-line: #e3cf7a; color-scheme: light; }
+}
