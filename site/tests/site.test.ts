@@ -571,13 +571,13 @@ describe('home summary, update history, weekly briefing, exported images', () =>
     expect(weekTitle('2027-W01')).toEqual({ n: 1, year: '2027' });
   });
 
-  it('every exported image ends with the same band: the mark, the site name, the data date and the address', () => {
+  it('every exported image ends with the same band: the mark, the site name, the data date and the address', async () => {
+    const { MARK_PATH } = await import('../src/lib/theme');
     const svg = composeExportSVG({ svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"></svg>', width: 700, height: 300 },
       { title: 'T', sourceLine: 'Source: X', licenseLine: 'License: Y', asOf: '2026-11-18', shortUrl: 'example.org' });
     const tail = svg.slice(svg.lastIndexOf('<line'));
     expect(tail).toContain('Understanding Outbreaks');
     expect(tail).toContain('Data as of 2026-11-18 · example.org');
-    const { MARK_PATH } = await import('../src/lib/theme');
     expect(tail).toContain(MARK_PATH);
     expect(svg).toContain('Source: X');
   });
