@@ -123,6 +123,7 @@ datasets:
     connector: who_wiise
     disease: measles
     wiise_disease: MEASLES
+    left_out_codes: [BON, SAB, STA]   # Bonaire, Saba and Sint Eustatius, listed one by one in a few old rows
     raw_ext: json
     url: "https://xmart-api-public.who.int/WIISE/MT_AD_INC_LONG?$format=json&$filter=DISEASE%20eq%20'MEASLES'%20and%20GROUP%20eq%20'COUNTRIES'&$select=CODE,YEAR,DISEASE,CASES"
     deep_link: "https://immunizationdata.who.int/global/wiise-detail-page/measles-reported-cases-and-incidence?CODE={iso3}"
@@ -140,6 +141,7 @@ datasets:
     connector: who_wiise
     disease: polio
     wiise_disease: POLIO
+    left_out_codes: [BON, SAB, STA]   # Bonaire, Saba and Sint Eustatius, listed one by one in a few old rows
     raw_ext: json
     url: "https://xmart-api-public.who.int/WIISE/MT_AD_INC_LONG?$format=json&$filter=DISEASE%20eq%20'POLIO'%20and%20GROUP%20eq%20'COUNTRIES'&$select=CODE,YEAR,DISEASE,CASES"
     deep_link: "https://immunizationdata.who.int/global/wiise-detail-page/poliomyelitis-reported-cases-and-incidence?CODE={iso3}"

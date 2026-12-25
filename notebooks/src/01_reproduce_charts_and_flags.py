@@ -62,15 +62,15 @@ except ImportError:
 #
 # Method `rolling_baseline_c2` v1: a period is flagged when its count exceeds the mean of 7 baseline periods
 # (ending 3 periods earlier) by more than 3 standard deviations, is at least twice that mean and at least the
-# minimum count, is not likely incomplete, is not a holiday week, and does not follow a missing or zero period.
-# Seasonal diseases must also exceed the usual range for the time of year. Parameters are read from the published file.
+# minimum count, is not likely incomplete, is not a holiday week, and does not follow a missing, zero or negative period.
+# Diseases whose reports rise at the same time every year must also exceed the usual range for the time of year. Parameters are read from the published file.
 
 # %%
 flag_file = read_json(f"flags/{DISEASE}.json")
 P = flag_file["params"]
 overview = read_json(f"overview/{DISEASE}.json")
 PTYPE, INCOMPLETE_FROM = overview["period_type"], overview["incomplete_from"]
-SEASONAL = next(d for d in read_json("diseases.json")["diseases"] if d["id"] == DISEASE).get("seasonal") or False
+SEASONAL = flag_file["seasonal_check"]
 
 def add_period(p, n):
     d = pd.Timestamp(p)
@@ -84,7 +84,7 @@ def compute_flags(periods, values):
         grid.append(p); p = add_period(p, 1)
     y = np.array([look.get(g, np.nan) for g in grid], dtype=float)
     out, n, per_year = [], len(grid), 52 if PTYPE == "W" else 12
-    for t in range(max(P["baseline_n"] + P["guard"], n - P["lookback_periods"]), n):
+    for t in range(max(P["baseline_n"] + P["guard"], n - P["lookback_periods" if PTYPE == "W" else "lookback_periods_monthly"]), n):
         if np.isnan(y[t]) or grid[t] >= INCOMPLETE_FROM:
             continue
         base = y[t - P["guard"] - P["baseline_n"]: t - P["guard"]]
@@ -98,7 +98,7 @@ def compute_flags(periods, values):
         status = "flagged"
         if PTYPE == "W" and pd.Timestamp(grid[t]).isocalendar()[1] in P["holiday_iso_weeks"]:
             status = "suppressed-holiday-period"
-        if status == "flagged" and (np.isnan(y[t - 1]) or y[t - 1] == 0) and mean > 0:
+        if status == "flagged" and (np.isnan(y[t - 1]) or y[t - 1] <= 0) and mean > 0:
             status = "suppressed-possible-batch-reporting"
         if status == "flagged" and SEASONAL:
             w, hist, k = P["seasonal_window"], [], 1

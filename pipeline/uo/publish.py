@@ -559,7 +559,7 @@ def publish_all(ctx: Context, log) -> dict:
                                                reported=reported, samples=samples):
                     fl_rows.append({"disease": did, "iso3": iso3, "skey": dk, "series_id": f"{dk}.{iso3}", **f, "basis": flag_basis, **extra.get(f["period"], {}),
                                     "origin_type": "site-derived", "source_ids": [mrow["source_id"]], "params_version": "1"})
-        write_json(out / "flags" / f"{did}.json", {"disease": did, "method": {**signals.FLAG_METHOD, "version": flag_params.get("method_version", signals.FLAG_METHOD["version"])}, "params": flag_params, "basis": flag_basis,
+        write_json(out / "flags" / f"{did}.json", {"disease": did, "method": {**signals.FLAG_METHOD, "version": flag_params.get("method_version", signals.FLAG_METHOD["version"])}, "params": flag_params, "basis": flag_basis, "seasonal_check": bool(d.get("seasonal_check", d.get("seasonal"))),
                                                     "origin_type": "site-derived", "snapshot_id": ctx.snapshot_id, "flags": fl_rows})
         all_flags += fl_rows
 

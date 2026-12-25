@@ -406,7 +406,7 @@ def parse_dataset(ds: dict, fetches: list[Fetch], ref: dict) -> pd.DataFrame:
     known = df["iso3"].isin(ref["iso3_set"])
     # Rows under a code that is not a country are left out, but never without a word: that is how the influenza
     # figures of the United Kingdom were missing for months.
-    parts_used = {c for v in nations.values() for c in v}
+    parts_used = {c for v in nations.values() for c in v} | set(ds.get("left_out_codes", []))
     left_out = df.loc[~known & ~df["iso3"].isin(parts_used) & ~df["iso3"].astype(str).str.startswith("OWID_"), "iso3"].value_counts()
     df = df[known].reset_index(drop=True)
     df.attrs["left_out"] = {str(k): int(v) for k, v in left_out.items()}
