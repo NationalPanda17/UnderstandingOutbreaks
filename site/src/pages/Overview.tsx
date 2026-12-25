@@ -132,7 +132,7 @@ export function Overview() {
   // Active event notices on the overview map: where official notices place events that are still being reported.
   const showEvents = route.params.get('ev') !== '0';
   const points: MapPoint[] = !showEvents ? [] : active.flatMap((e) => e.locations.filter((l) => l.lon !== null && (!region || inRegion(l.iso3 ?? e.countries[0]))).map((l) => ({
-    id: e.event_id, lon: l.lon as number, lat: l.lat as number, label: `${diseaseName(core, e.disease)} — ${l.name}`, precision: l.precision, sources: e.source_ids,
+    id: e.event_id, lon: l.lon as number, lat: l.lat as number, label: `${diseaseName(core, e.disease)}, ${l.name}`, precision: l.precision, sources: e.source_ids,
     radius: e.days_since_last_report <= 30 ? 7.5 : 5.5, sub: t('event.lastUpdate', { date: e.last_report }),
   })));
   const headline = (sparks.data ?? []).map((o) => {
@@ -214,30 +214,44 @@ export function Overview() {
 
       {/* What the official reports say right now, in sentences built from the data. Every sentence links to its page. */}
       <section class="card summary" data-testid="hero" aria-labelledby="summary-h">
-        <h2 id="summary-h">{t('summary.title')}</h2>
-        <h3>{t('summary.outbreaks')}</h3>
-        <ul class="summarylist">
-          {summaryEvents(active, analyst ? 3 : 5).map((e) => (
-            <li key={e.event_id} data-testid="summary-event">
-              <div class="row"><a href={href(route, 'outbreak/' + e.event_id)}><b>{diseaseName(core, e.disease)}</b> — {eventPlaces(core, e)}</a> <StatusBadge e={e} /></div>
-              <div class="what"><EventWhat e={e} /></div>
-              <div class="small muted">{t('event.basedOn', { date: date(e.last_report, 'long'), n: e.n_reports })}</div>
-            </li>
-          ))}
-        </ul>
+        <h2 id="summary-h">{t('summary.outbreaks')}</h2>
+        {active.length > 0 && (
+          <table class="register" role="table">
+            <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{t('filter.disease')}</th><th role="columnheader" scope="col">{t('table.place')}</th><th role="columnheader" scope="col">{t('register.says')}</th><th role="columnheader" scope="col">{t('outbreak.lastReport')}</th></tr></thead>
+            <tbody role="rowgroup">
+              {summaryEvents(active, analyst ? 3 : 5).map((e) => (
+                <tr key={e.event_id} role="row" data-testid="summary-event">
+                  <th role="rowheader" scope="row"><a href={href(route, 'outbreak/' + e.event_id)}>{diseaseName(core, e.disease)}</a></th>
+                  <td role="cell" class="where">{eventPlaces(core, e)}</td>
+                  <td role="cell" class="says"><EventWhat e={e} /></td>
+                  <td role="cell" class="when"><span class="nowrap">{date(e.last_report)}</span> <span class="muted">{t('event.nReports', { n: e.n_reports })}</span> <StatusBadge e={e} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
         {events.loading && !active.length && <Loading />}
         {!events.loading && !active.length && <p class="muted">{t('overview.noActive')}</p>}
+        <p class="summarylinks"><a href={href(route, 'outbreaks')}><b>{t('overview.allOutbreaks', { n: events.data?.n_events ?? 0 })}</b></a> <a href={href(route, 'changes')}>{t('nav.changes')}</a></p>
         <p class="small muted" data-testid="event-define">{t('event.define')}</p>
-        <p class="summarylinks"><a href={href(route, 'outbreaks')}>{t('overview.allOutbreaks', { n: events.data?.n_events ?? 0 })}</a> · <a href={href(route, 'changes')}>{t('nav.changes')}</a></p>
-        <h3>{t('summary.totals')}</h3>
-        <ul class="summarylist">
-          {headline.map(({ o, last, nAt, m }) => (
-            <li key={o.disease} data-testid="summary-disease"><a href={href(route, 'disease/' + o.disease)}><b>{diseaseName(core, o.disease)}</b></a>: {nAt !== null && o.global.n_total
-              ? t('summary.disease', { value: num(last[1]), measure: measureInSentence(m.metric, m.case_definition), period: periodInSentence(last[0], o.period_type), n: nAt, N: o.global.n_total })
-              : t('summary.diseaseNoN', { value: num(last[1]), measure: measureInSentence(m.metric, m.case_definition), period: periodInSentence(last[0], o.period_type) })}{o.global.top && <> {t('summary.top', { place: placeName(core, o.global.top.iso3), share: num(o.global.top.share, { style: 'percent', maximumFractionDigits: 0 }) })}</>}</li>
-          ))}
-        </ul>
         <HowToRead><p>{t('summary.order')}</p><p>{t('summary.note')}</p><p>{t('hero.note')}</p></HowToRead>
+      </section>
+
+      <section class="card" aria-labelledby="totals-h">
+        <h2 id="totals-h">{t('summary.totals')}</h2>
+        <table class="register totals" role="table">
+          <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{t('filter.disease')}</th><th role="columnheader" scope="col">{t('status.reported')}</th><th role="columnheader" scope="col">{t('table.period')}</th><th role="columnheader" scope="col">{t('pastyears.countries')}</th></tr></thead>
+          <tbody role="rowgroup">
+            {headline.map(({ o, last, nAt, m }) => (
+              <tr key={o.disease} role="row" data-testid="summary-disease">
+                <th role="rowheader" scope="row"><a href={href(route, 'disease/' + o.disease)}>{diseaseName(core, o.disease)}</a></th>
+                <td role="cell" class="value"><b>{num(last[1])}</b> {measureInSentence(m.metric, m.case_definition)}</td>
+                <td role="cell">{periodLabel(last[0], o.period_type)}</td>
+                <td role="cell">{nAt !== null && o.global.n_total ? t('total.nOfN', { n: nAt, N: o.global.n_total }) : '–'}{o.global.top && <span class="muted topnote">{t('summary.top', { place: placeName(core, o.global.top.iso3), share: num(o.global.top.share, { style: 'percent', maximumFractionDigits: 0 }) })}</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </section>
 
       <div class={analyst ? 'grid side' : 'grid'}>
@@ -286,8 +300,8 @@ export function Overview() {
           {embed && (
             <Dialog title={t('embed.title')} onClose={() => setEmbed(false)} modal>
               <p>{t('embed.intro')}</p>
-              <pre data-testid="embed-snippet">{`<iframe src="${embedUrl}" title="${title}" width="100%" height="560" style="border:1px solid #d9e1e3;border-radius:8px" loading="lazy" referrerpolicy="no-referrer"></iframe>`}</pre>
-              <button type="button" class="btn" onClick={() => copyText(`<iframe src="${embedUrl}" title="${title}" width="100%" height="560" style="border:1px solid #d9e1e3;border-radius:8px" loading="lazy" referrerpolicy="no-referrer"></iframe>`)}>{t('action.copy')}</button>
+              <pre data-testid="embed-snippet">{`<iframe src="${embedUrl}" title="${title}" width="100%" height="560" style="border:1px solid #d3d6da;border-radius:8px" loading="lazy" referrerpolicy="no-referrer"></iframe>`}</pre>
+              <button type="button" class="btn" onClick={() => copyText(`<iframe src="${embedUrl}" title="${title}" width="100%" height="560" style="border:1px solid #d3d6da;border-radius:8px" loading="lazy" referrerpolicy="no-referrer"></iframe>`)}>{t('action.copy')}</button>
               <p class="small muted">{t('embed.privacy')}</p>
             </Dialog>
           )}

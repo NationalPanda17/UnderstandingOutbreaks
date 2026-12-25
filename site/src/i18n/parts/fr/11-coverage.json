@@ -28,5 +28,6 @@
   "summary.top": "{place} a déclaré {share} de ce total.",
   "summary.order": "Les épidémies qui nomment un pays viennent en premier. Sinon, l’ordre est celui de la page des épidémies, qui tient compte de la date de l’avis, des chiffres indiqués et de la source. L’ordre n’indique pas la gravité d’un événement.",
   "overview.more": "Plus : filtres, tableau, téléchargement, citation et intégration",
-  "quality.shown": "Période la plus récente affichée"
+  "quality.shown": "Période la plus récente affichée",
+  "register.says": "Ce que dit l’avis"
 }

@@ -46,7 +46,7 @@ function Picker() {
         <ul class="list">
           {list.map((e) => (
             <li key={e.event_id}>
-              <a href={href(route, 'spread/' + e.event_id)}>{diseaseName(core, e.disease)} — {eventPlaces(core, e)}</a>
+              <a href={href(route, 'spread/' + e.event_id)}>{diseaseName(core, e.disease)}, {eventPlaces(core, e)}</a>
               <span class="small muted"> · {t('spread.noticesTo', { n: e.n_reports, date: date(e.last_report) })}</span>
             </li>
           ))}
@@ -115,7 +115,7 @@ function Explorer({ id }: { id: string }) {
   const last = reports[reports.length - 1];
   const brief: EventIdx = { ...e, n_reports: reports.length, latest_url: last.url, latest_title: last.title };
   const prov = eventProv(core, brief, route.snapshot);
-  const title = `${diseaseName(core, e.disease)} — ${eventPlaces(core, brief)}`;
+  const title = `${diseaseName(core, e.disease)}, ${eventPlaces(core, brief)}`;
 
   const shown = order.filter((c) => first[c].published <= now);
   const everNamed = new Set(order);

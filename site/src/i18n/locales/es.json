@@ -2133,5 +2133,6 @@
  "summary.top": "{place} notificó el {share} de este total.",
  "summary.order": "Primero van los brotes que nombran un país. Por lo demás, siguen el orden de la página de brotes, que tiene en cuenta lo reciente del aviso, las cifras que indica y su fuente. El orden no valora la gravedad de un evento.",
  "overview.more": "Más: filtros, tabla, descarga, cita e inserción",
- "quality.shown": "Periodo más reciente mostrado"
+ "quality.shown": "Periodo más reciente mostrado",
+ "register.says": "Qué dice el aviso"
 }

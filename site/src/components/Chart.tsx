@@ -216,7 +216,7 @@ export function Chart(props: ChartProps) {
         ))}
         {props.simulated && <text x={W - M.r - 4} y={H - M.b - 6} text-anchor="end" font-size="11" font-weight="700" fill="#6a3d9a" opacity="0.9" letter-spacing="0.5">{t('sim.watermarkShort')}</text>}
         {brush && longest.x.length > 0 && (
-          <rect data-noexport x={Math.min(sx(longest.x[brush[0]]), sx(longest.x[brush[1]]))} y={M.t} width={Math.abs(sx(longest.x[brush[1]]) - sx(longest.x[brush[0]]))} height={H - M.b - M.t} fill="#0b6e75" opacity="0.15" />
+          <rect data-noexport x={Math.min(sx(longest.x[brush[0]]), sx(longest.x[brush[1]]))} y={M.t} width={Math.abs(sx(longest.x[brush[1]]) - sx(longest.x[brush[0]]))} height={H - M.b - M.t} fill="#1a3a7a" opacity="0.15" />
         )}
         {hx !== null && <line data-noexport x1={sx(hx)} x2={sx(hx)} y1={M.t} y2={H - M.b} stroke={CHART.ink} stroke-width="1" opacity="0.5" />}
       </svg>

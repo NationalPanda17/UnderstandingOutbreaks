@@ -210,16 +210,16 @@ export function composeExportSVG(inner: { svg?: string; imageHref?: string; widt
   const font = 'font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif"';
   let y = 30;
   let out = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img"><title>${esc(meta.title)}</title><desc>${esc(foot.join(' '))}</desc><rect width="${W}" height="${H}" fill="#ffffff"/>`;
-  for (const l of titleLines) { out += `<text x="16" y="${y}" ${font} font-size="18" font-weight="600" fill="#17272b">${esc(l)}</text>`; y += 24; }
-  if (meta.subtitle) { out += `<text x="16" y="${y - 4}" ${font} font-size="13" fill="#4a5b5f">${esc(meta.subtitle)}</text>`; y += 20; }
+  for (const l of titleLines) { out += `<text x="16" y="${y}" ${font} font-size="18" font-weight="600" fill="#1b1b1b">${esc(l)}</text>`; y += 24; }
+  if (meta.subtitle) { out += `<text x="16" y="${y - 4}" ${font} font-size="13" fill="#4b4f54">${esc(meta.subtitle)}</text>`; y += 20; }
   if (meta.watermark) { out += `<rect x="16" y="${y - 14}" width="${W - 32}" height="20" fill="#f1eafa" stroke="#6a3d9a" stroke-dasharray="4 3"/><text x="${W / 2}" y="${y}" text-anchor="middle" ${font} font-size="11" font-weight="700" fill="#4b2a73" letter-spacing="0.5">${esc(meta.watermark)}</text>`; y += 22; }
   if (inner.svg) out += `<g transform="translate(16 ${top})">${inner.svg.replace(/<\?xml[^>]*>/, '').replace(/<svg([^>]*)>/, (_m, a) => `<svg${a.replace(/\s(width|height)="[^"]*"/g, '')} width="${inner.width}" height="${inner.height}">`)}</g>`;
   else if (inner.imageHref) out += `<image x="16" y="${top}" width="${inner.width}" height="${inner.height}" href="${inner.imageHref}" xlink:href="${inner.imageHref}"/>`;
   let fy = top + inner.height + 22;
-  for (const l of foot) { out += `<text x="16" y="${fy}" ${font} font-size="11" fill="#4a5b5f">${esc(l)}</text>`; fy += 16; }
+  for (const l of foot) { out += `<text x="16" y="${fy}" ${font} font-size="11" fill="#4b4f54">${esc(l)}</text>`; fy += 16; }
   const by = H - band;
-  out += `<line x1="16" x2="${W - 16}" y1="${by}" y2="${by}" stroke="#d9e1e3"/>${markSvg(16, by + 8, 18)}<text x="42" y="${by + 22}" ${font} font-size="12.5" font-weight="700" fill="#17272b">${esc(SITE.name)}</text>`
-    + `<text x="${W - 16}" y="${by + 22}" text-anchor="end" ${font} font-size="11.5" fill="#4a5b5f">${esc(meta.asOf ? 'Data as of ' + meta.asOf + ' · ' : '')}${esc(meta.shortUrl)}</text>`;
+  out += `<line x1="16" x2="${W - 16}" y1="${by}" y2="${by}" stroke="#d3d6da"/>${markSvg(16, by + 8, 18)}<text x="42" y="${by + 22}" ${font} font-size="12.5" font-weight="700" fill="#1b1b1b">${esc(SITE.name)}</text>`
+    + `<text x="${W - 16}" y="${by + 22}" text-anchor="end" ${font} font-size="11.5" fill="#4b4f54">${esc(meta.asOf ? 'Data as of ' + meta.asOf + ' · ' : '')}${esc(meta.shortUrl)}</text>`;
   return out + '</svg>';
 }
 

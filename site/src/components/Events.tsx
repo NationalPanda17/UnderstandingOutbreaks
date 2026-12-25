@@ -40,7 +40,7 @@ export function eventStatement(core: Core, e: EventIdx): string {
 export function EventCite({ e, inline }: { e: EventIdx; inline?: boolean }) {
   const { core, route } = useApp();
   // a quoted figure is cited to the notices alone, not to the gazetteer and boundaries used to place it on a map
-  return <CiteButton inline={inline} prov={{ ...eventProv(core, e, route.snapshot), sourceIds: e.source_ids }} title={`${diseaseName(core, e.disease)} — ${eventPlaces(core, e)}`} statement={eventStatement(core, e)} url={href(route, 'outbreak/' + e.event_id)} />;
+  return <CiteButton inline={inline} prov={{ ...eventProv(core, e, route.snapshot), sourceIds: e.source_ids }} title={`${diseaseName(core, e.disease)}, ${eventPlaces(core, e)}`} statement={eventStatement(core, e)} url={href(route, 'outbreak/' + e.event_id)} />;
 }
 
 export function StatusBadge({ e }: { e: EventIdx }) {
@@ -79,9 +79,9 @@ export function EventSummary({ e, core }: { e: EventIdx; core: Core }) {
 export function EventRow({ e, showScore }: { e: EventIdx; showScore?: boolean }) {
   const { core, route } = useApp();
   return (
-    <li>
+    <li class="eventrow">
       <div class="row">
-        <a href={href(route, 'outbreak/' + e.event_id)}><b>{diseaseName(core, e.disease)}</b> — {eventPlaces(core, e)}</a>
+        <a href={href(route, 'outbreak/' + e.event_id)}><b>{diseaseName(core, e.disease)}</b></a> <span class="where">{eventPlaces(core, e)}</span>
         <StatusBadge e={e} />
       </div>
       <div class="what"><EventWhat e={e} /></div>

@@ -84,12 +84,12 @@ export default function MapView(props: MapProps) {
         map.addLayer({ id: 'c-missing', type: 'fill', source: 'countries', paint: { 'fill-pattern': 'uo-hatch', 'fill-opacity': ['case', ['boolean', ['feature-state', 'has'], false], 0, ['boolean', ['feature-state', 'pending'], false], 0, hasBasemap ? 0.6 : 1] } } as any, below);
         map.addLayer({ id: 'c-pending', type: 'fill', source: 'countries', paint: { 'fill-pattern': 'uo-dots', 'fill-opacity': ['case', ['boolean', ['feature-state', 'has'], false], 0, ['boolean', ['feature-state', 'pending'], false], hasBasemap ? 0.7 : 1, 0] } } as any, below);
         map.addLayer({ id: 'c-line', type: 'line', source: 'countries', paint: { 'line-color': '#8fa1a5', 'line-width': 0.6 } }, below);
-        map.addLayer({ id: 'c-sel', type: 'line', source: 'countries', paint: { 'line-color': '#17272b', 'line-width': ['case', ['boolean', ['feature-state', 'sel'], false], 2.2, 0] } } as any, below);
+        map.addLayer({ id: 'c-sel', type: 'line', source: 'countries', paint: { 'line-color': '#1b1b1b', 'line-width': ['case', ['boolean', ['feature-state', 'sel'], false], 2.2, 0] } } as any, below);
         map.addSource('lines', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         map.addLayer({ id: 'l-line', type: 'line', source: 'lines', paint: { 'line-color': '#6a3d9a', 'line-opacity': 0.45, 'line-width': ['get', 'w'], 'line-dasharray': [2, 2] } });
         map.addSource('draw', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-        map.addLayer({ id: 'd-fill', type: 'fill', source: 'draw', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#0b6e75', 'fill-opacity': 0.15 } });
-        map.addLayer({ id: 'd-line', type: 'line', source: 'draw', paint: { 'line-color': '#0b6e75', 'line-width': 2, 'line-dasharray': [2, 1] } });
+        map.addLayer({ id: 'd-fill', type: 'fill', source: 'draw', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#1a3a7a', 'fill-opacity': 0.15 } });
+        map.addLayer({ id: 'd-line', type: 'line', source: 'draw', paint: { 'line-color': '#1a3a7a', 'line-width': 2, 'line-dasharray': [2, 1] } });
         setReady(true);
       });
       map.on('moveend', () => { const c = map.getCenter(); latest.current.onMove?.({ lng: +c.lng.toFixed(2), lat: +c.lat.toFixed(2), z: +map.getZoom().toFixed(2) }); });

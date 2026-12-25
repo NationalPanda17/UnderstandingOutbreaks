@@ -2133,5 +2133,6 @@
  "summary.top": "{place} meldete {share} dieser Summe.",
  "summary.order": "Ausbrüche, die ein Land nennen, stehen zuerst. Sonst gilt die Reihenfolge der Ausbruchsseite, die Aktualität, genannte Zahlen und Quelle berücksichtigt. Die Reihenfolge bewertet nicht, wie schwer ein Ereignis ist.",
  "overview.more": "Mehr: Filter, Tabelle, Download, Zitieren und Einbetten",
- "quality.shown": "Neuester gezeigter Zeitraum"
+ "quality.shown": "Neuester gezeigter Zeitraum",
+ "register.says": "Was die Mitteilung sagt"
 }

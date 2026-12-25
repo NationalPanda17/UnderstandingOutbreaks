@@ -175,8 +175,8 @@ export function ChartCard(props: ChartCardProps) {
       {dialog === 'embed' && (
         <Dialog title={t('embed.title')} onClose={() => setDialog(null)} modal>
           <p>{t('embed.intro')}</p>
-          <pre data-testid="embed-snippet">{`<iframe src="${embedUrl()}" title="${title.replace(/"/g, '&quot;')}" width="100%" height="520" style="border:1px solid #d9e1e3;border-radius:8px" loading="lazy" referrerpolicy="no-referrer"></iframe>`}</pre>
-          <button type="button" class="btn" onClick={async () => { await copyText(`<iframe src="${embedUrl()}" title="${title.replace(/"/g, '&quot;')}" width="100%" height="520" style="border:1px solid #d9e1e3;border-radius:8px" loading="lazy" referrerpolicy="no-referrer"></iframe>`); flash('embed'); }}>{copied === 'embed' ? t('action.copied') : t('action.copy')}</button>
+          <pre data-testid="embed-snippet">{`<iframe src="${embedUrl()}" title="${title.replace(/"/g, '&quot;')}" width="100%" height="520" style="border:1px solid #d3d6da;border-radius:8px" loading="lazy" referrerpolicy="no-referrer"></iframe>`}</pre>
+          <button type="button" class="btn" onClick={async () => { await copyText(`<iframe src="${embedUrl()}" title="${title.replace(/"/g, '&quot;')}" width="100%" height="520" style="border:1px solid #d3d6da;border-radius:8px" loading="lazy" referrerpolicy="no-referrer"></iframe>`); flash('embed'); }}>{copied === 'embed' ? t('action.copied') : t('action.copy')}</button>
           <p class="small muted">{t('embed.pinned', { snapshot: snapLabel(prov.snapshotId) })}</p>
           <p class="small muted">{t('embed.privacy')}</p>
         </Dialog>
@@ -237,7 +237,7 @@ export function SeriesTable({ series, maxRows = 400 }: { series: SeriesData[]; m
 
 function YearOverYear({ s, title }: { s: SeriesData; title: string }) {
   const years = yearOverYear(s.p, s.v, s.ptype).slice(-6);
-  const series: SeriesData[] = years.map((y, i) => ({ id: String(y.year), label: String(y.year), p: y.x.map(String), v: y.v, ptype: s.ptype, color: i === years.length - 1 ? '#17272b' : PALETTE[i % PALETTE.length] }));
+  const series: SeriesData[] = years.map((y, i) => ({ id: String(y.year), label: String(y.year), p: y.x.map(String), v: y.v, ptype: s.ptype, color: i === years.length - 1 ? '#1b1b1b' : PALETTE[i % PALETTE.length] }));
   return <Chart series={series} xMode="index" xLabel={s.ptype === 'M' ? t('chart.monthOfYear') : t('chart.weekOfYear')} ariaLabel={`${title}: ${t('view.yoy')}`} />;
 }
 
@@ -255,7 +255,7 @@ function CalendarHeat({ s, title }: { s: SeriesData; title: string }) {
         <rect width={W} height={H} fill="#fff" />
         {years.map((y, r) => (
           <g key={y.year}>
-            <text x={L - 6} y={r * ch + 13} text-anchor="end" font-size="11" fill="#4a5b5f">{y.year}</text>
+            <text x={L - 6} y={r * ch + 13} text-anchor="end" font-size="11" fill="#4b4f54">{y.year}</text>
             {Array.from({ length: cols }, (_, c) => {
               const i = y.x.indexOf(c + 1); const v = i >= 0 ? y.v[i] : null;
               const fill = v === null ? 'url(#uo-miss)' : RAMP[Math.min(RAMP.length - 1, Math.floor((Math.sqrt(v) / Math.sqrt(max)) * (RAMP.length - 0.001)))];
@@ -263,7 +263,7 @@ function CalendarHeat({ s, title }: { s: SeriesData; title: string }) {
             })}
           </g>
         ))}
-        <text x={L} y={H - 6} font-size="11" fill="#4a5b5f">{s.ptype === 'M' ? t('chart.monthOfYear') : t('chart.weekOfYear')} → · {t('chart.heatScale', { max: num(max) })}</text>
+        <text x={L} y={H - 6} font-size="11" fill="#4b4f54">{s.ptype === 'M' ? t('chart.monthOfYear') : t('chart.weekOfYear')} → · {t('chart.heatScale', { max: num(max) })}</text>
       </svg>
     </div>
   );

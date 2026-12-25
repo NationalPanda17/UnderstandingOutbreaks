@@ -2,6 +2,14 @@
 
 Release notes. Each entry starts with `## YYYY-MM-DD — title` and is shown on the public changelog page.
 
+## 2026-12-25 — New design
+<!-- type: release -->
+- The site now looks like the reference publication it is: a white page, ruled tables and one typeface.
+- The home page lists outbreaks and world totals as tables, so they can be scanned by disease, place and date.
+- Navy and yellow come from the two ends of the map scale. Any other colour marks data, a link or a status.
+- New mark: an epidemic curve whose last bar is open, because the newest week is still being reported.
+- No figures, sources, addresses or downloads changed.
+
 ## 2026-12-24 — Clearer first page and outbreak summaries
 <!-- type: release -->
 - Each outbreak now says what was reported in one unchanged sentence from an official notice, with its source and date.

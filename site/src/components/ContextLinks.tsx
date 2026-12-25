@@ -11,7 +11,7 @@ export function ContextLinks({ iso3, disease }: { iso3?: string; disease?: strin
     <section class="card" style={{ marginTop: '16px' }} data-testid="context-links">
       <h2>{t('context.title')}</h2>
       <p class="sub">{t('context.note')}</p>
-      <ul class="list small">{items.map((l) => <li key={l.url}><Ext url={l.url}>{l.label}</Ext> <span class="badge">{t('context.external')}</span></li>)}</ul>
+      <ul class="list small">{items.map((l) => <li key={l.url}><Ext url={l.url}>{l.label}</Ext></li>)}</ul>
     </section>
   );
 }

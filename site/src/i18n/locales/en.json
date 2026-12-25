@@ -2133,5 +2133,6 @@
  "summary.top": "{place} reported {share} of this total.",
  "summary.order": "Outbreaks that name a country come first. Otherwise they are in the same order as on the outbreaks page, which weighs how recent the notice is, the counts it states and its source. The order is not a rating of how serious an event is.",
  "overview.more": "More: filters, table, download, cite and embed",
- "quality.shown": "Newest period shown"
+ "quality.shown": "Newest period shown",
+ "register.says": "What the notice says"
 }

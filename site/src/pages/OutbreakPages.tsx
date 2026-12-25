@@ -91,7 +91,7 @@ function EventTimeline({ events, total }: { events: EventIdx[]; total: number })
         {events.map((e) => {
           const a = pos(Date.parse(e.first_report)); const b = pos(Date.parse(e.last_report));
           const clipped = Date.parse(e.first_report) < start;
-          const label = `${diseaseName(core, e.disease)} — ${eventPlaces(core, e)}`;
+          const label = `${diseaseName(core, e.disease)}, ${eventPlaces(core, e)}`;
           return (
             <li key={e.event_id}>
               <a href={href(route, 'outbreak/' + e.event_id)} aria-label={t('evtl.row', { label, first: date(e.first_report, 'long'), last: date(e.last_report, 'long'), n: e.n_reports })}>
@@ -190,14 +190,13 @@ export function StoryKit({ id }: { id: string }) {
   const e = ev.data;
   const brief: EventIdx = { ...(e as any), n_reports: e.reports.length, latest_url: e.reports[e.reports.length - 1].url, latest_title: e.reports[e.reports.length - 1].title };
   const prov = { ...eventProv(core, brief, route.snapshot), sourceIds: e.source_ids as string[] };
-  const title = `${diseaseName(core, e.disease)} — ${eventPlaces(core, brief)}`;
+  const title = `${diseaseName(core, e.disease)}, ${eventPlaces(core, brief)}`;
   const page = absoluteUrl(href(route, 'outbreak/' + id));
   const cite = citeText(core, prov, title, undefined, eventStatement(core, brief), href(route, 'outbreak/' + id));
   const reports = (e.reports as any[]).slice().reverse();
   const cc = Object.entries((e.country_counts ?? {}) as Record<string, any>);
   return (
     <article class="prose kit" data-testid="story-kit">
-      <p class="kicker">{t('kit.kicker')}</p>
       <h1>{title}</h1>
       <p class="lead">{t('kit.lead', { n: e.reports.length, first: date(e.first_report, 'long'), last: date(e.last_report, 'long') })}</p>
       <p class="chipline"><SourceChip prov={prov} />
@@ -277,7 +276,7 @@ export function Outbreak({ id }: { id: string }) {
   const prov = eventProv(core, briefE, route.snapshot);
   const names: Record<string, string> = {}; for (const s of Object.values(core.sources)) names['src:' + s.id] = s.short_name;
   const points = (e.locations as any[]).filter((l) => l.lon !== null).map((l, i) => ({ id: String(i), lon: l.lon, lat: l.lat, label: l.name, precision: l.precision, sources: l.source_ids ?? ['geonames'], radius: l.precision === 'country' ? 11 : l.precision === 'admin1' ? 8 : 6, color: l.precision === 'country' ? '#b89c4a' : l.precision === 'admin1' ? '#7a5c00' : '#3b2e00', sub: l.note }));
-  const title = `${diseaseName(core, e.disease)} — ${eventPlaces(core, briefE)}`;
+  const title = `${diseaseName(core, e.disease)}, ${eventPlaces(core, briefE)}`;
   return (
     <>
       <div class="row"><h1>{title}</h1><WatchButton item={{ kind: 'event', event: id }} /></div>

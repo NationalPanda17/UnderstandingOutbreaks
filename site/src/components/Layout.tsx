@@ -4,7 +4,7 @@ import { Search } from './Search';
 import { OFFERED, SITE, href, navigate, setParams, storage, type Route } from '../lib/app';
 import type { Core, Disease } from '../lib/data';
 import { date, num, periodLabel, snapLabel, t } from '../lib/i18n';
-import { MARK_PATH } from '../lib/theme';
+import { MARK_OPEN, MARK_PATH } from '../lib/theme';
 import { useApp } from './SourceChip';
 
 const NAV: { path: string; key: string; cls?: string }[] = [
@@ -43,7 +43,7 @@ function MoreMenu({ current }: { current: (p: string) => boolean }) {
   const here = MORE.some((m) => current(m.path));
   return (
     <div class="moremenu">
-      <button type="button" id="more-button" class={here ? 'on' : undefined} aria-expanded={open} aria-controls="more-list" onClick={() => setOpen(!open)} data-testid="more-menu">{t('nav.more')} <span aria-hidden="true">▾</span></button>
+      <button type="button" id="more-button" class={here ? 'on' : undefined} aria-expanded={open} aria-controls="more-list" onClick={() => setOpen(!open)} data-testid="more-menu">{t('nav.more')} <svg class="caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" /></svg></button>
       <ul id="more-list" hidden={!open}>
         {MORE.map((m) => <li key={m.path}><a href={href(route, m.path)} aria-current={current(m.path) ? 'page' : undefined}>{t(m.key)}</a></li>)}
       </ul>
@@ -113,8 +113,8 @@ export function Layout({ children }: { children: any }) {
       <header class="site">
         <div class="wrap bar">
           <a class="brand" href={href(route, '')} aria-label={SITE.name}>
-            <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0b6e75" /><path d={MARK_PATH} fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" /><circle cx="27" cy="14" r="2.4" fill="#fff" /></svg>
-            {/* the wordmark: two weights of the heading face, set once here and in exported images */}
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d={MARK_PATH} fill="currentColor" /><path d={MARK_OPEN} fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+            {/* the wordmark: set once here and in exported images */}
             <span class="wordmark">{SITE.name.split(' ').map((w, i, a) => <span key={w} class={i === a.length - 1 ? 'strong' : undefined}>{w}{i < a.length - 1 ? ' ' : ''}</span>)}</span>
           </a>
           <button type="button" class="menubtn" aria-expanded={menu} aria-controls="main-nav" onClick={() => setMenu(!menu)} data-testid="menu-button">{t('nav.menu')}</button>

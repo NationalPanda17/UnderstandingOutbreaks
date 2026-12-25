@@ -577,7 +577,8 @@ describe('home summary, update history, weekly briefing, exported images', () =>
     const tail = svg.slice(svg.lastIndexOf('<line'));
     expect(tail).toContain('Understanding Outbreaks');
     expect(tail).toContain('Data as of 2026-11-18 · example.org');
-    expect(tail).toContain('<rect width="32" height="32"');
+    const { MARK_PATH } = await import('../src/lib/theme');
+    expect(tail).toContain(MARK_PATH);
     expect(svg).toContain('Source: X');
   });
 });

@@ -49,11 +49,11 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
   const J = (p) => JSON.parse(readFileSync(join(data, p), 'utf8'));
   const en = JSON.parse(readFileSync(join(root, 'src', 'i18n', 'locales', 'en.json'), 'utf8'));
   // ---- speed: the files every first view needs are announced in <head>, so the browser fetches them alongside the
-  // script instead of discovering them one after another (the two typefaces, and the English text bundle).
+  // script instead of discovering them one after another (the typeface, and the English text bundle).
   const assets = readdirSync(join(dist, 'assets'));
   const pick = (rx) => assets.find((f) => rx.test(f));
   const hints = [
-    [pick(/^inter-latin-wght-normal-.*\.woff2$/), 'font'], [pick(/^source-serif-4-latin-wght-normal-.*\.woff2$/), 'font'], [pick(/^en-.*\.js$/), 'module'],
+    [pick(/^public-sans-latin-wght-normal-.*\.woff2$/), 'font'], [pick(/^en-.*\.js$/), 'module'],
   ].filter(([f]) => f).map(([f, kind]) => (kind === 'font' ? `<link rel="preload" as="font" type="font/woff2" href="/assets/${f}" crossorigin />` : `<link rel="modulepreload" crossorigin href="/assets/${f}" />`)).join('\n    ');
   const shell = readFileSync(join(dist, 'index.html'), 'utf8').replace('</head>', `  ${hints}\n  </head>`);
   writeFileSync(join(dist, 'index.html'), shell);
@@ -122,7 +122,7 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
   // one unchanged sentence of a notice that says what was reported, or the figure it states (same rule as components/Events.tsx)
   const evWhat = (e) => (e.what ? ` <a href="${esc(e.what.url)}" rel="noopener noreferrer">${esc(sourceNames[e.what.source_id] ?? 'Official notice')}, ${longDate(e.what.published)}</a>: “${esc(e.what.quote)}”`
     : e.cases ? ` The notice of ${longDate(e.cases.as_of)} states “${esc(e.cases.quote)}”.${e.counts_suppressed ? ' ' + esc(en['event.countsHidden.' + e.counts_suppressed]) : ''}` : '');
-  const evLine = (e) => `${a('outbreak/' + e.event_id, `${dnameAll[e.disease] ?? 'Outbreak'} — ${evPlaces(e.countries)}`)}.${evWhat(e)} (${e.n_reports} official notice${e.n_reports === 1 ? '' : 's'} so far, the latest on ${longDate(e.last_report)}.)`;
+  const evLine = (e) => `${a('outbreak/' + e.event_id, `${dnameAll[e.disease] ?? 'Outbreak'}, ${evPlaces(e.countries)}`)}.${evWhat(e)} (${e.n_reports} official notice${e.n_reports === 1 ? '' : 's'} so far, the latest on ${longDate(e.last_report)}.)`;
   const recent = (list, n = 8) => list.slice().sort((x, y) => (x.last_report < y.last_report ? 1 : -1)).slice(0, n);
   const homeBody = () => { const act = allEvents.filter((e) => e.rank?.active).sort((x, y) => y.rank.score - x.rank.score); const named = [...act.filter((e) => e.countries.length && e.disease !== 'other'), ...act.filter((e) => !e.countries.length)].slice(0, 5);
     const ds = Object.keys(overviews).sort((x, y) => 'WMY'.indexOf(overviews[x].period_type) - 'WMY'.indexOf(overviews[y].period_type)).slice(0, 3);
@@ -194,7 +194,7 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
   for (const [iso3, n] of Object.entries(pname)) write(`place/${iso3}`, n, `${n}: officially reported infectious disease figures, how up to date its reporting is, and official outbreak notices that name it.`, { lastmod: built, body: placeBody(iso3) });
   const where = (cs) => (cs.length ? cs.slice(0, 4).map((c) => pname[c] ?? c).join(', ') + (cs.length > 4 ? ` +${cs.length - 4}` : '') : 'several countries');
   for (const e of J('events/index.json').events) {
-    const title = `${dname[e.disease] ?? 'Outbreak'} — ${where(e.countries)}`;
+    const title = `${dname[e.disease] ?? 'Outbreak'}, ${where(e.countries)}`;
     write(`outbreak/${e.event_id}`, title, `${title}: ${e.n_reports} official notice${e.n_reports === 1 ? '' : 's'} between ${longDate(e.first_report)} and ${longDate(e.last_report)}, with the source of each.`, { article: true, lastmod: e.last_report, body: eventBody(e) });
   }
   if (existsSync(join(data, 'weekly', 'index.json'))) for (const w of J('weekly/index.json').weeks) {

@@ -91,7 +91,7 @@ export function MapPage() {
   }, [layer, ov.data]);
   const evs = (events.data?.events ?? []).filter((e) => e.days_since_last_report <= recentDays && (!evDisease || e.disease === evDisease));
   const points: MapPoint[] = pm === 'off' ? [] : evs.flatMap((e) => e.locations.filter((l) => l.lon !== null).map((l, i) => ({
-    id: e.event_id, lon: l.lon as number, lat: l.lat as number, label: `${diseaseName(core, e.disease)} — ${l.name}`, precision: l.precision, sources: e.source_ids,
+    id: e.event_id, lon: l.lon as number, lat: l.lat as number, label: `${diseaseName(core, e.disease)}, ${l.name}`, precision: l.precision, sources: e.source_ids,
     weight: 1, radius: e.days_since_last_report <= 30 ? 8 : e.days_since_last_report <= 90 ? 6.5 : 5, sub: t('event.lastUpdate', { date: e.last_report }) + (i ? '' : ''),
   })));
   // small multiples: one panel per period (shared scale) or per disease (each on its own scale)
