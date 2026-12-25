@@ -145,6 +145,9 @@ def save(root: pathlib.Path, now: dt.datetime, run: str, allow_fewer: bool = Fal
     cur = read_remote("current.json")
     if cur and info["snapshots"] < cur["snapshots"] and not allow_fewer:
         raise SystemExit(f"refusing to save {info['snapshots']} snapshots over {cur['snapshots']}")
+    ours = {s["id"] for s in json.loads((root / "state" / "snapshots.json").read_text(encoding="utf-8"))}
+    if cur and cur["newest"] not in ours and not allow_fewer:
+        raise SystemExit(f"refusing to save: another run has saved snapshot {cur['newest']}, which this state does not contain")
     if (root / "state" / "raw").exists():
         aws("sync", str(root / "state" / "raw"), f"{bucket()}/state/raw/", "--size-only", "--only-show-errors")
     key = f"{now:%Y%m%dT%H%M%SZ}-{re.sub(r'[^0-9A-Za-z]', '', run) or 'manual'}.tar.gz"

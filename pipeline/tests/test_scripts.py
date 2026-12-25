@@ -236,6 +236,31 @@ def test_missing_damaged_or_shorter_state_stops_the_run(store, tmp_path):
         S.restore(tmp_path / "w")
 
 
+def test_two_runs_from_the_same_state_cannot_overwrite_each_other(store, tmp_path):
+    S.save(_work(tmp_path / "a"), NOW, "1")
+    S.save(_work(tmp_path / "b", ("s1", "s2", "s3")), NOW + dt.timedelta(hours=1), "2")
+    with pytest.raises(SystemExit, match="another run"):
+        S.save(_work(tmp_path / "c", ("s1", "s2", "s4")), NOW + dt.timedelta(hours=2), "3")
+
+
+def test_the_alarm_is_closed_although_it_has_no_label(monkeypatch, tmp_path):
+    """The timer and the CI gate open their issues without a label."""
+    monkeypatch.setattr(I, "ROOT", tmp_path)
+    monkeypatch.setattr("sys.argv", ["open_issues.py", "--run-ok"])
+    issues = [{"number": n, "title": t, "labels": [], "createdAt": "2026-12-24T00:00:00Z", "body": "", "comments": []} for n, t in ((1, I.ALARM_TITLE), (2, I.PAUSED_TITLE), (3, "A person's issue"))]
+    closed = []
+
+    def gh(*a):
+        if a[:2] == ("issue", "list"):
+            return json.dumps([] if "--label" in a else issues)
+        if a[:2] == ("issue", "close"):
+            closed.append(a[2])
+        return ""
+    monkeypatch.setattr(I, "gh", gh)
+    I.main()
+    assert closed == ["1", "2"]
+
+
 def test_the_earlier_layout_is_read_once_and_ten_archives_are_kept(store, tmp_path):
     import shutil
     bucket, _, _ = store

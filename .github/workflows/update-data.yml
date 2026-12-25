@@ -129,7 +129,8 @@ jobs:
         run: echo "No new or revised data since the last snapshot. Nothing is rebuilt or deployed." >> "$GITHUB_STEP_SUMMARY"
       - name: Save pipeline state when nothing was published (update history, link checks)
         if: env.R2_STATE_BUCKET != '' && env.AWS_ACCESS_KEY_ID != '' && env.ALWAYS_DEPLOY != 'true' && steps.pipeline.outputs.changed != 'true'
-        run: python scripts/state_store.py save
+        run: |
+          for i in 1 2 3; do python scripts/state_store.py save && exit 0; echo "save attempt $i failed; retrying" >&2; sleep $((i * 20)); done; exit 1
       - name: Check source links
         if: inputs.linkcheck || github.event.schedule == '23 6 * * 1'
         working-directory: pipeline

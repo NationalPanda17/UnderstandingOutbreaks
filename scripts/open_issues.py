@@ -98,7 +98,7 @@ def main() -> int:
     if not dry:
         close_recovered()
         if "--run-ok" in sys.argv:
-            for n, why in settled(json.loads(gh("issue", "list", "--state", "open", "--label", "pipeline", "--limit", "100", "--json", "number,title,labels")), reported):
+            for n, why in settled(json.loads(gh("issue", "list", "--state", "open", "--limit", "100", "--json", "number,title,labels")), reported):
                 gh("issue", "close", str(n), "--reason", "completed", "--comment", why)
     print(f"{len(files)} issue request(s) processed" + (" (dry run)" if dry else ""))
     return 0
