@@ -621,3 +621,12 @@ describe('changes shown in a weekly briefing', () => {
     expect(shownMovers([{ ...m, skey: 'w', prev_value: 100 }, { ...m, skey: 'y', prev_value: 100 }, { ...m, skey: 'w' }, { ...m, skey: 'gone', prev_value: 100 }], type)).toHaveLength(1);
   });
 });
+
+describe('what happened, in data written before the sentence was read', () => {
+  it('says nothing about a notice nobody has read for a sentence, and says so when one was read without result', async () => {
+    const { h, render } = await import('preact'); const { EventWhat } = await import('../src/components/Events'); const { AppCtx } = await import('../src/components/SourceChip');
+    const show = (e: any) => { const el = document.createElement('div'); render(h(AppCtx.Provider, { value: { core: { sources: {} }, route: {} } as any }, h(EventWhat, { e })), el); return el.textContent; };
+    expect(show({ cases: null })).toBe('');
+    expect(show({ cases: null, what: null })).toContain('does not say in one short sentence');
+  });
+});

@@ -54,6 +54,8 @@ export function EventWhat({ e }: { e: EventIdx }) {
   const link = (url: string, source: string | undefined, day: string) => <a class="ext" href={url} target="_blank" rel="noopener noreferrer">{t('event.what', { source: core.sources[source ?? '']?.short_name ?? '', date: date(day, 'long') })}</a>;
   if (e.what) return <span data-testid="event-what">{link(e.what.url, e.what.source_id, e.what.published)} <q class="quote">{e.what.quote}</q></span>;
   if (e.cases) return <span data-testid="event-what">{t('event.stated', { date: date(e.cases.as_of, 'long') })} <q class="quote">{e.cases.quote}</q>.{e.counts_suppressed && <> {t('event.countsHidden.' + e.counts_suppressed)}</>}</span>;
+  // Data written before the field existed (earlier briefings, a cached copy) has not been read for a sentence: say nothing.
+  if (e.what === undefined) return null;
   return <span class="muted" data-testid="event-what">{t('event.noQuote')}</span>;
 }
 
