@@ -8,7 +8,7 @@ import { CiteButton } from './Cite';
 import { DetailToggle, HowToRead } from './Layout';
 import { date, num, periodLabel, smart, t, snapLabel } from '../lib/i18n';
 import { provBlock, suggestedCitation, type Prov } from '../lib/prov';
-import { activeTransformKeys, applyTransforms, transformsFromParam, transformsToParam, yearOverYear, type SeriesData, type TransformState } from '../lib/transforms';
+import { activeTransformKeys, applyTransforms, cumulative, gapsInside, transformsFromParam, transformsToParam, yearOverYear, type SeriesData, type TransformState } from '../lib/transforms';
 import { Chart, PALETTE } from './Chart';
 import { Dialog, SourceChip, useApp } from './SourceChip';
 import { startTour } from './Tour';
@@ -50,6 +50,7 @@ export function ChartCard(props: ChartCardProps) {
   const tr = useMemo<TransformState>(() => { const x = transformsFromParam(route.params.get(pkey) ?? props.defaultTransforms ?? ''); return noRate ? { ...x, perCapita: false } : x; }, [route.params.get(pkey), props.defaultTransforms, noRate]);
   const setTr = (patch: Partial<TransformState>) => setParams({ [pkey]: transformsToParam({ ...tr, ...patch }) || (props.defaultTransforms ? 'none' : null) });
   const [view, setView] = useState<View>('line');
+  const [one, setOne] = useState('');   // views that show one series at a time: which one
   const [dialog, setDialog] = useState<null | 'embed' | 'code' | 'api'>(null);
   const [lang, setLang] = useState<'python' | 'r' | 'sql'>('python');
   const [copied, setCopied] = useState('');
@@ -65,7 +66,14 @@ export function ChartCard(props: ChartCardProps) {
   const mixedSources = issues.sources.length > 1 && props.series.length > 1;
   const ptype = props.series[0]?.ptype ?? 'W';
   const canPerCapita = !noRate && props.series.some((s) => s.population);
-  const first = shown[0];
+  const at = Math.max(0, shown.findIndex((s) => s.id === one));
+  const first = shown[at];
+  // A running total starts again every year in the view that compares years.
+  const forYears = first && tr.cumulative ? applyTransforms(props.series[at], { ...tr, cumulative: false, rebase: false, align: false }) : first;
+  const gaps = tr.cumulative ? shown.reduce((a, s) => a + gapsInside(s.v), 0) : 0;
+  const metrics = new Set(props.series.map((s) => core.seriesByKey[s.skey ?? '']?.metric));
+  const unit = props.yLabel ?? (metrics.size === 1 && [...metrics][0] ? t('metric.' + [...metrics][0]) : undefined);
+  const axis = tr.rebase ? t('transform.rebase') : tr.perCapita ? unit ? t('chart.unitPer100k', { unit }) : t('transform.perCapita') : unit;
   // Annual series can be a year or two behind. People read titles, and screenshots drop captions, so the year goes in the title.
   const lastP = ptype === 'Y' ? props.series.flatMap((x) => x.p).sort().pop() : undefined;
   const title = lastP ? t('age.titleLatest', { title: props.title, year: lastP.slice(0, 4) }) : props.title;
@@ -91,11 +99,12 @@ export function ChartCard(props: ChartCardProps) {
     setPrinting(true); await new Promise((r) => setTimeout(r, 60));
     const out = serializeSvg(svgRef.current!); setPrinting(false); return out;
   };
+  const imgTitle = (view === 'yoy' || view === 'heat') && shown.length > 1 && first ? `${title}, ${first.label}` : title;
   const doImage = async (kind: 'svg' | 'png') => {
     if (!svgRef.current) { setView('line'); return; }
     const inner = await atPrintWidth();
-    const cap = caption(core, prov, title, subtitle);
-    await exportImage(kind, inner, imageMeta(core, prov, title, subtitle), title, provBlock(core, prov), cap, altText(shown, title));
+    const cap = caption(core, prov, imgTitle, subtitle);
+    await exportImage(kind, inner, imageMeta(core, prov, imgTitle, subtitle), imgTitle, provBlock(core, prov), cap, altText(shown, title));
   };
 
   const doPack = async () => {
@@ -103,7 +112,7 @@ export function ChartCard(props: ChartCardProps) {
     const esc = (x: string) => (/[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x);
     const rows = ['series,period,value,likely_incomplete,sources,data_as_of,snapshot_id'];
     for (const s of shown) s.p.forEach((p, i) => rows.push([esc(s.label), p, s.v[i] === null ? '' : String(s.v[i]), s.incompleteFrom && p >= s.incompleteFrom ? 'yes' : 'no', esc(prov.sourceIds.join(';')), prov.asOf ?? '', prov.snapshotId].join(',')));
-    await exportChartPack(await atPrintWidth(), imageMeta(core, prov, title, subtitle), title, provBlock(core, prov), caption(core, prov, title, subtitle), altText(shown, title), rows.join('\n') + '\n');
+    await exportChartPack(await atPrintWidth(), imageMeta(core, prov, imgTitle, subtitle), imgTitle, provBlock(core, prov), caption(core, prov, imgTitle, subtitle), altText(shown, title), rows.join('\n') + '\n');
   };
 
   return (
@@ -146,13 +155,17 @@ export function ChartCard(props: ChartCardProps) {
       </div>
 
       {(view === 'line' || view === 'bars') && (
-        <Chart series={shown} xMode={tr.align ? 'index' : 'time'} log={tr.log} yLabel={props.yLabel} xLabel={tr.align ? t('chart.sinceFirst') : undefined}
+        <Chart series={shown} xMode={tr.align ? 'index' : 'time'} log={tr.log} yLabel={axis} xLabel={tr.align ? t('chart.sinceFirst') : undefined}
           ariaLabel={altText(shown, title)} svgRef={svgRef} marks={tr.align ? undefined : props.marks} onBrush={tr.align ? undefined : props.onBrush} bars={view === 'bars'} printing={printing} />
       )}
-      {view === 'yoy' && first && <YearOverYear s={first} title={title} />}
-      {view === 'heat' && first && <CalendarHeat s={first} title={title} />}
+      {(view === 'yoy' || view === 'heat') && shown.length > 1 && (
+        <p class="small"><label>{t('chart.oneSeries')} <select value={first?.id} onChange={(e) => setOne((e.target as HTMLSelectElement).value)} data-testid="one-series">{shown.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label></p>
+      )}
+      {view === 'yoy' && first && <YearOverYear s={forYears!} title={shown.length > 1 ? `${title}, ${first.label}` : title} cumulative={tr.cumulative} yLabel={axis} svgRef={svgRef} printing={printing} />}
+      {view === 'heat' && first && <CalendarHeat s={first} title={title} svgRef={svgRef} />}
       {view === 'table' && <SeriesTable series={shown} />}
 
+      {gaps > 0 && view !== 'heat' && <p class="small muted" data-testid="gaps-note">{t('chart.gapsNotCounted', { n: gaps })}</p>}
       {issues.incomplete && !tr.excludeIncomplete && (
         <p class="small muted" data-testid="incomplete-note"><span class="badge inc">{t('chart.incompleteShort')}</span> {t('chart.incompleteNote')}{' '}
           {props.learnLink !== false && <a href={href(route, 'learn/lesson/reporting-lag')}>{t('chart.whyLow')}</a>}</p>
@@ -223,10 +236,11 @@ export function SeriesTable({ series, maxRows = 400 }: { series: SeriesData[]; m
   const periods = Array.from(new Set(series.flatMap((s) => s.p))).sort().reverse();
   const look = series.map((s) => new Map(s.p.map((p, i) => [p, s.v[i]])));
   const ptype = series[0]?.ptype ?? 'W';
+  const counts = series.length === 1 && series[0].n ? new Map(series[0].p.map((p, i) => [p, series[0].n![i]])) : null;
   return (
     <div class="tablewrap" tabIndex={0} role="region" aria-label={t('table.label')}>
       <table class="data">
-        <thead><tr><th scope="col">{t('table.period')}</th>{series.map((s) => <th scope="col" class="n" key={s.id}>{s.label}</th>)}</tr></thead>
+        <thead><tr><th scope="col">{t('table.period')}</th>{series.map((s) => <th scope="col" class="n" key={s.id}>{s.label}</th>)}{counts && <th scope="col" class="n">{t('chart.countriesReporting')}</th>}</tr></thead>
         <tbody>
           {periods.slice(0, maxRows).map((p) => {
             const inc = series.some((s) => s.incompleteFrom && p >= s.incompleteFrom);
@@ -234,6 +248,7 @@ export function SeriesTable({ series, maxRows = 400 }: { series: SeriesData[]; m
               <tr key={p} class={inc ? 'inc' : undefined}>
                 <th scope="row">{/^\d{4}-\d{2}-\d{2}$/.test(p) ? periodLabel(p, ptype) : p}{inc && <> <span class="badge inc">{t('chart.incompleteShort')}</span></>}</th>
                 {look.map((m, i) => <td class="n" key={i}>{m.has(p) && m.get(p) !== null ? smart(m.get(p) as number) : <span class="muted">{t('chart.noData')}</span>}</td>)}
+                {counts && <td class="n">{counts.has(p) ? num(counts.get(p) as number) : '–'}</td>}
               </tr>
             );
           })}
@@ -244,14 +259,15 @@ export function SeriesTable({ series, maxRows = 400 }: { series: SeriesData[]; m
   );
 }
 
-function YearOverYear({ s, title }: { s: SeriesData; title: string }) {
+function YearOverYear({ s, title, cumulative: running, yLabel, svgRef, printing }: { s: SeriesData; title: string; cumulative?: boolean; yLabel?: string; svgRef?: { current: SVGSVGElement | null }; printing?: boolean }) {
   const years = yearOverYear(s.p, s.v, s.ptype).slice(-6);
-  const series: SeriesData[] = years.map((y, i) => ({ id: String(y.year), label: String(y.year), p: y.x.map(String), v: y.v, ptype: s.ptype, color: i === years.length - 1 ? '#1b1b1b' : PALETTE[i % PALETTE.length] }));
-  return <Chart series={series} xMode="index" xLabel={s.ptype === 'M' ? t('chart.monthOfYear') : t('chart.weekOfYear')} ariaLabel={`${title}: ${t('view.yoy')}`} />;
+  const inc = s.incompleteFrom ? yearOverYear([s.incompleteFrom], [null], s.ptype)[0] : null;   // the first incomplete week or month, as year and number
+  const series: SeriesData[] = years.map((y, i) => ({ id: String(y.year), label: String(y.year), p: y.x.map(String), v: running ? cumulative(y.v) : y.v, ptype: s.ptype, incompleteAt: !inc || y.year < inc.year ? undefined : y.year > inc.year ? 0 : inc.x[0], color: i === years.length - 1 ? '#1b1b1b' : PALETTE[i % PALETTE.length] }));
+  return <Chart series={series} xMode="index" xLabel={s.ptype === 'M' ? t('chart.monthOfYear') : t('chart.weekOfYear')} ariaLabel={`${title}: ${t('view.yoy')}`} yLabel={yLabel} svgRef={svgRef} printing={printing} />;
 }
 
 const RAMP = ['#ffffcc', '#c7e9b4', '#7fcdbb', '#41b6c4', '#1d91c0', '#225ea8', '#0c2c84'];
-function CalendarHeat({ s, title }: { s: SeriesData; title: string }) {
+function CalendarHeat({ s, title, svgRef }: { s: SeriesData; title: string; svgRef?: { current: SVGSVGElement | null } }) {
   const years = yearOverYear(s.p, s.v, s.ptype).slice(-8);
   const max = Math.max(1, ...years.flatMap((y) => y.v.filter((x): x is number => x !== null)));
   const cols = s.ptype === 'M' ? 12 : 53;
@@ -259,7 +275,7 @@ function CalendarHeat({ s, title }: { s: SeriesData; title: string }) {
   const W = L + cols * cw + 8; const H = years.length * ch + 26;
   return (
     <div class="chart" style={{ overflowX: 'auto' }}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}: ${t('view.heat')}`} style={{ minWidth: '560px' }} font-family="system-ui, sans-serif">
+      <svg ref={svgRef as any} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}: ${t('view.heat')}`} style={{ minWidth: '560px' }} font-family="system-ui, sans-serif">
         <defs><pattern id="uo-miss" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#f4f4f4" /><line x1="0" y1="0" x2="0" y2="5" stroke="#d2d2d2" stroke-width="1.5" /></pattern></defs>
         <rect width={W} height={H} fill="#fff" />
         {years.map((y, r) => (

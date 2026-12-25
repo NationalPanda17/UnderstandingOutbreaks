@@ -185,6 +185,27 @@ function wrap(text: string, max: number): string[] {
   return lines;
 }
 
+/** One entry of the key drawn into a downloaded image. The charts and maps on the page show theirs beside the picture. */
+export interface KeyEntry { label: string; color?: string; dash?: string; kind: 'line' | 'box' | 'hatch' | 'pending' | 'dot' }
+
+function keyRows(entries: KeyEntry[], width: number): { entry: KeyEntry; x: number; row: number }[] {
+  let x = 0; let row = 0;
+  return entries.map((entry) => {
+    const w = 34 + entry.label.length * 7 + 14;
+    if (x > 0 && x + w > width) { x = 0; row += 1; }
+    const at = { entry, x, row }; x += w; return at;
+  });
+}
+
+function keySwatch(e: KeyEntry, x: number, y: number): string {
+  if (e.kind === 'line') return `<line x1="${x}" x2="${x + 26}" y1="${y - 4}" y2="${y - 4}" stroke="${e.color}" stroke-width="2.5"${e.dash ? ` stroke-dasharray="${e.dash}"` : ''}/>`;
+  if (e.kind === 'dot') return `<circle cx="${x + 13}" cy="${y - 4}" r="5" fill="${e.color}"/>`;
+  const box = (fill: string, inner = '') => `<rect x="${x + 4}" y="${y - 11}" width="20" height="13" fill="${fill}" stroke="#8fa1a5" stroke-width="0.8"/>${inner}`;
+  if (e.kind === 'hatch') return box('#f4f4f4', `<path d="M${x + 4},${y - 3} l8,-8 M${x + 8},${y + 2} l13,-13 M${x + 16},${y + 2} l8,-8" stroke="#bdbdbd" stroke-width="1.6"/>`);
+  if (e.kind === 'pending') return box('#fbf6e6', [8, 14, 20].map((dx) => `<circle cx="${x + dx}" cy="${y - 4.5}" r="1.2" fill="#b89b3c"/>`).join(''));
+  return box(e.color ?? '#fff');
+}
+
 export interface ImageMeta { title: string; subtitle?: string; sourceLine: string; licenseLine: string; asOf: string | null; asOfKind?: Prov['asOfKind']; shortUrl: string; watermark?: string; simLine?: string; caveatLine?: string }
 
 export function imageMeta(core: Core, prov: Prov, title: string, subtitle?: string): ImageMeta {
@@ -200,13 +221,15 @@ export function imageMeta(core: Core, prov: Prov, title: string, subtitle?: stri
 }
 
 /** Wrap a chart SVG (or a raster map image) in a frame that bakes in title, "data as of", source, license and short URL. */
-export function composeExportSVG(inner: { svg?: string; imageHref?: string; width: number; height: number }, meta: ImageMeta): string {
+export function composeExportSVG(inner: { svg?: string; imageHref?: string; width: number; height: number; key?: KeyEntry[] }, meta: ImageMeta): string {
   const W = Math.max(640, inner.width + 32);
   const titleLines = wrap(meta.title, Math.floor(W / 9));
   const foot = [meta.sourceLine, meta.licenseLine + (meta.asOf ? ` · ${asOfText(meta)}` : ''), ...(meta.simLine ? [meta.simLine] : []), ...(meta.caveatLine ? [meta.caveatLine] : []), meta.shortUrl].flatMap((l) => wrap(l, Math.floor(W / 6.2)));
   const top = 20 + titleLines.length * 24 + (meta.subtitle ? 20 : 0) + (meta.watermark ? 22 : 0);
   const band = 34;  // brand band under the notes: mark, name and address, the same on every exported image
-  const H = top + inner.height + 16 + foot.length * 16 + 12 + band;
+  const key = keyRows(inner.key ?? [], W - 32);
+  const keyH = key.length ? (key[key.length - 1].row + 1) * 20 + 6 : 0;
+  const H = top + inner.height + keyH + 16 + foot.length * 16 + 12 + band;
   const font = 'font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif"';
   let y = 30;
   let out = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img"><title>${esc(meta.title)}</title><desc>${esc(foot.join(' '))}</desc><rect width="${W}" height="${H}" fill="#ffffff"/>`;
@@ -215,7 +238,8 @@ export function composeExportSVG(inner: { svg?: string; imageHref?: string; widt
   if (meta.watermark) { out += `<rect x="16" y="${y - 14}" width="${W - 32}" height="20" fill="#f1eafa" stroke="#6a3d9a" stroke-dasharray="4 3"/><text x="${W / 2}" y="${y}" text-anchor="middle" ${font} font-size="11" font-weight="700" fill="#4b2a73" letter-spacing="0.5">${esc(meta.watermark)}</text>`; y += 22; }
   if (inner.svg) out += `<g transform="translate(16 ${top})">${inner.svg.replace(/<\?xml[^>]*>/, '').replace(/<svg([^>]*)>/, (_m, a) => `<svg${a.replace(/\s(width|height)="[^"]*"/g, '')} width="${inner.width}" height="${inner.height}">`)}</g>`;
   else if (inner.imageHref) out += `<image x="16" y="${top}" width="${inner.width}" height="${inner.height}" href="${inner.imageHref}" xlink:href="${inner.imageHref}"/>`;
-  let fy = top + inner.height + 22;
+  for (const k of key) { const y0 = top + inner.height + 16 + k.row * 20; out += keySwatch(k.entry, 16 + k.x, y0) + `<text x="${16 + k.x + 32}" y="${y0}" ${font} font-size="12.5" fill="#1b1b1b">${esc(k.entry.label)}</text>`; }
+  let fy = top + inner.height + keyH + 22;
   for (const l of foot) { out += `<text x="16" y="${fy}" ${font} font-size="11" fill="#4b4f54">${esc(l)}</text>`; fy += 16; }
   const by = H - band;
   out += `<line x1="16" x2="${W - 16}" y1="${by}" y2="${by}" stroke="#d3d6da"/>${markSvg(16, by + 8, 18)}<text x="42" y="${by + 22}" ${font} font-size="12.5" font-weight="700" fill="#1b1b1b">${esc(SITE.name)}</text>`
@@ -223,14 +247,15 @@ export function composeExportSVG(inner: { svg?: string; imageHref?: string; widt
   return out + '</svg>';
 }
 
-export function serializeSvg(el: SVGSVGElement): { svg: string; width: number; height: number } {
+export function serializeSvg(el: SVGSVGElement): { svg: string; width: number; height: number; key?: KeyEntry[] } {
   const clone = el.cloneNode(true) as SVGSVGElement;
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  const key = clone.getAttribute('data-key'); clone.removeAttribute('data-key');
   clone.querySelectorAll('[data-noexport]').forEach((n) => n.remove());
   const vb = el.viewBox?.baseVal;
   const width = vb && vb.width ? vb.width : el.clientWidth || 720;
   const height = vb && vb.height ? vb.height : el.clientHeight || 360;
-  return { svg: new XMLSerializer().serializeToString(clone), width, height };
+  return { svg: new XMLSerializer().serializeToString(clone), width, height, key: key ? JSON.parse(key) : undefined };
 }
 
 export async function svgToPngBlob(svg: string, scale = 2): Promise<Blob> {
@@ -247,7 +272,7 @@ export async function svgToPngBlob(svg: string, scale = 2): Promise<Blob> {
   return await new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('png encode failed'))), 'image/png'));
 }
 
-export async function exportImage(kind: 'svg' | 'png', inner: { svg?: string; imageHref?: string; width: number; height: number }, meta: ImageMeta, name: string, sidecar: Record<string, unknown>, captionText: string, alt: string): Promise<void> {
+export async function exportImage(kind: 'svg' | 'png', inner: { svg?: string; imageHref?: string; width: number; height: number; key?: KeyEntry[] }, meta: ImageMeta, name: string, sidecar: Record<string, unknown>, captionText: string, alt: string): Promise<void> {
   const svg = composeExportSVG(inner, meta);
   const base = slugify(name);
   const side = JSON.stringify({ ...sidecar, caption: captionText, alt_text: alt }, null, 2);
@@ -262,7 +287,7 @@ export async function exportImage(kind: 'svg' | 'png', inner: { svg?: string; im
 }
 
 /** Chart pack for newsrooms: the image as PNG and SVG, a CSV of exactly the plotted values, the caption and the provenance record. */
-export async function exportChartPack(inner: { svg?: string; imageHref?: string; width: number; height: number }, meta: ImageMeta, name: string, sidecar: Record<string, unknown>, captionText: string, alt: string, csv: string): Promise<void> {
+export async function exportChartPack(inner: { svg?: string; imageHref?: string; width: number; height: number; key?: KeyEntry[] }, meta: ImageMeta, name: string, sidecar: Record<string, unknown>, captionText: string, alt: string, csv: string): Promise<void> {
   const svg = composeExportSVG(inner, meta);
   const base = slugify(name);
   const side = JSON.stringify({ ...sidecar, caption: captionText, alt_text: alt }, null, 2);
