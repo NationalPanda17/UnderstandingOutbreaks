@@ -125,7 +125,7 @@ export function StaticMap(props: StaticMapProps) {
   return (
     <>
     <svg ref={(el: SVGSVGElement | null) => { local.current = el; if (props.svgRef) props.svgRef.current = el; }} viewBox={`0 0 ${w} ${h}`} width="100%" class={'staticmap' + (props.compact ? ' compact' : '')} style={{ display: 'block', background: '#f1f3f5' }}
-      {...(keyed ? { tabIndex: 0, role: 'application', 'aria-roledescription': t('map.kbd.role'), 'aria-label': `${props.title.replace(/[.\s]+$/, '')}. ${t('map.kbd.hint')}`, onKeyDown: onKey, onFocus: (e: FocusEvent) => { if (e.target === local.current) setInMap(true); }, onBlur: (e: FocusEvent) => { if (e.target === local.current) setInMap(false); }, 'data-testid': 'static-map' } : { role: 'img', 'aria-label': props.title })}>
+      {...(keyed ? { tabindex: 0, role: 'application', 'aria-roledescription': t('map.kbd.role'), 'aria-label': `${props.title.replace(/[.\s]+$/, '')}. ${t('map.kbd.hint')}`, onKeyDown: onKey, onFocus: (e: FocusEvent) => { if (e.target === local.current) setInMap(true); }, onBlur: (e: FocusEvent) => { if (e.target === local.current) setInMap(false); }, 'data-testid': 'static-map' } : { role: 'img', 'aria-label': props.title })}>
       <defs>
         <pattern id="sm-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f4f4f4" /><rect width="2.2" height="6" fill="#d2d2d2" /></pattern>
         <pattern id="sm-dots" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#fbf6e6" /><circle cx="1.5" cy="1.5" r="0.9" fill="#b89b3c" /><circle cx="4.5" cy="4.5" r="0.9" fill="#b89b3c" /></pattern>
@@ -147,7 +147,7 @@ export function StaticMap(props: StaticMapProps) {
         const vague = p.precision === 'country' || p.precision === 'admin1';
         return (
           <g key={p.id + i} style={props.onPoint ? { cursor: 'pointer', outline: 'none' } : undefined} onClick={props.onPoint ? () => props.onPoint!(p.id) : undefined}
-            tabIndex={props.onPoint ? 0 : undefined} role={props.onPoint ? 'link' : undefined} aria-label={p.label + (p.sub ? '. ' + p.sub : '')}
+            {...(props.onPoint ? { tabindex: 0 } : {})} role={props.onPoint ? 'link' : undefined} aria-label={p.label + (p.sub ? '. ' + p.sub : '')}
             onKeyDown={props.onPoint ? (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); props.onPoint!(p.id); } } : undefined}
             onFocus={() => setFocus(i)} onBlur={() => setFocus(null)} onMouseEnter={() => setFocus(i)} onMouseLeave={() => setFocus(null)}>
             {vague && <circle cx={xy[0]} cy={xy[1]} r={(p.radius ?? 5) + 5} fill="#4d3900" fill-opacity="0.07" stroke="#4d3900" stroke-opacity="0.35" stroke-width="0.8" />}

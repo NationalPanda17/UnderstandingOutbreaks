@@ -1,5 +1,5 @@
 /** Guided tours: short scripted walkthroughs (static, translated content; no runtime AI) that run on live site data. */
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useState, useRef } from 'preact/hooks';
 import { t } from '../lib/i18n';
 
 /** Tour id -> number of steps. Step text lives in the translation files: tour.<id>.s<n>. Each step may point at a selector. */
@@ -32,11 +32,21 @@ export function TourHost() {
     }
     return () => { el?.classList.remove('tour-target'); };
   }, [state]);
+  const panel = useRef<HTMLDivElement>(null); const from = useRef<HTMLElement | null>(null);
+  const running = !!state;
+  useEffect(() => {
+    if (!running) return;
+    from.current = document.activeElement as HTMLElement | null;
+    panel.current?.focus();
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setState(null); };
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('keydown', key); if (from.current?.isConnected) from.current.focus(); };
+  }, [running]);
   if (!state) return null;
   const tour = TOURS[state.id];
   const n = tour.steps.length;
   return (
-    <div class="tour" role="dialog" aria-label={t('tour.' + state.id + '.title')} aria-live="polite">
+    <div class="tour" ref={panel} tabIndex={-1} role="dialog" aria-label={t('tour.' + state.id + '.title')} aria-live="polite">
       <div class="row"><b>{t('tour.' + state.id + '.title')}</b><span class="small muted">{t('tour.step', { n: state.step + 1, total: n })}</span></div>
       <p>{t(`tour.${state.id}.s${state.step + 1}`)}</p>
       <div class="btnrow">

@@ -59,8 +59,8 @@ export function OverIn({ e }: { e: EventIdx }) {
 export function EventWhat({ e }: { e: EventIdx }) {
   const { core } = useApp();
   const link = (url: string, source: string | undefined, day: string) => <a class="ext" href={url} target="_blank" rel="noopener noreferrer">{t('event.what', { source: core.sources[source ?? '']?.short_name ?? '', date: date(day, 'long') })}</a>;
-  if (e.what) return <span data-testid="event-what">{link(e.what.url, e.what.source_id, e.what.published)} <q class="quote">{e.what.quote}</q></span>;
-  if (e.cases) return <span data-testid="event-what">{t('event.stated', { date: date(e.cases.as_of, 'long') })} <q class="quote">{e.cases.quote}</q>.{e.counts_suppressed && <> {t('event.countsHidden.' + e.counts_suppressed)}</>}</span>;
+  if (e.what) return <span data-testid="event-what">{link(e.what.url, e.what.source_id, e.what.published)} <q class="quote" lang="en">{e.what.quote}</q></span>;
+  if (e.cases) return <span data-testid="event-what">{t('event.stated', { date: date(e.cases.as_of, 'long') })} <q class="quote" lang="en">{e.cases.quote}</q>.{e.counts_suppressed && <> {t('event.countsHidden.' + e.counts_suppressed)}</>}</span>;
   return <span class="muted" data-testid="event-what">{t('event.noQuote')}</span>;
 }
 
@@ -72,8 +72,8 @@ export function EventSummary({ e, core }: { e: EventIdx; core: Core }) {
       {e.what && <p class="what"><EventWhat e={e} /></p>}
       <p>
         {t('event.sum.intro', { n: e.n_reports, source: src, disease: diseaseName(core, e.disease), places: eventPlaces(core, e), first: date(e.first_report, 'long'), last: date(e.last_report, 'long') })}{' '}
-        {e.cases && <>{t('event.sum.cases', { date: date(e.cases.as_of, 'long') })} <q class="quote">{e.cases.quote}</q>. </>}
-        {e.deaths && <>{t('event.sum.deaths')} <q class="quote">{e.deaths.quote}</q>. </>}
+        {e.cases && <>{t('event.sum.cases', { date: date(e.cases.as_of, 'long') })} <q class="quote" lang="en">{e.cases.quote}</q>. </>}
+        {e.deaths && <>{t('event.sum.deaths')} <q class="quote" lang="en">{e.deaths.quote}</q>. </>}
         {e.counts_suppressed && <>{t('event.countsHidden.' + e.counts_suppressed)} </>}
         {!e.cases && !e.deaths && <>{t('event.sum.noCounts')} </>}
         {t('status.' + e.status + '.explain')}

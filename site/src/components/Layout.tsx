@@ -37,8 +37,8 @@ function MoreMenu({ current }: { current: (p: string) => boolean }) {
     if (!open) return;
     const close = (e: Event) => { if (!(e.target as HTMLElement).closest?.('.moremenu')) setOpen(false); };
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); document.getElementById('more-button')?.focus(); } };
-    document.addEventListener('click', close); document.addEventListener('keydown', key);
-    return () => { document.removeEventListener('click', close); document.removeEventListener('keydown', key); };
+    document.addEventListener('click', close); document.addEventListener('focusin', close); document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('click', close); document.removeEventListener('focusin', close); document.removeEventListener('keydown', key); };
   }, [open]);
   const here = MORE.some((m) => current(m.path));
   return (
@@ -95,6 +95,14 @@ export function Layout({ children }: { children: any }) {
   const { route, core } = useApp();
   const [menu, setMenu] = useState(false);
   useEffect(() => { setMenu(false); }, [route.parts.join('/')]);
+  // The menu on small screens closes on Escape and when the keyboard moves on to the page behind it.
+  useEffect(() => {
+    if (!menu) return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('#more-button[aria-expanded="true"]')) { setMenu(false); document.querySelector<HTMLElement>('.menubtn')?.focus(); } };
+    const left = (e: Event) => { if (!(e.target as HTMLElement).closest?.('header.site')) setMenu(false); };
+    document.addEventListener('keydown', key); document.addEventListener('focusin', left);
+    return () => { document.removeEventListener('keydown', key); document.removeEventListener('focusin', left); };
+  }, [menu]);
   // Without a connection, pages come from the copy this browser saved on an earlier visit: say so.
   const [offline, setOffline] = useState(typeof navigator !== 'undefined' && navigator.onLine === false);
   useEffect(() => {

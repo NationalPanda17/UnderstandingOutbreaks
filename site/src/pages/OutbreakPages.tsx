@@ -132,14 +132,14 @@ function NoticeDots({ reports, sources }: { reports: any[]; sources: Record<stri
         <text x={L} y={H - 8} font-size={CHART.text} fill={CHART.axis}>{date(reports[0].published)}</text>
         <text x={W - R} y={H - 8} text-anchor="end" font-size={CHART.text} fill={CHART.axis}>{date(reports[reports.length - 1].published)}</text>
         {reports.map((r, i) => (
-          <g key={r.report_id} tabIndex={0} role="img" aria-label={`${date(r.published, 'long')}: ${r.title}. ${vals[i] !== null ? t('timeline.stated', { n: num(vals[i]) }) + ' “' + r.counts.cases.quote + '”' : t('timeline.noCount')}`}
+          <g key={r.report_id} {...{ tabindex: 0 }} role="img" aria-label={`${date(r.published, 'long')}: ${r.title}. ${vals[i] !== null ? t('timeline.stated', { n: num(vals[i]) }) + ' “' + r.counts.cases.quote + '”' : t('timeline.noCount')}`}
             onFocus={() => setTip(i)} onBlur={() => setTip(null)} onMouseEnter={() => setTip(i)} onMouseLeave={() => setTip(null)} style={{ outline: 'none' }}>
             <circle cx={x(r)} cy={y(vals[i])} r={tip === i ? 7 : 5} fill={vals[i] === null ? CHART.paper : CHART.accent} stroke={tip === i ? CHART.ink : CHART.accent} stroke-width={tip === i ? 2.5 : 1.5} />
           </g>
         ))}
       </svg>
       <p class="small" aria-live="polite" style={{ minHeight: '3.2em' }}>
-        {cur ? <><b>{date(cur.published, 'long')}</b> · {sources[cur.source_id]?.short_name} · {cur.title}. {cur.counts?.cases ? <>{t('timeline.stated', { n: num(cur.counts.cases.value) })} <q class="quote">{cur.counts.cases.quote}</q></> : t('timeline.noCount')}</> : <span class="muted">{t('timeline.hint')}</span>}
+        {cur ? <><b>{date(cur.published, 'long')}</b> · {sources[cur.source_id]?.short_name} · {cur.title}. {cur.counts?.cases ? <>{t('timeline.stated', { n: num(cur.counts.cases.value) })} <q class="quote" lang="en">{cur.counts.cases.quote}</q></> : t('timeline.noCount')}</> : <span class="muted">{t('timeline.hint')}</span>}
       </p>
       <HowToRead><p>{t('timeline.means')}</p></HowToRead>
     </div>
@@ -169,7 +169,7 @@ function CountryFigures({ e }: { e: any }) {
             <th scope="row">{placeName(core, iso3)}</th>
             <td class="n">{c.cases ? num(c.cases.value) : '–'}</td>
             <td class="n">{c.deaths ? num(c.deaths.value) : '–'}</td>
-            <td class="small"><q class="quote">{any.quote}</q> <span class="muted">{t('event.countFrom', { date: date(any.as_of) })}</span> <ReadingBadge c={any} /> <Ext url={any.url}>{t('event.originalNotice')}</Ext></td>
+            <td class="small"><q class="quote" lang="en">{any.quote}</q> <span class="muted">{t('event.countFrom', { date: date(any.as_of) })}</span> <ReadingBadge c={any} /> <Ext url={any.url}>{t('event.originalNotice')}</Ext></td>
           </tr>
         ); })}</tbody>
       </table></div>
@@ -210,10 +210,10 @@ export function StoryKit({ id }: { id: string }) {
         <dt>{t('kit.where')}</dt><dd>{e.countries.length ? (e.countries as string[]).map((c) => placeName(core, c)).join(', ') : t('event.scope.none')}</dd>
         <dt>{t('kit.firstNotice')}</dt><dd>{date(e.first_report, 'long')}</dd>
         <dt>{t('outbreak.lastReport')}</dt><dd>{date(e.last_report, 'long')} ({t('outbreak.daysAgo', { n: e.days_since_last_report })})</dd>
-        <dt>{t('outbreak.status')}</dt><dd>{t('status.' + e.status)}. {t('status.' + e.status + '.explain')}{e.status_quote && <> <q class="quote">{e.status_quote}</q></>}</dd>
-        <dt>{t('outbreak.cases')}</dt><dd>{e.cases ? <><b>{num(e.cases.value)}</b> ({t('def.' + e.cases.case_definition)}), {t('event.countFrom', { date: date(e.cases.as_of, 'long') })}. {t('briefing.states')} <q class="quote">{e.cases.quote}</q> <ReadingBadge c={e.cases} /></> : t('outbreak.notStated')}</dd>
-        <dt>{t('outbreak.deaths')}</dt><dd>{e.deaths ? <><b>{num(e.deaths.value)}</b>, {t('event.countFrom', { date: date(e.deaths.as_of, 'long') })}. {t('briefing.states')} <q class="quote">{e.deaths.quote}</q> <ReadingBadge c={e.deaths} /></> : t('outbreak.notStated')}</dd>
-        {cc.map(([iso3, c]) => <div key={iso3} style={{ display: 'contents' }}><dt>{placeName(core, iso3)}</dt><dd>{[c.cases && `${num(c.cases.value)} ${t('outbreak.cases').toLocaleLowerCase()}`, c.deaths && `${num(c.deaths.value)} ${t('outbreak.deaths').toLocaleLowerCase()}`].filter(Boolean).join(', ')}. <q class="quote">{(c.cases ?? c.deaths).quote}</q> <ReadingBadge c={c.cases ?? c.deaths} /></dd></div>)}
+        <dt>{t('outbreak.status')}</dt><dd>{t('status.' + e.status)}. {t('status.' + e.status + '.explain')}{e.status_quote && <> <q class="quote" lang="en">{e.status_quote}</q></>}</dd>
+        <dt>{t('outbreak.cases')}</dt><dd>{e.cases ? <><b>{num(e.cases.value)}</b> ({t('def.' + e.cases.case_definition)}), {t('event.countFrom', { date: date(e.cases.as_of, 'long') })}. {t('briefing.states')} <q class="quote" lang="en">{e.cases.quote}</q> <ReadingBadge c={e.cases} /></> : t('outbreak.notStated')}</dd>
+        <dt>{t('outbreak.deaths')}</dt><dd>{e.deaths ? <><b>{num(e.deaths.value)}</b>, {t('event.countFrom', { date: date(e.deaths.as_of, 'long') })}. {t('briefing.states')} <q class="quote" lang="en">{e.deaths.quote}</q> <ReadingBadge c={e.deaths} /></> : t('outbreak.notStated')}</dd>
+        {cc.map(([iso3, c]) => <div key={iso3} style={{ display: 'contents' }}><dt>{placeName(core, iso3)}</dt><dd>{[c.cases && `${num(c.cases.value)} ${t('outbreak.cases').toLocaleLowerCase()}`, c.deaths && `${num(c.deaths.value)} ${t('outbreak.deaths').toLocaleLowerCase()}`].filter(Boolean).join(', ')}. <q class="quote" lang="en">{(c.cases ?? c.deaths).quote}</q> <ReadingBadge c={c.cases ?? c.deaths} /></dd></div>)}
       </dl>
       <p class="notice" role="note">{t('kit.check')}</p>
 
@@ -222,7 +222,7 @@ export function StoryKit({ id }: { id: string }) {
         {reports.map((r) => (
           <li key={r.report_id}>
             <b>{date(r.published, 'long')}</b> · {core.sources[r.source_id]?.short_name}: <Ext url={r.url}>{r.title}</Ext>
-            {(r.counts?.cases || r.counts?.deaths) && <div class="small">{t('outbreak.stated')} {r.counts.cases && <q class="quote">{r.counts.cases.quote}</q>} {r.counts.deaths && <q class="quote">{r.counts.deaths.quote}</q>}</div>}
+            {(r.counts?.cases || r.counts?.deaths) && <div class="small">{t('outbreak.stated')} {r.counts.cases && <q class="quote" lang="en">{r.counts.cases.quote}</q>} {r.counts.deaths && <q class="quote" lang="en">{r.counts.deaths.quote}</q>}</div>}
             {(r.route_quotes?.length > 0 || r.onset_quotes?.length > 0) && <div class="small">{[...(r.route_quotes ?? []), ...(r.onset_quotes ?? [])].slice(0, 2).map((q: string) => <q class="quote" key={q}>{q}</q>)}</div>}
           </li>
         ))}
@@ -292,8 +292,8 @@ export function Outbreak({ id }: { id: string }) {
               <div>{t('outbreak.deaths')}<b>{e.deaths ? num(e.deaths.value) : '–'}</b><span class="small">{e.deaths ? t('event.countFrom', { date: date(e.deaths.as_of) }) : t('outbreak.notStated')}</span></div>
               <div>{t('outbreak.lastReport')}<b>{date(e.last_report)}</b><span class="small">{t('outbreak.daysAgo', { n: e.days_since_last_report })}</span></div>
             </div>
-            {e.status !== 'declared_over' && Object.keys(e.countries_over ?? {}).length > 0 && <div data-testid="over-in">{Object.entries(e.countries_over as Record<string, any>).map(([c, v]) => <p class="small" key={c}>{t('outbreak.overIn', { place: placeName(core, c) })} <q class="quote">{v.quote}</q> <Ext url={v.url}>{t('event.originalNotice')}</Ext></p>)}</div>}
-            {e.status_quote && <p class="small">{t('outbreak.statusQuote')} <q class="quote">{e.status_quote}</q></p>}
+            {e.status !== 'declared_over' && Object.keys(e.countries_over ?? {}).length > 0 && <div data-testid="over-in">{Object.entries(e.countries_over as Record<string, any>).map(([c, v]) => <p class="small" key={c}>{t('outbreak.overIn', { place: placeName(core, c) })} <q class="quote" lang="en">{v.quote}</q> <Ext url={v.url}>{t('event.originalNotice')}</Ext></p>)}</div>}
+            {e.status_quote && <p class="small">{t('outbreak.statusQuote')} <q class="quote" lang="en">{e.status_quote}</q></p>}
             <CountryFigures e={e} />
             <HowToRead><p>{t('outbreak.countsNote')}</p></HowToRead>
             <div class="btnrow"><EventCite e={{ ...briefE, cases: e.cases, deaths: e.deaths, counts_suppressed: e.counts_suppressed }} /></div>
@@ -306,7 +306,7 @@ export function Outbreak({ id }: { id: string }) {
                 <li key={r.report_id}>
                   <div class="row"><b>{date(r.published, 'long')}</b><span class="badge">{core.sources[r.source_id]?.short_name}</span></div>
                   <div><Ext url={r.url}>{r.title}</Ext> <span class="small muted">({t('outbreak.sourceTitle')})</span></div>
-                  {(r.counts?.cases || r.counts?.deaths) && <div class="small muted">{t('outbreak.stated')} {r.counts.cases && <q class="quote">{r.counts.cases.quote}</q>} {r.counts.deaths && <q class="quote">{r.counts.deaths.quote}</q>}</div>}
+                  {(r.counts?.cases || r.counts?.deaths) && <div class="small muted">{t('outbreak.stated')} {r.counts.cases && <q class="quote" lang="en">{r.counts.cases.quote}</q>} {r.counts.deaths && <q class="quote" lang="en">{r.counts.deaths.quote}</q>}</div>}
                   {analyst && <div class="small muted"><code>{r.report_id}</code> · <code>{r.raw_record_ref}</code> · {t('outbreak.modified')} {r.last_modified}</div>}
                 </li>
               ))}

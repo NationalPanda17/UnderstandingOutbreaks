@@ -8,7 +8,14 @@ Release notes. Each entry starts with `## YYYY-MM-DD — title` and is shown on 
 - The home page lists outbreaks and world totals as tables, so they can be scanned by disease, place and date.
 - Navy and yellow come from the two ends of the map scale. Any other colour marks data, a link or a status.
 - New mark: an epidemic curve whose last bar is open, because the newest week is still being reported.
-- No figures, sources, addresses or downloads changed.
+- Correction of a label: counts read from a notice said "data as of" with the date of the notice. They now say "from
+  the notice of" that date, because the notice may describe an earlier day.
+- Searching for a disease and a country opens with the notices about that disease, also when there is no chart for it.
+- Laboratory detections of influenza are no longer shown as a rate per 100,000 people. They are not a count of people ill.
+- A country's latest figure can be cited in one step. Search understands phrases such as "is there ebola in kenya".
+- Charts are drawn at the size of the screen, so their labels can be read on a phone.
+- Keyboard: focus stays visible, menus and guides close with Escape, and charts can be read with the arrow keys.
+- No published figures, sources, addresses or downloads changed.
 
 ## 2026-12-24 — Clearer first page and outbreak summaries
 <!-- type: release -->

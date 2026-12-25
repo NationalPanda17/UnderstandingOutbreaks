@@ -150,7 +150,7 @@ export function Chart(props: ChartProps) {
 
   return (
     <div class="chart" ref={wrap}>
-      <svg ref={props.svgRef as any} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} tabIndex={0} onKeyDown={onKey as any}
+      <svg ref={props.svgRef as any} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} {...{ tabindex: 0 }} onKeyDown={onKey as any}
         onPointerMove={(e) => { const i = idxAt(e.clientX); setHover(i); if (brush && i !== null) setBrush([brush[0], i]); }}
         onPointerLeave={() => { setHover(null); }}
         onPointerDown={(e) => { if (props.onBrush) { const i = idxAt(e.clientX); if (i !== null) setBrush([i, i]); } }}

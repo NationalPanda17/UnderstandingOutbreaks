@@ -216,7 +216,7 @@ export function Overview() {
       <section class="card summary" data-testid="hero" aria-labelledby="summary-h">
         <h2 id="summary-h">{t('summary.outbreaks')}</h2>
         {active.length > 0 && (
-          <table class="register" role="table">
+          <table class="register" role="table" aria-labelledby="summary-h">
             <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{t('filter.disease')}</th><th role="columnheader" scope="col">{t('register.place')}</th><th role="columnheader" scope="col">{t('register.says')}</th><th role="columnheader" scope="col">{t('outbreak.lastReport')}</th></tr></thead>
             <tbody role="rowgroup">
               {summaryEvents(active, analyst ? 3 : 5).map((e) => (
@@ -224,7 +224,7 @@ export function Overview() {
                   <th role="rowheader" scope="row"><a href={href(route, 'outbreak/' + e.event_id)}>{diseaseName(core, e.disease)}</a></th>
                   <td role="cell" class="where">{eventPlaces(core, e)}<OverIn e={e} /></td>
                   <td role="cell" class="says"><EventWhat e={e} /></td>
-                  <td role="cell" class="when"><span class="nowrap">{date(e.last_report)}</span> <span class="muted">{t('event.nReports', { n: e.n_reports })}</span> <StatusBadge e={e} /></td>
+                  <td role="cell" class="when"><span class="phonelabel">{t('outbreak.lastReport')}</span><span class="nowrap">{date(e.last_report)}</span> <span class="muted">{t('event.nReports', { n: e.n_reports })}</span> <StatusBadge e={e} /></td>
                 </tr>
               ))}
             </tbody>
@@ -239,7 +239,7 @@ export function Overview() {
 
       <section class="card" aria-labelledby="totals-h">
         <h2 id="totals-h">{t('summary.totals')}</h2>
-        <table class="register totals" role="table">
+        <table class="register totals" role="table" aria-labelledby="totals-h">
           <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{t('filter.disease')}</th><th role="columnheader" scope="col">{t('status.reported')}</th><th role="columnheader" scope="col">{t('table.period')}</th><th role="columnheader" scope="col">{t('pastyears.countries')}</th></tr></thead>
           <tbody role="rowgroup">
             {headline.map(({ o, last, nAt, m }) => (
