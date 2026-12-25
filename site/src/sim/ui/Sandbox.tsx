@@ -242,9 +242,9 @@ export function ModelDocs({ spec, ngm }: { spec: ModelSpec; ngm: Ngm | null }) {
     <details class="more" style={{ marginTop: '16px' }} id="model-docs">
       <summary><b>{t('doc.title')}</b> — {t('doc.summary')}</summary>
       <div class="grid two">
-        <section class="card simwrap"><h3>{t('doc.diagram')}</h3><div style={{ overflowX: 'auto' }} role="img" aria-label={t('doc.diagramAlt', { comps: spec.compartments.map((c) => c.id).join(', '), n: spec.flows.length })} dangerouslySetInnerHTML={{ __html: svg }} />
+        <section class="card simwrap"><h3>{t('doc.diagram')}</h3><div style={{ overflowX: 'auto' }} tabIndex={0} role="img" aria-label={t('doc.diagramAlt', { comps: spec.compartments.map((c) => c.id).join(', '), n: spec.flows.length })} dangerouslySetInnerHTML={{ __html: svg }} />
           <p class="small">{t('doc.plain', { n: spec.compartments.length, flows: spec.flows.length, comps: spec.compartments.map((c) => `${c.id} (${c.label ?? c.id})`).join(', ') })}</p></section>
-        <section class="card simwrap"><h3>{t('doc.equations')}</h3><div style={{ overflowX: 'auto' }}>{equationsTex(spec).slice(0, 24).map((e, i) => <div key={i} style={{ margin: '6px 0' }}><Tex tex={e} block /></div>)}</div>
+        <section class="card simwrap"><h3>{t('doc.equations')}</h3><div tabIndex={0} style={{ overflowX: 'auto' }}>{equationsTex(spec).slice(0, 24).map((e, i) => <div key={i} style={{ margin: '6px 0' }}><Tex tex={e} block /></div>)}</div>
           <table class="data"><caption class="sr">{t('doc.params')}</caption><thead><tr><th>{t('doc.param')}</th><th class="n">{t('table.value')}</th><th>{t('doc.unit')}</th><th>{t('doc.range')}</th></tr></thead>
             <tbody>{Object.entries(spec.parameters).slice(0, 30).map(([k, v]) => <tr key={k}><th scope="row"><code>{k}</code> <span class="muted small">{v.label}</span></th><td class="n">{smart(v.value)}</td><td>{v.unit}</td><td class="small">{smart(v.min)} – {smart(v.max)}</td></tr>)}</tbody></table></section>
         <section class="card simwrap" data-testid="assumptions"><h3>{t('doc.assumptions')}</h3>
