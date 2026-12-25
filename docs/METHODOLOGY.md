@@ -131,6 +131,14 @@ in tables, excluded from trend values, percentage changes, map windows, movers a
 definition, both are shown. They are flagged as disagreeing when they differ by more than 5 and by more than 5% of
 the larger value. Nothing is averaged or merged, and derived series are not compared.
 
+## Comparing world totals
+
+A world total moves when disease activity changes and also when more or fewer countries report. `same_places` v1 gives the
+headline period beside the period before and the same period a year earlier, adding up only the countries that reported
+both. It is left out when these countries make up less than 90% of either full total. The "same countries" line
+(`constant_panel_total` v1) keeps to countries that reported at least 90% of the complete periods shown. A period that one
+of them missed looks lower, so the number that reported is published with it.
+
 ## Automated signal flags
 
 `rolling_baseline_c2` v1 (`signals.compute_flags`), in the spirit of the EARS C2 method (Hutwagner et al. 2003), on
@@ -141,7 +149,7 @@ each country's default weekly or monthly series:
 - `sd` is never taken below `sqrt(mean)`, which protects low counts;
 - never in periods marked likely incomplete;
 - not in holiday weeks (ISO weeks 52, 53, 1), and not when the previous period is missing or zero (batch reporting);
-- seasonal diseases (influenza) must also exceed `mean + 3 × sd` of the same time of year (± 2 periods) in at least
+- influenza, and measles because its reports rise in the same months of many years, must also exceed `mean + 3 × sd` of the same time of year (± 2 periods) in at least
   2 earlier years.
 
 Influenza is flagged on the percentage of samples positive (`rolling_baseline_c2` v2 for this basis):
@@ -150,6 +158,9 @@ Influenza is flagged on the percentage of samples positive (`rolling_baseline_c2
   surveillance system reported both for the same week. A system that reports detections without samples does not
   enter the ratio, and a system-week with more detections than samples is dropped as not computable. Dividing the
   national sum of detections by the national sum of samples mixed systems and produced values above 100%.
+- FluNet has no row for the United Kingdom. Its four nations report under WHO's own codes (X09 to X12). The United
+  Kingdom is everything they reported (`sum_nations` v1), for weeks in which all four reported something. The series of a
+  single surveillance system needs all four in that system, so it has more gaps.
 - FluNet leaves the detections field blank, never 0, when samples were tested and none was positive (the file
   contains no zero; wherever the negative count is filled in on such rows it equals the samples processed). A blank
   detections field beside a positive number of samples is therefore read as zero. It stays missing when no samples
@@ -170,7 +181,8 @@ winter.
 
 Suppressed candidates are published with the reason, so every decision can be inspected. Flags are informational
 labels with a fixed neutral wording. They produce false positives (reporting changes, testing drives, backlogs) and
-miss real changes. Annual series are not flagged. Parameters are published in `/data/v1/flags/{disease}.json`.
+miss real changes. Annual series are not flagged. In simulated stable series without any unusual event the check still
+flagged up to about 4 in 100 periods, so a single flag means little. "Recent" flags cover 12 weeks or 12 months. Parameters are published in `/data/v1/flags/{disease}.json`.
 
 ## Event notices
 
@@ -274,8 +286,8 @@ Class breaks are fixed and shared by every map, period and view of a measure: ra
 (0.01, 0.1, 1, 10, 100) and percent positive uses 2, 5, 10, 20, 40. A colour therefore always means the same range.
 (Earlier versions used sextiles of whatever was on screen, so the top class could span 0.76 to 168 per 100,000.)
 
-A weekly window with missing weeks is scaled to the full window (mean of the reported weeks × number of weeks) and
-needs at least half the weeks; the number of weeks reported is shown with the value.
+A rate is shown only when every week of the window was reported. When some weeks are missing, the map shows no rate, and
+the sum of the reported weeks and their number are given instead. Nothing is filled in.
 
 - **Why a place has no value.** For a given period a place is either "not yet reported" (it has reported to this
   source before, and this period is later than its last report; dotted) or "no report for this period" (hatched).

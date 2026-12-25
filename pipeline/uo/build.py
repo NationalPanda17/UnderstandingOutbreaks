@@ -87,6 +87,20 @@ def _issue_for_failure(ds_id: str, source: dict, err: Exception, status: dict) -
                  dedupe_key=f"source-failure-{ds_id}")
 
 
+def _tell_about_doubts(ds: dict, df: pd.DataFrame, prev: pd.DataFrame | None, today: dt.date) -> None:
+    """One issue per dataset for things a person should look at. The update goes on."""
+    doubts = ts.doubtful_changes(df, prev, today)
+    if df.attrs.get("left_out"):
+        doubts.append("rows left out because their code is not a country: " + ", ".join(f"{k} ({v})" for k, v in list(df.attrs["left_out"].items())[:30]))
+    doubts += df.attrs.get("late_parts") or []
+    if df.attrs.get("conflicts"):
+        doubts.append(f"{df.attrs['conflicts']} places and periods are listed twice with different figures; the first is shown")
+    if doubts:
+        print("[uo]   to look at,", ds["id"] + ":", " | ".join(doubts), file=sys.stderr, flush=True)
+        record_issue("source-doubt", f"Please look at {ds['id']}", "The update went on and the new data is published. These points are unusual:\n\n- "
+                     + "\n- ".join(doubts), source_id=ds["source_id"], dedupe_key=f"source-doubt-{ds['id']}")
+
+
 def run(offline: bool = False, now: dt.datetime | None = None) -> dict:
     now = now or utcnow()
     today = now.date()
@@ -124,6 +138,7 @@ def run(offline: bool = False, now: dt.datetime | None = None) -> dict:
         st = status.setdefault(dsid, {})
         prev_path = STATE / "normalized" / f"{dsid}.parquet"
         prev = pd.read_parquet(prev_path) if prev_path.exists() else None
+        fresh = False
         try:
             due = True
             if st.get("last_checked") and not offline:
@@ -133,8 +148,7 @@ def run(offline: bool = False, now: dt.datetime | None = None) -> dict:
             if fetches is None:
                 log("fetching", dsid)
                 fetches = connectors.fetch_dataset(ds, registry)
-                _save_fetches(dsid, fetches)
-                st["last_checked"] = iso(now)
+                fresh = True
             # parser_version is part of the key so that a change to how a file is read re-parses unchanged raw files
             raw_hash = "+".join(f.raw_file_hash[:16] for f in fetches) + (f"|p{ds['parser_version']}" if ds.get("parser_version") else "")
             if prev is not None and st.get("raw_hash") == raw_hash and st.get("parser_ok"):
@@ -144,11 +158,18 @@ def run(offline: bool = False, now: dt.datetime | None = None) -> dict:
                 problems = ts.validate_dataset(ds, df, prev, today)
                 if problems:
                     raise PipelineError("validation failed: " + "; ".join(problems))
+                _tell_about_doubts(ds, df, prev, today)
                 prev_path.parent.mkdir(parents=True, exist_ok=True)
+                df.attrs = {}
                 df.to_parquet(prev_path, index=False)
                 if st.get("raw_hash") != raw_hash:
                     st["last_changed"] = iso(now)
                 st.update(raw_hash=raw_hash, parser_ok=True)
+            if fresh:
+                # Only a file that was read and passed every check replaces the record of the last one. Otherwise the
+                # rows that stay published would point to a file they did not come from.
+                _save_fetches(dsid, fetches)
+                st["last_checked"] = iso(now)
             st.update(last_success=iso(now), state="ok", error=None, fetch_ids=[f.fetch_id for f in fetches])
             for f in fetches:
                 all_fetches[f.fetch_id] = f.public()
@@ -251,13 +272,13 @@ def build_events(registry, diseases_doc, places, gazetteer, offline, now, status
     for ds in cfg:
         dsid, source = ds["id"], registry[ds["source_id"]]
         st = status.setdefault(dsid, {})
+        fresh = False
         try:
             fetches = _load_fetches(dsid) if offline else None
             if fetches is None:
                 log("fetching", dsid)
                 fetches = ev.FETCHERS[ds["connector"]](ds, registry)
-                _save_fetches(dsid, fetches)
-                st["last_checked"] = iso(now)
+                fresh = True
             parse = ev.PARSERS[ds["connector"]]
             reps = []
             for f in fetches:
@@ -285,6 +306,9 @@ def build_events(registry, diseases_doc, places, gazetteer, offline, now, status
             problems = ev.validate_events(merged, prev_n)
             if problems:
                 raise PipelineError("validation failed: " + "; ".join(problems))
+            if fresh:   # as for the time series: only a good file replaces the record of the last good one
+                _save_fetches(dsid, fetches)
+                st["last_checked"] = iso(now)
             raw_hash = "+".join(f.raw_file_hash[:16] for f in fetches)
             if st.get("raw_hash") != raw_hash:
                 st["last_changed"] = iso(now)

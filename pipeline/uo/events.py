@@ -45,7 +45,7 @@ PLACE_METHOD = {"name": "title_place", "version": "2"}
 COUNT_HEADLINE_MAX_COUNTRIES = 3
 GEOCODE_METHOD = {"name": "gazetteer_match", "version": "1"}
 SUMMARY_METHOD = {"name": "template_summary", "version": "1"}
-COUNT_METHOD = {"name": "regex_count_extraction", "version": "1"}
+COUNT_METHOD = {"name": "regex_count_extraction", "version": "2"}
 # A figure is attributed to one country only when the sentence that states it names that country and no other.
 COUNTRY_COUNT_METHOD = {"name": "single_country_sentence_count", "version": "1", "max_sentence_chars": 320,
                         "requires": "a totals phrase; no increment, subset or caption wording; no earlier year"}
@@ -363,9 +363,14 @@ class Geocoder:
 
 # ----------------------------------------------------------------------------- counts, status (only what the text says)
 
-NUM = r"(\d{1,3}(?:[,   ]\d{3})+|\d+)"
-CASE_RX = re.compile(NUM + r"\s+((?:(?:laboratory[- ]confirmed|lab[- ]confirmed|confirmed|suspected|probable|cumulative|human|new|total|reported|and|or|,)\s+){0,5})cases\b", re.I)
-DEATH_RX = re.compile(NUM + r"\s+((?:(?:confirmed|suspected|probable|related|associated|reported|and|or|,)\s+){0,3})deaths\b", re.I)
+# A count never starts inside a word or another number: "COVID-19 cases", "H5N1 cases", "4.5 cases per 100 000" and the
+# second half of "10-12 cases" are not counts ("124 cases/12 deaths" are two). Neither are a type or clade ("type 2 cases")
+# and the year in "in 2025 cases rose".
+_START = r"(?:(?<=cases[,/\-\u2010-\u2015])|(?<![\w.,/\-\u2010-\u2015]))(?<!covid )(?<!type )(?<!clade )"
+_NOT_A_YEAR = r"(?!(?:(?<=\bin )(?<!resulted in )(?<!resulting in )|(?<=\bby )|(?<=\bsince )|(?<=\bduring ))(?:19|20)\d\d\s+(?:cases|deaths)\b)"
+NUM = _START + _NOT_A_YEAR + r"(\d{1,3}(?:[,   ]\d{3})+|\d+)"
+CASE_RX = re.compile(NUM + r"\s+((?:(?:laboratory[- ]confirmed|lab[- ]confirmed|confirmed|suspected|probable|cumulative|human|new|total|reported|and|or|,)\s+){0,5})cases\b(?!\s+per\b)", re.I)
+DEATH_RX = re.compile(NUM + r"\s+((?:(?:confirmed|suspected|probable|related|associated|reported|and|or|,)\s+){0,3})deaths\b(?!\s+per\b)", re.I)
 # "Declared over" is read only from sentences of a few known forms that name the country (see endings_from_text).
 # Showing an outbreak as over when it is not is worse than missing an ending, so everything else is left out.
 _OBJECT = r"(?P<object>(?:[^\s,.;:]+ ){0,9}?)outbreaks?\b"

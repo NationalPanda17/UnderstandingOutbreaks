@@ -47,6 +47,8 @@ def derive_flu_all_systems(df: pd.DataFrame) -> pd.DataFrame:
     The result is labelled site-derived and lists its input series. The per-system series stay available.
     """
     src = df[(df["dataset_id"] == "who_flunet_weekly")]
+    # a country reported in parts already has its total (see connectors.sum_nations)
+    src = src[~src["iso3"].isin(src.loc[src["surveillance_system"] == "all_reported", "iso3"].unique())]
     if src.empty:
         return src
     g = src.groupby(["disease", "iso3", "period", "period_type", "metric", "case_definition", "case_definition_detail", "dataset_id"],
@@ -164,6 +166,43 @@ def validate_dataset(ds: dict, df: pd.DataFrame, prev: pd.DataFrame | None, toda
     return problems
 
 
+def doubtful_changes(df: pd.DataFrame, prev: pd.DataFrame | None, today: dt.date) -> list[str]:
+    """Changes in a source file that are possible but unusual. A person is told; nothing is held back.
+
+    * weekly periods that do not start on a Monday;
+    * the newest period of a series type is older than before;
+    * countries that had recent data are gone from the file;
+    * the typical value changed by a factor (for example cases reported in thousands).
+    """
+    out: list[str] = []
+    if df.empty:
+        return out
+    weeks = pd.Series(df.loc[df["period_type"] == "W", "period"].unique())
+    off = [p for p in weeks if dt.date.fromisoformat(p).weekday() != 0]
+    if off:
+        out.append(f"{len(off)} weekly periods do not start on a Monday, for example {min(off)}")
+    if prev is None or prev.empty:
+        return out
+    for pt, g in df.groupby("period_type"):
+        before = prev[prev["period_type"] == pt]
+        if before.empty:
+            continue
+        if g["period"].max() < before["period"].max():
+            out.append(f"the newest period ({pt}) went back from {before['period'].max()} to {g['period'].max()}")
+        recent = (today - dt.timedelta(days={"W": 180, "M": 365, "Y": 1100}[pt])).isoformat()
+        gone = sorted(set(before.loc[before["period"] >= recent, "iso3"]) - set(g["iso3"]))
+        if gone:
+            out.append(f"{len(gone)} places with recent figures ({pt}) are no longer in the file: {', '.join(gone[:20])}")
+    key = ["iso3", "period", "period_type", "metric", "case_definition", "case_definition_detail", "surveillance_system"]
+    m = prev.merge(df, on=key, how="inner", suffixes=("_prev", "_new"))
+    m = m[(m["value_prev"] > 0) & (m["value_new"] > 0)]
+    if len(m) >= 100:
+        ratio = float((m["value_new"] / m["value_prev"]).median())
+        if not 0.67 <= ratio <= 1.5:
+            out.append(f"the typical figure is {ratio:g} times what it was for the same place and period")
+    return out
+
+
 # ----------------------------------------------------------------------------- revision history (data vintage)
 
 REV_COLS = ["series_id", "period", "snapshot_id", "value"]
@@ -218,16 +257,17 @@ def snapshot_diff(history: pd.DataFrame, a: str, b: str) -> pd.DataFrame:
 
 # ----------------------------------------------------------------------------- cross-source reconciliation
 
-def reconcile(df: pd.DataFrame, rel_tol: float = 0.05, abs_tol: float = 5.0) -> pd.DataFrame:
+def reconcile(df: pd.DataFrame, rel_tol: float = 0.05, abs_tol: float = 5.0, leave_out: set[str] = frozenset()) -> pd.DataFrame:
     """Compare sources that report the same disease, place, period, metric and case definition.
 
     Rule ``reconcile_pairwise`` v1: two values disagree when they differ by more than ``abs_tol`` and by more
     than ``rel_tol`` of the larger value. Nothing is merged or averaged; every source's value is kept.
-    Only source-reported or like-for-like series are compared (same period type and definition).
+    Only source-reported or like-for-like series are compared (same period type and definition). Datasets in
+    ``leave_out`` hold a part of a disease (one type of poliovirus), which cannot agree with a total.
     """
     cols = ["disease", "iso3", "period", "period_type", "metric", "case_definition"]
     sub = df[df["surveillance_system"] != "all_reported"]
-    sub = sub[sub["case_definition"] != "mixed"]
+    sub = sub[(sub["case_definition"] != "mixed") & ~sub["dataset_id"].isin(leave_out)]
     g = sub.groupby(cols + ["dataset_id"], as_index=False).agg(value=("value", "sum"), series_id=("series_id", "first"))
     n = g.groupby(cols)["dataset_id"].transform("nunique")
     g = g[n >= 2]
