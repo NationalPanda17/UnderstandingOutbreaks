@@ -41,7 +41,6 @@ function EmbedChart({ core, route }: { core: Core; route: Route }) {
   const d = core.diseaseById[disease];
   const countries = (q.get('c') ?? '').split(',').filter((c) => core.places[c]).slice(0, 10);
   const skeys = (q.get('s') ?? '').split('~').filter((k) => core.seriesByKey[k]);
-  const tr = transformsFromParam(q.get('tf'));
   const [files, setFiles] = useState<(TsFile | null)[] | null>(null);
   const [ov, setOv] = useState<Ov | null>(null);
   const [table, setTable] = useState(false);
@@ -64,6 +63,9 @@ function EmbedChart({ core, route }: { core: Core; route: Route }) {
   }, [files, ov]);
   if (!d) return <p role="alert">{t('disease.unknown', { id: disease })}</p>;
   if (!files && !ov) return <p role="status">{t('state.loading')}</p>;
+  // as on the site: laboratory detections are never shown as a rate per person
+  const asked = transformsFromParam(q.get('tf'));
+  const tr = series.some((s) => core.seriesByKey[s.skey ?? '']?.metric === 'detections') ? { ...asked, perCapita: false } : asked;
   const shown = series.map((s) => applyTransforms(s, tr));
   const keys = activeTransformKeys(tr);
   const title = ov ? t('disease.globalTitle', { name: diseaseLabel(core, disease) }) : countries.length === 1 ? t('place.chartTitle', { disease: diseaseLabel(core, disease), name: placeName(core, countries[0]) }) : `${diseaseLabel(core, disease)}: ${countries.map((c) => placeName(core, c)).join(', ')}`;

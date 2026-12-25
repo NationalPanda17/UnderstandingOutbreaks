@@ -661,3 +661,19 @@ describe('found by the design review of 24 December 2026', () => {
     expect(show({ status: 'reported' })).toBe('');
   });
 });
+
+describe('dates taken from official notices', () => {
+  it('keep that wording in captions and downloaded images', () => {
+    const core = { sources: {} } as any;
+    const p: Prov = { title: 'T', origin: 'site-derived', sourceIds: ['x'], asOf: '2026-12-18', asOfKind: 'published', snapshotId: 's' };
+    const svg = composeExportSVG({ svg: '<svg width="100" height="50" viewBox="0 0 100 50"></svg>', width: 100, height: 50 } as any, imageMeta(core, p, 'T'));
+    for (const out of [caption(core, p, 'T'), String((svg as any).svg ?? svg)]) { expect(out).toContain('Latest notice published 2026-12-18'); expect(out).not.toContain('Data as of'); }
+  });
+  it('are always marked as notice dates, never as retrieval dates', async () => {
+    const { readFileSync, readdirSync } = await import('node:fs');
+    const files = ['src/pages', 'src/components'].flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.tsx')).map((f) => `${d}/${f}`));
+    const lines = files.flatMap((f) => readFileSync(f, 'utf8').split('\n').filter((l) => /asOf: [^,]*last_report/.test(l)).map((l) => ({ f, l })));
+    expect(lines.length).toBeGreaterThan(2);
+    for (const { f, l } of lines) expect(l, f).toContain("asOfKind: 'published'");
+  });
+});

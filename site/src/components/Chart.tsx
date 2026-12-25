@@ -95,7 +95,10 @@ export function Chart(props: ChartProps) {
 
   const { data, sx, sy, useLog } = model;
   // axis numbers that would touch the one below are left out (a logarithmic axis is crowded near each power of ten)
-  const yTicks = ((sy as any).ticks(useLog ? 4 : 5) as number[]).sort((a, b) => a - b).reduce<number[]>((kept, v) => (kept.length && sy(kept[kept.length - 1]) - sy(v) < 18 ? kept : [...kept, v]), []);
+  // powers of ten are placed first, so that they are the ones that stay
+  const isTen = (v: number) => Math.abs(Math.log10(v) - Math.round(Math.log10(v))) < 1e-9;
+  const yTicks = ((sy as any).ticks(useLog ? 4 : 5) as number[]).sort((a, b) => (useLog ? Number(isTen(b)) - Number(isTen(a)) : 0) || a - b)
+    .reduce<number[]>((kept, v) => (kept.some((k) => Math.abs(sy(k) - sy(v)) < 18) ? kept : [...kept, v]), []).sort((a, b) => a - b);
   // the warning on a simulation is never cut off: on a narrow chart it takes two lines
   const warning = props.simulated ? t('sim.watermarkShort') : '';
   const watermark = warning.length * 8.6 > W - M.l - M.r ? warning.split(' · ') : [warning];

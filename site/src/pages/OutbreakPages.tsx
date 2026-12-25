@@ -36,7 +36,7 @@ export function Outbreaks() {
   const all = idx.data?.events ?? [];
   const diseases = Array.from(new Set(all.map((e) => e.disease))).sort();
   const countries = Array.from(new Set(all.flatMap((e) => e.countries))).sort((a, b) => placeName(core, a).localeCompare(placeName(core, b)));
-  const prov = { title: t('outbreaks.title'), origin: 'site-derived' as const, sourceIds: Array.from(new Set(events.flatMap((e) => e.source_ids))), asOf: all.map((e) => e.last_report).sort().pop() ?? null, snapshotId: route.snapshot ?? core.manifest.snapshot_id, method: { name: 'active_rank', version: idx.data?.methods?.ranking?.version ?? '2', params: idx.data?.methods?.ranking?.weights } };
+  const prov = { title: t('outbreaks.title'), origin: 'site-derived' as const, sourceIds: Array.from(new Set(events.flatMap((e) => e.source_ids))), asOf: all.map((e) => e.last_report).sort().pop() ?? null, asOfKind: 'published' as const, snapshotId: route.snapshot ?? core.manifest.snapshot_id, method: { name: 'active_rank', version: idx.data?.methods?.ranking?.version ?? '2', params: idx.data?.methods?.ranking?.weights } };
   return (
     <>
       <h1>{t('outbreaks.title')}</h1>

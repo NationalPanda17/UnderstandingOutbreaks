@@ -46,7 +46,7 @@ export function ChartCard(props: ChartCardProps) {
   const analyst = route.mode === 'analyst';
   const pkey = 'tf_' + props.id;
   // laboratory detections are not a count of people ill: no rate per person, also when a saved link asks for one
-  const noRate = props.series.length > 0 && props.series.every((s) => core.seriesByKey[s.skey ?? '']?.metric === 'detections');
+  const noRate = props.series.some((s) => core.seriesByKey[s.skey ?? '']?.metric === 'detections');
   const tr = useMemo<TransformState>(() => { const x = transformsFromParam(route.params.get(pkey) ?? props.defaultTransforms ?? ''); return noRate ? { ...x, perCapita: false } : x; }, [route.params.get(pkey), props.defaultTransforms, noRate]);
   const setTr = (patch: Partial<TransformState>) => setParams({ [pkey]: transformsToParam({ ...tr, ...patch }) || (props.defaultTransforms ? 'none' : null) });
   const [view, setView] = useState<View>('line');
@@ -64,7 +64,7 @@ export function ChartCard(props: ChartCardProps) {
   const mixedDefs = issues.defs.length > 1;
   const mixedSources = issues.sources.length > 1 && props.series.length > 1;
   const ptype = props.series[0]?.ptype ?? 'W';
-  const canPerCapita = props.series.some((s) => s.population && core.seriesByKey[s.skey ?? '']?.metric !== 'detections');
+  const canPerCapita = !noRate && props.series.some((s) => s.population);
   const first = shown[0];
   // Annual series can be a year or two behind. People read titles, and screenshots drop captions, so the year goes in the title.
   const lastP = ptype === 'Y' ? props.series.flatMap((x) => x.p).sort().pop() : undefined;

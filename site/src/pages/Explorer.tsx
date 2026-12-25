@@ -112,7 +112,7 @@ function EventExplorer() {
   const fd = q.get('ed') ?? ''; const fs = q.get('status') ?? ''; const fsrc = q.get('src') ?? ''; const from = q.get('from'); const to = q.get('to');
   const all = idx.data?.events ?? [];
   const rows = all.filter((e) => (!fd || e.disease === fd) && (!fs || e.status === fs) && (!fsrc || e.source_ids.includes(fsrc)) && (!from || e.last_report >= from) && (!to || e.first_report <= to));
-  const prov: Prov = { title: t('explorer.eventsTitle'), origin: 'site-derived', sourceIds: Array.from(new Set([...rows.flatMap((e) => e.source_ids), 'geonames', 'naturalearth'])), asOf: all.map((e) => e.last_report).sort().pop() ?? null, snapshotId: route.snapshot ?? core.manifest.snapshot_id, method: { name: 'group_by_disease_place_gap', version: '1' } };
+  const prov: Prov = { title: t('explorer.eventsTitle'), origin: 'site-derived', sourceIds: Array.from(new Set([...rows.flatMap((e) => e.source_ids), 'geonames', 'naturalearth'])), asOf: all.map((e) => e.last_report).sort().pop() ?? null, asOfKind: 'published', snapshotId: route.snapshot ?? core.manifest.snapshot_id, method: { name: 'group_by_disease_place_gap', version: '1' } };
   const flat = () => rows.flatMap((e) => (e.locations.length ? e.locations : [{ iso3: '', precision: '', lon: null, lat: null, name: '' }]).map((l) => ({
     event_id: e.event_id, disease: e.disease, name_in_source: e.name_in_source, countries: e.countries.join(';'), first_report: e.first_report, last_report: e.last_report, status: e.status, status_basis: e.status_basis,
     cases: e.cases?.value ?? null, cases_definition: e.cases?.case_definition ?? '', cases_as_of: e.cases?.as_of ?? '', deaths: e.deaths?.value ?? null, n_reports: e.n_reports,
