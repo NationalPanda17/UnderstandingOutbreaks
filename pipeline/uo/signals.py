@@ -28,7 +28,8 @@ FLAG_PARAMS = {
     "seasonal_window": 2,     # +/- periods around the same time of year
     "seasonal_min_years": 2,
     "seasonal_k": 3.0,
-    "lookback_periods": 52,   # how far back flags are computed and published
+    "lookback_periods": 52,   # how far back flags are computed and published (weekly series: one year)
+    "lookback_periods_monthly": 12,   # the same year for monthly series
 }
 # Overrides used when the flagged quantity is a percentage of samples positive (influenza) rather than a count:
 # the value must be at least 10 percent, from a period with at least 50 samples tested. The other rules are
@@ -143,6 +144,22 @@ def estimate_lag(history: pd.DataFrame, ptype: str, default_periods: int, snapsh
             "basis": "estimated-from-revisions", "change_by_age": [round(float(x), 4) for x in share]}
 
 
+def thin_years(n_by_period: dict[str, int], edge: str, share: float = 0.75, cap: int = 3) -> int:
+    """How many of the newest years have clearly fewer reporting places than usual (``thin_years`` v1).
+
+    "Usual" is the median of the five years before each year. When the first few countries of a new year arrive, the
+    total of that year must not replace the last full one.
+    """
+    lag = 0
+    while lag < cap:
+        p = period_add(edge, "Y", -lag)
+        ref = [n for n in (n_by_period.get(period_add(p, "Y", -i), 0) for i in range(1, 6)) if n > 0]
+        if len(ref) < 3 or n_by_period.get(p, 0) >= share * float(np.median(ref)):
+            break
+        lag += 1
+    return lag
+
+
 def incomplete_from(current: str, ptype: str, lag_periods: int) -> str:
     """First period that is treated as 'likely incomplete': the current period and the ``lag_periods`` before it."""
     return period_add(current, ptype, -lag_periods)
@@ -193,7 +210,7 @@ def compute_flags(periods: list[str], values: list[float], ptype: str, incomplet
     n = len(grid)
     out = []
     per_year = 52 if ptype == "W" else 12
-    start = max(P["baseline_n"] + P["guard"], n - P["lookback_periods"])
+    start = max(P["baseline_n"] + P["guard"], n - P["lookback_periods" if ptype == "W" else "lookback_periods_monthly"])
     for t in range(start, n):
         if np.isnan(y[t]) or grid[t] >= incomplete_start:
             continue
@@ -226,7 +243,7 @@ def compute_flags(periods: list[str], values: list[float], ptype: str, incomplet
                 if np.isnan(prev):
                     was_reported = reported is not None and grid[t - 1] in reported
                     status = "suppressed-previous-week-too-few-samples" if was_reported else "suppressed-possible-batch-reporting"
-            elif np.isnan(prev) or prev == 0:
+            elif np.isnan(prev) or prev <= 0:   # a negative value is a correction, not activity
                 status = "suppressed-possible-batch-reporting"
         seasonal_info = None
         if status == "flagged" and seasonal:
@@ -268,7 +285,7 @@ def trend_summary(periods: list[str], values: list[float], ptype: str, incomplet
         return {"latest_complete": None}
     p, v = comp[-1]
     res = {"latest_complete": p, "value": v, "change_pct": None, "prev_period": None, "prev_value": None}
-    if len(comp) >= 2 and periods_between(comp[-2][0], p, ptype) == 1 and comp[-2][1] and comp[-2][1] >= 10:
+    if len(comp) >= 2 and periods_between(comp[-2][0], p, ptype) == 1 and comp[-2][1] and comp[-2][1] >= 10 and v >= 0:
         res["prev_period"] = comp[-2][0]
         res["prev_value"] = comp[-2][1]
         res["change_pct"] = round(100.0 * (v - comp[-2][1]) / comp[-2][1], 1)

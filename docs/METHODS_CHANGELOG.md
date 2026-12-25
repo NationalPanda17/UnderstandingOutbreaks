@@ -3,6 +3,30 @@
 Versioned log of method changes. Each entry starts with `## YYYY-MM-DD — title`. Method versions appear in every trace
 panel and export, so a change here must come with a version bump in the code.
 
+## 2026-12-25 — United Kingdom influenza, counts in notices, comparisons and flags
+
+- `sum_nations` v1 (new): a country that a source lists only in parts is the sum of its parts, for each surveillance
+  system and week in which every part reported. Used for the United Kingdom in FluNet.
+- `regex_count_extraction` v2: a count never starts inside a word, a decimal or a range ("COVID-19 cases", "4.5 cases
+  per 100 000", "10-12 cases"), and a year is not a count ("in 2025 cases rose").
+- `window_rate` v2: a rate is shown only when every week of the window was reported. v1 scaled the reported weeks up,
+  which put weeks into the rate that nobody had reported.
+- `same_places` v1 (new, `global.same_places`): the headline total beside the period before and the same period a year
+  earlier, from places that reported both. Left out when those places are less than 90% of either total.
+- `constant_panel_total`: the number of panel countries that reported each period is published (`global_panel.n`).
+- Flags: measles rises are also compared with the same months of earlier years (`seasonal_check`), because reports
+  rise in the same months of many years. Monthly series are flagged over 12 months, not 52. A value that follows a
+  negative correction is not flagged, and no percentage is given when either value is negative.
+- Weekly briefing: "newly flagged" now means first shown by this site since the last briefing. It compared dates with a
+  window that no complete period could reach, so it was always zero.
+- `thin_years` v1 (new): a new year does not become the headline while fewer than 75% of the usual countries have
+  reported it.
+- Staleness is counted from the newest period that at least half of the usual places have reported, and a dataset can
+  state its own rhythm (`expected_cadence`).
+- `reconcile_pairwise` v2: files about one kind of poliovirus are no longer compared with all-polio totals.
+- Unusual changes in a source file (places that disappear, figures that change by a factor, unknown codes) open an
+  issue for a person. They do not hold the update back.
+
 ## 2026-12-24 — One sentence that says what happened; totals that rest on one country
 
 - `first_statement_quote` v1 (new): events carry `what`, one unchanged sentence from one of the three newest notices

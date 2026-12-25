@@ -3,6 +3,20 @@
 Hand-edited log of corrected errors on the site. Each entry starts with `## YYYY-MM-DD — title`. An optional
 `<!-- type: correction|mapping|pipeline -->` line sets the label shown on the public changelog page.
 
+## 2026-12-25 — Influenza in the United Kingdom was missing
+<!-- type: correction -->
+WHO's influenza file lists the United Kingdom as England, Wales, Northern Ireland and Scotland, under codes of its own.
+This site did not recognise those codes and left the rows out without saying so. The United Kingdom therefore had no
+influenza figures, and every world total of influenza detections was too low. In the week of 16 November 2026 the four
+nations reported 9,154 detections, while the site showed 36,843 for the world. The United Kingdom is now the sum of
+the four nations, for weeks in which all four reported, and past world totals rise accordingly.
+
+## 2026-12-25 — A number in a disease name was read as a case count
+<!-- type: correction -->
+In the notice of 7 January 2025 on acute respiratory infections in the Northern Hemisphere, the words "COVID-19 cases"
+were read as "19 cases", and the outbreak page showed that figure. It has been removed. Numbers inside a word, a
+decimal or a range are no longer read as counts.
+
 ## 2026-12-24 — COVID-19 and influenza figures were shown up to three months late
 <!-- type: correction -->
 The site leaves out the newest weeks of a series while countries are still reporting them. That number of weeks was

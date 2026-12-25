@@ -1454,3 +1454,112 @@ def test_a_series_added_by_this_site_is_not_news_from_the_source():
     old, new = row("x.y.cases.W.AAA", "20261101T000000Z"), row("x.y.cases.M.AAA", "20261224T000000Z")
     assert weekly_movers([m], pd.DataFrame([old, new]), "2026-12-17") == []
     assert len(weekly_movers([m], pd.DataFrame([old, row("x.y.cases.M.AAA", "20261110T000000Z"), new]), "2026-12-17")) == 1
+
+
+# ----------------------------------------------------------------------------- found by the data review of December 2026
+
+def _flu(code, week, system, det, spec=100, **kw):
+    return {"COUNTRY_CODE": code, "ISO_WEEKSTARTDATE": week, "ORIGIN_SOURCE": system, "SPEC_PROCESSED_NB": spec, "INF_A": None, "INF_B": None, "INF_ALL": det, **kw}
+
+
+class _Raw:
+    def __init__(self, rows):
+        self.content, self.fetch_id = json.dumps({"value": rows}).encode(), "f1"
+
+
+def test_a_country_reported_in_parts_is_added_up_only_when_every_part_reported():
+    uk = ["X09", "X10", "X11", "X12"]
+    rows = [_flu(c, "2026-11-16", "SENTINEL", n) for c, n in zip(uk, (1, 2, 3, 4))]
+    rows += [_flu(c, "2026-11-23", "SENTINEL", 5) for c in uk[:3]]               # one nation is late
+    rows += [_flu("FRA", "2026-11-16", "SENTINEL", 7), _flu("Q99", "2026-11-16", "SENTINEL", 1)]
+    ref = {"iso3_set": {"GBR", "FRA"}}
+    df = C.parse_dataset(DS(connector="flunet"), [_Raw(rows)], ref)
+    gbr = df[(df["iso3"] == "GBR") & (df["metric"] == "detections")]
+    assert gbr["value"].tolist() == [10.0] and gbr["period"].tolist() == ["2026-11-16"]
+    assert gbr["origin_type"].tolist() == ["site-derived"] and gbr["raw_record_ref"].iloc[0].count("COUNTRY_CODE=X") == 4
+    assert set(df["iso3"]) == {"GBR", "FRA"} and df.attrs["left_out"] == {"Q99": 2}
+    # a row for the country itself wins, so nothing is counted twice
+    df = C.parse_dataset(DS(connector="flunet"), [_Raw([*rows, _flu("GBR", "2026-11-16", "SENTINEL", 99)])], ref)
+    assert df[(df["iso3"] == "GBR") & (df["metric"] == "detections")]["value"].tolist() == [99.0]
+
+
+def test_a_blank_total_beside_detections_by_type_is_not_read_as_zero():
+    df = C.parse_flunet(DS(), json.dumps({"value": [_flu("BTN", "2026-11-16", "SENTINEL", None, INF_A=40), _flu("BTN", "2026-11-23", "SENTINEL", None)]}).encode(), "f1", REF)
+    d = df[df["metric"] == "detections"]
+    assert d["period"].tolist() == ["2026-11-23"] and d["value"].tolist() == [0.0]
+
+
+@pytest.mark.parametrize("text,value", [
+    ("COVID-19 cases have risen; 412 confirmed cases", 412), ("COVID‑19 cases rose", None), ("H5N1 cases were found", None),
+    ("by the end of 2025 112 confirmed cases", 112), ("4.5 cases per 100 000", None), ("between 10-12 cases", None), ("10–12 cases", None),
+    ("In 2025 cases rose", None), ("a total of 2025 cases", 2025), ("(19 cases)", 19), ("13 392 confirmed cases", 13392)])
+def test_disease_names_years_and_decimals_are_not_counts(text, value):
+    assert (E.extract_counts(text).get("cases") or {}).get("value") == value
+
+
+def test_unusual_changes_in_a_file_are_reported():
+    base = pd.concat([_frame([100.0] * 30, iso3=c) for c in ("KEN", "FRA", "BDI", "COD")], ignore_index=True)
+    today = dt.date(2026, 8, 10)
+    assert T.doubtful_changes(base, base, today) == []
+    assert "no longer in the file: COD" in T.doubtful_changes(base[base["iso3"] != "COD"], base, today)[0]
+    assert "went back" in T.doubtful_changes(base[base["period"] < "2026-05-01"], base, today)[0]
+    assert "1000 times" in T.doubtful_changes(base.assign(value=base["value"] * 1000), base, today)[0]
+    shifted = base.assign(period=[(dt.date.fromisoformat(p) + dt.timedelta(days=2)).isoformat() for p in base["period"]])
+    assert "Monday" in T.doubtful_changes(shifted, None, today)[0]
+
+
+def test_a_new_year_with_few_countries_does_not_replace_the_last_full_one():
+    n = {f"{y}-01-01": 60 for y in range(2015, 2025)}
+    assert S.thin_years({**n, "2025-01-01": 5}, "2025-01-01") == 1 and S.thin_years(n, "2024-01-01") == 0
+    # the cholera series as reported: thin years that are simply how the source is
+    chol = {f"{y}-01-01": v for y, v in zip(range(2011, 2025), (58, 48, 47, 42, 42, 38, 34, 34, 31, 27, 35, 44, 45, 60))}
+    assert all(S.thin_years({p: v for p, v in chol.items() if p <= f"{y}-01-01"}, f"{y}-01-01") == 0 for y in range(2016, 2025))
+
+
+def test_one_country_that_goes_on_reporting_does_not_make_a_source_look_alive():
+    from uo import publish
+    weeks = _weeks(60)
+    n = pd.Series([60] * 50 + [1] * 10, index=weeks)
+    assert publish.widely_reported(n, "W") == weeks[49]
+    assert publish.widely_reported(pd.Series([60] * 60, index=weeks), "W") == weeks[59]
+
+
+def test_parts_of_a_disease_are_not_compared_with_its_total():
+    a, b, c = (_frame([v], iso3="COD").assign(dataset_id=d, surveillance_system="s", series_id=d) for d, v in (("total", 100.0), ("total2", 100.0), ("wild", 6.0)))
+    df = pd.concat([a, b, c], ignore_index=True)
+    assert T.reconcile(df)["disagree"].any() and not T.reconcile(df, leave_out={"wild"})["disagree"].any()
+
+
+def test_corrections_below_zero_are_not_activity():
+    w = _weeks(40)
+    assert S.trend_summary(w[:2], [100, -50], "W", "2099-01-01")["change_pct"] is None
+    vals = [100.0] * 38 + [-50.0, 400.0]
+    assert [f["status"] for f in S.compute_flags(w, vals, "W", "2099-01-01", False)] == ["suppressed-possible-batch-reporting"]
+
+
+def test_world_totals_are_compared_among_places_that_reported_both():
+    from uo import publish
+    dd = pd.DataFrame([(c, "a", 10.0) for c in "ABCDEF"] + [(c, "b", 20.0) for c in "ABCDEF"] + [("G", "b", 1.0)], columns=["iso3", "period", "value"])
+    r = publish.same_places(dd, "b", "a", "previous")
+    assert (r["value"], r["other_value"], r["n"]) == (120, 60, 6)
+    assert publish.same_places(pd.concat([dd, pd.DataFrame([("H", "b", 500.0)], columns=dd.columns)]), "b", "a", "previous") is None
+
+
+def test_a_flag_is_new_once_and_a_change_of_method_makes_none_new(tmp_path, monkeypatch):
+    from uo import publish
+    monkeypatch.setattr(publish, "STATE", tmp_path)
+    f = lambda i: {"series_id": i, "period": "2026-11-09"}  # noqa: E731
+    d = dt.date(2026, 12, 20)
+    assert publish.newly_flagged([f("a")], d, "2026-12-13") == []                       # first run: nothing is known to be new
+    assert [x["series_id"] for x in publish.newly_flagged([f("a"), f("b")], d, "2026-12-13")] == ["b"]
+    assert publish.newly_flagged([f("a"), f("b")], d + dt.timedelta(days=9), "2026-12-22") == []
+    assert publish.newly_flagged([f("a")], d, "2026-12-13") == []
+    assert [x["series_id"] for x in publish.newly_flagged([f("a"), f("b")], d, "2026-12-13")] == ["b"]   # dropped out for a day
+    monkeypatch.setitem(publish.signals.FLAG_PARAMS, "k", 4.0)
+    assert publish.newly_flagged([f("a"), f("c")], d, "2026-12-13") == []
+
+
+def test_a_rejected_file_does_not_replace_the_record_of_the_last_good_one():
+    src = (core.ROOT / "pipeline" / "uo" / "build.py").read_text(encoding="utf-8")
+    body = src[src.index("# ---- time series"):src.index("# ---- revision history")]
+    assert body.index("validate_dataset") < body.index("_save_fetches(dsid, fetches)")
