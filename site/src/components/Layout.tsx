@@ -113,7 +113,7 @@ export function Layout({ children }: { children: any }) {
       <header class="site">
         <div class="wrap bar">
           <a class="brand" href={href(route, '')} aria-label={SITE.name}>
-            <svg viewBox="0 0 32 32" aria-hidden="true"><path d={MARK_PATH} fill="currentColor" /><path d={MARK_OPEN} fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d={MARK_PATH} fill="currentColor" /><path d={MARK_OPEN} fill="none" stroke="currentColor" stroke-width="2" /></svg>
             {/* the wordmark: set once here and in exported images */}
             <span class="wordmark">{SITE.name.split(' ').map((w, i, a) => <span key={w} class={i === a.length - 1 ? 'strong' : undefined}>{w}{i < a.length - 1 ? ' ' : ''}</span>)}</span>
           </a>
@@ -159,7 +159,7 @@ export function Layout({ children }: { children: any }) {
       </main>
       <footer class="site">
         <div class="wrap">
-          <p><b>{t('footer.positioning')}</b></p>
+          <p><b>{t('footer.positioning')}</b> {t('footer.independent')}</p>
           <p><a class="ext" href="https://www.who.int/emergencies" target="_blank" rel="noopener noreferrer">{t('footer.official')}</a></p>
           <div class="cols">
             <ul>

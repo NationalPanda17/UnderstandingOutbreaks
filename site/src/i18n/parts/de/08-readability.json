@@ -1,7 +1,7 @@
 {
   "nav.more": "Mehr",
-  "mode.more": "Mehr Optionen",
-  "mode.fewer": "Weniger Optionen",
+  "mode.more": "Mehr Details zeigen",
+  "mode.fewer": "Weniger Details zeigen",
   "overview.leadShort": "Was offizielle öffentliche Berichte über Infektionskrankheiten weltweit sagen – jede Zahl bis zu ihrer Quelle nachvollziehbar.",
   "search.heroLabel": "Land oder Krankheit finden",
   "search.heroPlaceholder": "Zum Beispiel „Masern Kenia“ oder „Cholera“",
@@ -21,7 +21,7 @@
   "placesum.reported": "{n} von {w} Zeiträumen gemeldet",
   "placesum.per100k": "{rate} je 100 000 Einwohner",
   "placesum.rate": "Je 100 000 Einwohner",
-  "placesum.upToDate": "Aktuell",
+  "placesum.upToDate": "Neueste Meldung eingegangen",
   "placesum.behind.W": "{n, plural, one {# Woche im Rückstand} other {# Wochen im Rückstand}}",
   "placesum.behind.M": "{n, plural, one {# Monat im Rückstand} other {# Monate im Rückstand}}",
   "placesum.behind.Y": "{n, plural, one {# Jahr im Rückstand} other {# Jahre im Rückstand}}",

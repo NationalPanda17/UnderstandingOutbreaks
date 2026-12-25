@@ -1,7 +1,7 @@
 {
   "nav.more": "More",
-  "mode.more": "More options",
-  "mode.fewer": "Fewer options",
+  "mode.more": "Show more detail",
+  "mode.fewer": "Show less detail",
   "overview.leadShort": "What official public reports say about infectious disease around the world, with every number traced to its source.",
   "search.heroLabel": "Find a country or disease",
   "search.heroPlaceholder": "Try “measles Kenya” or “cholera”",
@@ -21,7 +21,7 @@
   "placesum.reported": "{n} of {w} periods reported",
   "placesum.per100k": "{rate} per 100,000 people",
   "placesum.rate": "Per 100,000 people",
-  "placesum.upToDate": "Up to date",
+  "placesum.upToDate": "Latest report received",
   "placesum.behind.W": "{n, plural, one {# week behind} other {# weeks behind}}",
   "placesum.behind.M": "{n, plural, one {# month behind} other {# months behind}}",
   "placesum.behind.Y": "{n, plural, one {# year behind} other {# years behind}}",

@@ -15,12 +15,13 @@ import { EventRow } from '../components/Events';
 import { ErrorBox, Loading, diseaseName, useAsync } from '../components/Layout';
 import { SourceChip, useApp } from '../components/SourceChip';
 import { NotFound } from './Policies';
+import { CiteButton } from '../components/Cite';
 import { WatchButton } from './Watchlists';
 
 /** The country page opens with the answer: one sentence and three figures for the chosen disease, from the latest
  *  complete period (recent periods that are still filling in are left out), then the chart. */
 function PlaceSummary({ name, disease, iso3, s }: { name: string; disease: string; iso3: string; s: SeriesData }) {
-  const { core } = useApp();
+  const { core, route } = useApp();
   const rep = useAsync(() => loadReporting(disease), [disease]);
   const meta = core.seriesByKey[s.skey!];
   const done = s.p.map((p, i) => ((!s.incompleteFrom || p < s.incompleteFrom) && s.v[i] !== null ? i : -1)).filter((i) => i >= 0);
@@ -30,18 +31,21 @@ function PlaceSummary({ name, disease, iso3, s }: { name: string; disease: strin
   const win = done.filter((k) => k > i - span);
   const total = win.reduce((a, k) => a + (s.v[k] as number), 0);
   const pop = core.places[iso3]?.population ?? null;
-  const rate = pop ? (total / pop) * 100000 : null;
+  // laboratory detections are not a count of people ill, so they are never turned into a rate
+  const rate = pop && meta.metric !== 'detections' ? (total / pop) * 100000 : null;
   const r = rep.data?.places[iso3];
   const source = core.sources[meta.source_id]?.short_name ?? meta.source_id;
   return (
     <section class="card placesum" data-testid="place-summary" aria-label={t('placesum.aria', { name })}>
-      <p class="placesum-line">{t('placesum.sentence', { disease: diseaseName(core, disease), name, value: num(s.v[i]), measure: measureInSentence(meta.metric, meta.case_definition), period: periodInSentence(s.p[i], s.ptype), source })}</p>
+      <p class="placesum-line">{t('placesum.sentence', { disease: diseaseName(core, disease), name, value: num(s.v[i]), measure: measureInSentence(meta.metric, meta.case_definition), period: periodInSentence(s.p[i], s.ptype), source })}{' '}
+        <CiteButton inline prov={seriesProv(core, t('place.chartTitle', { disease: diseaseName(core, disease), name }), [{ skey: s.skey!, iso3 }], route.snapshot)} title={t('place.chartTitle', { disease: diseaseName(core, disease), name })}
+          statement={t('citep.stmt.place', { place: name, metric: `${diseaseName(core, disease)}, ${measureInSentence(meta.metric, meta.case_definition)}`, value: num(s.v[i]), window: periodLabel(s.p[i], s.ptype) })} /></p>
       <div class="figures">
         <div><span class="k">{t('placesum.latest')}</span><b>{num(s.v[i])}</b><span class="s">{measureLabel(meta.metric, meta.case_definition)} · {periodLabel(s.p[i], s.ptype)}</span></div>
         {span > 1
           ? <div><span class="k">{t('placesum.total.' + s.ptype)}</span><b>{num(total)}</b><span class="s">{t('placesum.reported', { n: win.length, w: span })}{rate !== null ? ' · ' + t('placesum.per100k', { rate: smart(rate) }) : ''}</span></div>
           : rate !== null && <div><span class="k">{t('placesum.rate')}</span><b>{smart(rate)}</b><span class="s">{periodLabel(s.p[i], s.ptype)}</span></div>}
-        {r && <div><span class="k">{t('health.title')}</span><b class="words">{r.periods_behind === 0 ? t('placesum.upToDate') : t('placesum.behind.' + rep.data!.period_type, { n: r.periods_behind })}</b><span class="s">{t('health.present', { pct: Math.round(r.completeness * 100), n: r.expected })}</span></div>}
+        {r && <div><span class="k">{t('health.title')}</span><b class="words">{r.periods_behind === 0 ? t('placesum.upToDate') : t('placesum.behind.' + rep.data!.period_type, { n: r.periods_behind })}</b><span class="s">{t('health.present', { pct: Math.round(r.completeness * 100), n: r.expected })}{rep.data!.typical_lag_periods ? <span class="cap">{t('health.lag.' + rep.data!.period_type, { n: rep.data!.typical_lag_periods })}</span> : null}</span></div>}
       </div>
       {(() => {
         const range = span > 1 ? rangeOver(s.p, s.v, i, span) : rangeOver(s.p, s.v, i, 10);
@@ -62,6 +66,8 @@ export function Place({ iso3 }: { iso3: string }) {
   const all = useAsync(() => Promise.all(tsDiseases.map((d) => loadTs(core, d.id, iso3, route.snapshot))), [iso3, route.snapshot]);
   const available = tsDiseases.filter((_, i) => all.data?.[i]);
   const disease = route.params.get('d') && available.some((d) => d.id === route.params.get('d')) ? route.params.get('d')! : available[0]?.id;
+  // a disease that was asked for but has no series here is answered with its notices, before any other disease
+  const asked = route.params.get('d') && core.diseaseById[route.params.get('d')!] && !available.some((d) => d.id === route.params.get('d')) ? route.params.get('d')! : null;
   const ts: TsFile | null = all.data?.[tsDiseases.findIndex((d) => d.id === disease)] ?? null;
   const d = disease ? core.diseaseById[disease] : null;
   const picked = (route.params.get('s') ?? '').split('~').filter(Boolean);
@@ -110,6 +116,15 @@ export function Place({ iso3 }: { iso3: string }) {
       <div class="row"><h1>{name}</h1><WatchButton item={{ kind: 'place', iso3, disease: disease ?? undefined }} /></div>
       <p class="lead">{t('place.lead', { name })}{place.population ? ' ' + t('place.population', { n: num(place.population), year: place.population_year ?? '' }) : ''}</p>
       {all.loading && <Loading />}
+      {asked && !all.loading && (
+        <section class="card" data-testid="asked-disease">
+          <h2>{t('place.noticesFor', { disease: diseaseName(core, asked), name })}</h2>
+          <p class="muted">{t('place.noSeriesFor', { disease: diseaseName(core, asked), name })}</p>
+          {events.loading && <Loading />}
+          {!events.loading && !myEvents.some((e) => e.disease === asked) && <p>{t('place.noNoticesFor', { disease: diseaseName(core, asked), name })}</p>}
+          <ul class="list">{myEvents.filter((e) => e.disease === asked).slice(0, 10).map((e) => <EventRow key={e.event_id} e={e} />)}</ul>
+        </section>
+      )}
       {!all.loading && !available.length && <div class="notice">{t('place.noSeries', { name })}</div>}
       {available.length > 0 && (
         <div class="tabs" role="tablist" aria-label={t('filter.disease')}>
@@ -121,7 +136,7 @@ export function Place({ iso3 }: { iso3: string }) {
         <>
           {model.main[0] && <PlaceSummary name={name} disease={disease} iso3={iso3} s={model.main[0]} />}
           {analyst && (
-            <section class="card" style={{ marginBottom: '16px' }}>
+            <section class="card">
               <h2>{t('place.series')}</h2>
               <div class="tools">
                 <label>{t('filter.caseDefinition')} <select value={fDef} onChange={(e) => setParams({ def: (e.target as HTMLSelectElement).value || null })}><option value="">{t('filter.any')}</option>{Array.from(new Set(model.keys.map((k) => core.seriesByKey[k].case_definition))).map((c) => <option key={c} value={c}>{t('def.' + c)}</option>)}</select></label>
@@ -156,7 +171,7 @@ export function Place({ iso3 }: { iso3: string }) {
           <Regions disease={disease} iso3={iso3} />
 
           {(myFlags.length > 0 || analyst) && (
-            <section class="card" style={{ marginTop: '16px' }} id="place-flags">
+            <section class="card" id="place-flags">
               <header><h2>{t('flags.title')}</h2><SourceChip compact prov={{ title: t('flags.title'), origin: 'site-derived', sourceIds: [model.defMeta.source_id], asOf: model.defMeta.retrieved_at?.slice(0, 10) ?? null, snapshotId: route.snapshot ?? core.manifest.snapshot_id, series: [{ skey: model.def, iso3 }], method: { name: 'rolling_baseline_c2', version: '1' } }} /></header>
               <p class="sub">{t('flags.neutral')} {t('flags.caveat')}</p>
               {!myFlags.length && <p class="muted small">{t('flags.none')}</p>}
@@ -172,7 +187,7 @@ export function Place({ iso3 }: { iso3: string }) {
           )}
 
           {model.comparable.length > 0 && (
-            <div style={{ marginTop: '16px' }}>
+            <div class="block">
               <ChartCard id="place-reconcile" title={t('reconcile.title', { name })} disease={disease}
                 series={[model.def, ...model.comparable].map((k) => toSeries(core, ts, k, core.sources[core.seriesByKey[k].source_id]?.short_name ?? k)).filter((s): s is SeriesData => !!s)}
                 prov={seriesProv(core, t('reconcile.title', { name }), [model.def, ...model.comparable].map((k) => ({ skey: k, iso3 })), route.snapshot, { method: { name: 'reconcile_pairwise', version: '1', params: { rel_tol: 0.05, abs_tol: 5 } } })}
@@ -187,7 +202,7 @@ export function Place({ iso3 }: { iso3: string }) {
           )}
 
           {analyst && (
-            <section class="card" style={{ marginTop: '16px' }}>
+            <section class="card">
               <h2>{t('revisions.title')}</h2>
               <p class="sub">{t('pin.vintage')}</p>
               {revised.length === 0 ? <p class="muted small">{t('revisions.none', { n: core.manifest.snapshots.length })} {t('revisions.began', { date: date(core.manifest.snapshots[0]?.created_at, 'long') })}</p> : (
@@ -199,21 +214,21 @@ export function Place({ iso3 }: { iso3: string }) {
           )}
 
           {(neigh.data?.length ?? 0) > 0 && d.rate_metric && (
-            <div style={{ marginTop: '16px' }}>
+            <div class="block">
               <ChartCard id="place-neighbours" title={t('place.neighbours', { disease: diseaseName(core, disease) })} disease={disease} defaultTransforms="pc"
                 series={[ts!, ...neigh.data!].map((f) => toSeries(core, f, model.def, placeName(core, f.iso3))).filter((s): s is SeriesData => !!s)}
                 prov={seriesProv(core, t('place.neighbours', { disease: diseaseName(core, disease) }), [ts!, ...neigh.data!].filter((f) => f.series[model.def]).map((f) => ({ skey: model.def, iso3: f.iso3 })), route.snapshot, { sourceIds: ['worldbank'] })}
                 means={t('place.neighboursMeans')} embed={{ kind: 'chart', params: { d: disease, c: [iso3, ...neigh.data!.map((f) => f.iso3)].join(','), tf: 'pc' } }} tours={['percapita']} />
             </div>
           )}
-          <section class="card" style={{ marginTop: '16px' }}>
+          <section class="card">
             <h2>{t('place.subnational')}</h2>
             <p class="muted">{t('place.subnationalNone')}</p>
           </section>
         </>
       )}
 
-      <section class="card" style={{ marginTop: '16px' }}>
+      <section class="card">
         <h2>{t('place.events', { name })}</h2>
         <FeedLink kind="place" id={iso3} name={name} />
         {!myEvents.length && <p class="muted">{t('place.noEvents')}</p>}

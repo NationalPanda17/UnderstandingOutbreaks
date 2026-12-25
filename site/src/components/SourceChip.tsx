@@ -91,7 +91,7 @@ export function PlainSteps({ prov }: { prov: Prov }) {
       <ol>
         <li>{t(prov.origin === 'simulated' ? 'plain.simulated' : prov.origin === 'user-supplied' ? 'plain.user' : 'plain.published', { sources: sourceNames(core, prov) })}</li>
         {prov.origin !== 'simulated' && prov.origin !== 'user-supplied' && <li>{prov.asOf ? t(prov.asOfKind === 'published' ? 'plain.publishedOn' : 'plain.retrieved', { date: date(prov.asOf, 'long'), snapshot: snapLabel(prov.snapshotId) }) : t('plain.snapshotOnly', { snapshot: snapLabel(prov.snapshotId) })}</li>}
-        <li>{prov.method ? <>{t('plain.calculated')} {t('method.' + prov.method.name)}</> : (prov.transforms?.length ? t('plain.transformed') : t('plain.asReported'))}{prov.method && !!prov.transforms?.length && <> {t('plain.transformed')}</>}</li>
+        <li>{prov.method ? <>{t('plain.calculated')} {t('method.' + prov.method.name)}</> : (prov.transforms?.length ? t('plain.transformed') : t(prov.origin === 'site-derived' ? 'plain.processed' : 'plain.asReported'))}{prov.method && !!prov.transforms?.length && <> {t('plain.transformed')}</>}</li>
       </ol>
     </div>
   );

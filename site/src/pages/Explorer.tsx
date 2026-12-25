@@ -90,7 +90,7 @@ function TsExplorer() {
       {files.loading && <Loading />}
       {!files.loading && !series.length && <div class="notice">{t('explorer.empty')}</div>}
       {series.length > 0 && (
-        <div style={{ marginTop: '16px' }}>
+        <div class="block">
           <ChartCard id="explorer" title={prov.title} series={series} prov={prov} disease={diseases.length === 1 ? diseases[0] : undefined} defaultTransforms={series.every((s) => s.population) && core.diseaseById[diseases[0]].rate_metric ? 'pc.xi' : 'xi'}
             means={t('explorer.means')} onRestrictComparable={() => setParams({ metric: null, def: null, src: null, cmp: null, d: diseases[0] })} tours={['definitions', 'percapita']} />
           <div class="btnrow" style={{ marginTop: '8px' }}>

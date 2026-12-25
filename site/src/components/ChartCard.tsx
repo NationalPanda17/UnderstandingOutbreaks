@@ -62,7 +62,7 @@ export function ChartCard(props: ChartCardProps) {
   const mixedDefs = issues.defs.length > 1;
   const mixedSources = issues.sources.length > 1 && props.series.length > 1;
   const ptype = props.series[0]?.ptype ?? 'W';
-  const canPerCapita = props.series.some((s) => s.population);
+  const canPerCapita = props.series.some((s) => s.population && core.seriesByKey[s.skey ?? '']?.metric !== 'detections');
   const first = shown[0];
   // Annual series can be a year or two behind. People read titles, and screenshots drop captions, so the year goes in the title.
   const lastP = ptype === 'Y' ? props.series.flatMap((x) => x.p).sort().pop() : undefined;
@@ -83,9 +83,15 @@ export function ChartCard(props: ChartCardProps) {
     return absoluteUrl(`/embed/${route.locale}/${props.embed.kind}?${q.toString()}`);
   };
   const flash = (k: string) => { setCopied(k); setTimeout(() => setCopied(''), 1800); };
+  // On screen a chart is as wide as its place on the page; a downloaded image always has the same width.
+  const [printing, setPrinting] = useState(false);
+  const atPrintWidth = async () => {
+    setPrinting(true); await new Promise((r) => setTimeout(r, 60));
+    const out = serializeSvg(svgRef.current!); setPrinting(false); return out;
+  };
   const doImage = async (kind: 'svg' | 'png') => {
     if (!svgRef.current) { setView('line'); return; }
-    const inner = serializeSvg(svgRef.current);
+    const inner = await atPrintWidth();
     const cap = caption(core, prov, title, subtitle);
     await exportImage(kind, inner, imageMeta(core, prov, title, subtitle), title, provBlock(core, prov), cap, altText(shown, title));
   };
@@ -95,7 +101,7 @@ export function ChartCard(props: ChartCardProps) {
     const esc = (x: string) => (/[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x);
     const rows = ['series,period,value,likely_incomplete,sources,data_as_of,snapshot_id'];
     for (const s of shown) s.p.forEach((p, i) => rows.push([esc(s.label), p, s.v[i] === null ? '' : String(s.v[i]), s.incompleteFrom && p >= s.incompleteFrom ? 'yes' : 'no', esc(prov.sourceIds.join(';')), prov.asOf ?? '', prov.snapshotId].join(',')));
-    await exportChartPack(serializeSvg(svgRef.current), imageMeta(core, prov, title, subtitle), title, provBlock(core, prov), caption(core, prov, title, subtitle), altText(shown, title), rows.join('\n') + '\n');
+    await exportChartPack(await atPrintWidth(), imageMeta(core, prov, title, subtitle), title, provBlock(core, prov), caption(core, prov, title, subtitle), altText(shown, title), rows.join('\n') + '\n');
   };
 
   return (
@@ -139,7 +145,7 @@ export function ChartCard(props: ChartCardProps) {
 
       {(view === 'line' || view === 'bars') && (
         <Chart series={shown} xMode={tr.align ? 'index' : 'time'} log={tr.log} yLabel={props.yLabel} xLabel={tr.align ? t('chart.sinceFirst') : undefined}
-          ariaLabel={altText(shown, title)} svgRef={svgRef} marks={tr.align ? undefined : props.marks} onBrush={tr.align ? undefined : props.onBrush} bars={view === 'bars'} />
+          ariaLabel={altText(shown, title)} svgRef={svgRef} marks={tr.align ? undefined : props.marks} onBrush={tr.align ? undefined : props.onBrush} bars={view === 'bars'} printing={printing} />
       )}
       {view === 'yoy' && first && <YearOverYear s={first} title={title} />}
       {view === 'heat' && first && <CalendarHeat s={first} title={title} />}
@@ -149,16 +155,18 @@ export function ChartCard(props: ChartCardProps) {
         <p class="small muted" data-testid="incomplete-note"><span class="badge inc">{t('chart.incompleteShort')}</span> {t('chart.incompleteNote')}{' '}
           {props.learnLink !== false && <a href={href(route, 'learn/lesson/reporting-lag')}>{t('chart.whyLow')}</a>}</p>
       )}
-      {props.means && <HowToRead><p>{props.means}</p></HowToRead>}
+      {(props.means || !!props.tours?.length) && (
+        <HowToRead>{props.means && <p>{props.means}</p>}
+          {!!props.tours?.length && <ul class="plainlist">{props.tours.map((id) => <li key={id}><button type="button" class="linklike" onClick={() => startTour(id, props.id)}>{t('tour.' + id + '.title')}</button></li>)}</ul>}
+        </HowToRead>
+      )}
 
       <div class="btnrow" role="group" aria-label={t('chart.actions')}>
-        <button type="button" class="btn small" onClick={() => setView(view === 'table' ? 'line' : 'table')}>{view === 'table' ? t('action.viewChart') : t('action.viewData')}</button>
         <button type="button" class="btn small" onClick={() => doImage('png')}>{t('action.png')}</button>
         <button type="button" class="btn small" onClick={() => doImage('svg')}>{t('action.svg')}</button>
         <CiteButton prov={prov} title={title} subtitle={subtitle} />
         <button type="button" class="btn small" onClick={doPack} data-testid="chart-pack">{t('action.chartPack')}</button>
         {props.embed && <button type="button" class="btn small" onClick={() => setDialog('embed')}>{t('action.embed')}</button>}
-        {!analyst && !window.location.pathname.startsWith('/embed/') && <DetailToggle compact />}
         {analyst && (
           <>
             <button type="button" class="btn small" onClick={() => exportBundle(core, prov, seriesRows(core, shown.filter((s) => !s.userSupplied), prov), 'csv', title)}>{t('action.downloadCsv')}</button>
@@ -169,14 +177,13 @@ export function ChartCard(props: ChartCardProps) {
             {props.disease && <a class="btn small" href={href(route, 'explorer', { d: props.disease, c: props.series.map((s) => s.iso3).filter(Boolean).join(',') })}>{t('action.openExplorer')}</a>}
           </>
         )}
-        {(props.tours ?? []).map((id) => <button key={id} type="button" class="btn small" onClick={() => startTour(id, props.id)}>{t('tour.' + id + '.title')}</button>)}
       </div>
 
       {dialog === 'embed' && (
         <Dialog title={t('embed.title')} onClose={() => setDialog(null)} modal>
           <p>{t('embed.intro')}</p>
-          <pre data-testid="embed-snippet">{`<iframe src="${embedUrl()}" title="${title.replace(/"/g, '&quot;')}" width="100%" height="520" style="border:1px solid #d3d6da;border-radius:8px" loading="lazy" referrerpolicy="no-referrer"></iframe>`}</pre>
-          <button type="button" class="btn" onClick={async () => { await copyText(`<iframe src="${embedUrl()}" title="${title.replace(/"/g, '&quot;')}" width="100%" height="520" style="border:1px solid #d3d6da;border-radius:8px" loading="lazy" referrerpolicy="no-referrer"></iframe>`); flash('embed'); }}>{copied === 'embed' ? t('action.copied') : t('action.copy')}</button>
+          <pre data-testid="embed-snippet">{`<iframe src="${embedUrl()}" title="${title.replace(/"/g, '&quot;')}" width="100%" height="520" style="border:1px solid #d3d6da;" loading="lazy" referrerpolicy="no-referrer"></iframe>`}</pre>
+          <button type="button" class="btn" onClick={async () => { await copyText(`<iframe src="${embedUrl()}" title="${title.replace(/"/g, '&quot;')}" width="100%" height="520" style="border:1px solid #d3d6da;" loading="lazy" referrerpolicy="no-referrer"></iframe>`); flash('embed'); }}>{copied === 'embed' ? t('action.copied') : t('action.copy')}</button>
           <p class="small muted">{t('embed.pinned', { snapshot: snapLabel(prov.snapshotId) })}</p>
           <p class="small muted">{t('embed.privacy')}</p>
         </Dialog>

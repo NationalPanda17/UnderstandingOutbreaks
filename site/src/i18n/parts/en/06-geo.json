@@ -55,7 +55,7 @@
   "search.label": "Search diseases, countries and outbreaks",
   "search.placeholder": "Search…",
   "search.results": "Search results",
-  "search.none": "Nothing matches. Try a disease or a country name.",
+  "search.none": "No page matches these words. Try only a disease or country name, such as “cholera”.",
   "search.count": "{n, plural, =0 {No results} one {# result} other {# results}}",
   "search.combo": "{disease} in {place}",
   "search.kind.disease": "Disease",

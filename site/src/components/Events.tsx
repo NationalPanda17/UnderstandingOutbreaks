@@ -47,6 +47,13 @@ export function StatusBadge({ e }: { e: EventIdx }) {
   return <span class="badge" title={t('status.' + e.status + '.explain')}>{t('status.' + e.status)}</span>;
 }
 
+/** Countries of an outbreak that continues elsewhere, where notices state that it has ended. */
+export function OverIn({ e }: { e: EventIdx }) {
+  const { core } = useApp();
+  if (!e.countries_over?.length || e.status === 'declared_over') return null;
+  return <span class="muted overin">{t('event.overIn', { places: e.countries_over.map((c) => placeName(core, c)).join(', ') })}</span>;
+}
+
 /** What happened, in the source's own words: one unchanged sentence with its source and date. When no sentence of the
  *  notice qualifies, the figure the notice states is quoted; failing that, the reader is told there is none. */
 export function EventWhat({ e }: { e: EventIdx }) {
@@ -81,19 +88,17 @@ export function EventRow({ e, showScore }: { e: EventIdx; showScore?: boolean })
   return (
     <li class="eventrow">
       <div class="row">
-        <a href={href(route, 'outbreak/' + e.event_id)}><b>{diseaseName(core, e.disease)}</b></a> <span class="where">{eventPlaces(core, e)}</span>
+        <a href={href(route, 'outbreak/' + e.event_id)}><b>{diseaseName(core, e.disease)}</b></a> <span class="where">{eventPlaces(core, e)}<OverIn e={e} /></span>
         <StatusBadge e={e} />
       </div>
       <div class="what"><EventWhat e={e} /></div>
-      <div class="small muted">
-        {t('event.lastUpdate', { date: date(e.last_report) })}
-        {' · '}<span data-testid="event-scope">{e.countries.length === 1 ? t('event.scope.one', { place: placeName(core, e.countries[0]) }) : e.countries.length > 1 ? t('event.scope.multi', { n: e.countries.length }) : t('event.scope.none')}</span>
-        {e.cases && !e.counts_suppressed && <> · {t('event.reportedCases', { n: num(e.cases.value) })} <span class="badge">{t('def.' + e.cases.case_definition)}</span> <span>{t('chip.asOf', { date: date(e.cases.as_of) })}</span></>}
-        {e.deaths && !e.counts_suppressed && <> · {t('event.reportedDeaths', { n: num(e.deaths.value) })}</>}
-        {(e.cases || e.deaths) && !e.counts_suppressed && <> <span class="badge auto" title={t('event.autoExplain')}>{t('event.autoCheck')}</span></>}
-        {' · '}<span title={e.counts_suppressed ? t('event.countsHidden.' + e.counts_suppressed) : undefined}>{t('event.nReports', { n: e.n_reports })}</span>
-        {showScore && <> · {t('rank.score')}: {e.rank.score.toFixed(3)}</>}
-      </div>
+      <dl class="facts">
+        <div><dt>{t('outbreak.lastReport')}</dt><dd>{date(e.last_report)} <span class="muted">{t('event.nReports', { n: e.n_reports })}</span></dd></div>
+        {e.cases && !e.counts_suppressed && <div><dt>{t('outbreak.cases')}</dt><dd><b>{num(e.cases.value)}</b> {t('def.' + e.cases.case_definition)} <span class="muted">{t('event.countFrom', { date: date(e.cases.as_of) })}</span></dd></div>}
+        {e.deaths && !e.counts_suppressed && <div><dt>{t('outbreak.deaths')}</dt><dd><b>{num(e.deaths.value)}</b> <span class="muted">{t('event.countFrom', { date: date(e.deaths.as_of) })}</span></dd></div>}
+        {showScore && <div><dt>{t('rank.score')}</dt><dd>{e.rank.score.toFixed(3)}</dd></div>}
+      </dl>
+      {(e.cases || e.deaths) && !e.counts_suppressed && <p class="small muted cap" title={t('event.autoExplain')}>{t('event.autoCheck')}</p>}
       <div style={{ marginTop: '4px' }} class="chipline"><SourceChip prov={eventProv(core, e, route.snapshot)} compact /> <EventCite e={e} inline /></div>
     </li>
   );

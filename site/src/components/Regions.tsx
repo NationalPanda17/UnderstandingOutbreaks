@@ -54,7 +54,7 @@ export function Regions({ disease, iso3 }: { disease: string; iso3: string }) {
       `${title}. ${rows.slice(0, 5).map((u) => `${u.name ?? u.name_in_source}: ${num(u.values[yi] as number)}`).join('; ')}.`);
   };
   return (
-    <section class="card" style={{ marginTop: '16px' }} id="place-regions">
+    <section class="card" id="place-regions">
       <header><div><h2>{title}</h2><p class="sub">{t('regions.sub', { matched: d.n_matched, total: d.n_units })}</p></div><SourceChip prov={prov} /></header>
       {/* what the figures cover, in the source's terms (for example "England only"), where a reader sees it before the map */}
       {d.note && <p class="small muted" data-testid="regions-note">{d.note}</p>}

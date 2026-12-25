@@ -49,7 +49,6 @@ export function NotFound() {
   const { route } = useApp();
   return (
     <div class="notfound" data-testid="not-found">
-      <p class="nf-code" aria-hidden="true">404</p>
       <h1>{t('notfound.title')}</h1>
       <p class="lead">{t('notfound.lead')}</p>
       <Search hero id="notfound-search" />

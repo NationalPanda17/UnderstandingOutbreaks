@@ -582,7 +582,7 @@ def publish_all(ctx: Context, log) -> dict:
                     "locations": [{k: l.get(k) for k in ("iso3", "precision", "lon", "lat", "name")} for l in e["locations"]],
                     "origin_type": "site-derived", "days_since_last_report": e["days_since_last_report"],
                     "counts_suppressed": e.get("counts_suppressed"), "supersedes": e.get("supersedes", []),
-                    "what": e.get("what"), "country_counts": {c: {k: {"value": v[k]["value"], "as_of": v[k]["as_of"]} for k in ("cases", "deaths") if k in v}
+                    "countries_over": sorted(e.get("countries_over") or {}), "what": e.get("what"), "country_counts": {c: {k: {"value": v[k]["value"], "as_of": v[k]["as_of"]} for k in ("cases", "deaths") if k in v}
                                                               for c, v in (e.get("country_counts") or {}).items()}})
     idx.sort(key=lambda x: (-x["rank"]["score"], x["event_id"]))
     for x in idx:   # the sentences readers see first, for whoever checks a build

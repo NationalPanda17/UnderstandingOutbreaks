@@ -8,7 +8,7 @@ import { placeName } from '../lib/series';
 import { CHART, FONT } from '../lib/theme';
 import { ContextLinks } from '../components/ContextLinks';
 import { EventCite, EventRow, EventSummary, StatusBadge, eventPlaces, eventProv, eventStatement } from '../components/Events';
-import { FeedLink } from '../components/FeedLink';
+import { FeedLink, FeedSection } from '../components/FeedLink';
 import { ErrorBox, Ext, HowToRead, Loading, diseaseName, useAsync } from '../components/Layout';
 import { LazyMap } from '../components/LazyMap';
 import { SourceChip, useApp } from '../components/SourceChip';
@@ -40,8 +40,8 @@ export function Outbreaks() {
   return (
     <>
       <h1>{t('outbreaks.title')}</h1>
-      <p class="small"><a href={href(route, 'spread')}>{t('spread.title')}</a>: {t('spread.isReportingShort')}</p>
       <p class="lead">{t('outbreaks.lead')}</p>
+      <p><a href={href(route, 'spread')}>{t('spread.open')}</a></p>
       <FeedLink kind="all" />
       <div class="tools" role="group" aria-label={t('overview.filters')}>
         <label>{t('filter.disease')} <select value={fd} onChange={(e) => setParams({ d: (e.target as HTMLSelectElement).value || null })}><option value="">{t('filter.any')}</option>{diseases.map((d) => <option key={d} value={d}>{diseaseName(core, d)}</option>)}</select></label>
@@ -169,7 +169,7 @@ function CountryFigures({ e }: { e: any }) {
             <th scope="row">{placeName(core, iso3)}</th>
             <td class="n">{c.cases ? num(c.cases.value) : '–'}</td>
             <td class="n">{c.deaths ? num(c.deaths.value) : '–'}</td>
-            <td class="small"><q class="quote">{any.quote}</q> <span class="muted">{t('chip.asOf', { date: date(any.as_of) })}</span> <ReadingBadge c={any} /> <Ext url={any.url}>{t('event.originalNotice')}</Ext></td>
+            <td class="small"><q class="quote">{any.quote}</q> <span class="muted">{t('event.countFrom', { date: date(any.as_of) })}</span> <ReadingBadge c={any} /> <Ext url={any.url}>{t('event.originalNotice')}</Ext></td>
           </tr>
         ); })}</tbody>
       </table></div>
@@ -211,8 +211,8 @@ export function StoryKit({ id }: { id: string }) {
         <dt>{t('kit.firstNotice')}</dt><dd>{date(e.first_report, 'long')}</dd>
         <dt>{t('outbreak.lastReport')}</dt><dd>{date(e.last_report, 'long')} ({t('outbreak.daysAgo', { n: e.days_since_last_report })})</dd>
         <dt>{t('outbreak.status')}</dt><dd>{t('status.' + e.status)}. {t('status.' + e.status + '.explain')}{e.status_quote && <> <q class="quote">{e.status_quote}</q></>}</dd>
-        <dt>{t('outbreak.cases')}</dt><dd>{e.cases ? <><b>{num(e.cases.value)}</b> ({t('def.' + e.cases.case_definition)}), {t('chip.asOf', { date: date(e.cases.as_of, 'long') })}. {t('briefing.states')} <q class="quote">{e.cases.quote}</q> <ReadingBadge c={e.cases} /></> : t('outbreak.notStated')}</dd>
-        <dt>{t('outbreak.deaths')}</dt><dd>{e.deaths ? <><b>{num(e.deaths.value)}</b>, {t('chip.asOf', { date: date(e.deaths.as_of, 'long') })}. {t('briefing.states')} <q class="quote">{e.deaths.quote}</q> <ReadingBadge c={e.deaths} /></> : t('outbreak.notStated')}</dd>
+        <dt>{t('outbreak.cases')}</dt><dd>{e.cases ? <><b>{num(e.cases.value)}</b> ({t('def.' + e.cases.case_definition)}), {t('event.countFrom', { date: date(e.cases.as_of, 'long') })}. {t('briefing.states')} <q class="quote">{e.cases.quote}</q> <ReadingBadge c={e.cases} /></> : t('outbreak.notStated')}</dd>
+        <dt>{t('outbreak.deaths')}</dt><dd>{e.deaths ? <><b>{num(e.deaths.value)}</b>, {t('event.countFrom', { date: date(e.deaths.as_of, 'long') })}. {t('briefing.states')} <q class="quote">{e.deaths.quote}</q> <ReadingBadge c={e.deaths} /></> : t('outbreak.notStated')}</dd>
         {cc.map(([iso3, c]) => <div key={iso3} style={{ display: 'contents' }}><dt>{placeName(core, iso3)}</dt><dd>{[c.cases && `${num(c.cases.value)} ${t('outbreak.cases').toLocaleLowerCase()}`, c.deaths && `${num(c.deaths.value)} ${t('outbreak.deaths').toLocaleLowerCase()}`].filter(Boolean).join(', ')}. <q class="quote">{(c.cases ?? c.deaths).quote}</q> <ReadingBadge c={c.cases ?? c.deaths} /></dd></div>)}
       </dl>
       <p class="notice" role="note">{t('kit.check')}</p>
@@ -288,8 +288,8 @@ export function Outbreak({ id }: { id: string }) {
             <EventSummary e={briefE} core={core} />
             <div class="readouts">
               <div>{t('outbreak.status')}<b>{t('status.' + e.status)}</b><span class="small">{t('statusbasis.' + e.status_basis)}</span></div>
-              <div>{t('outbreak.cases')}<b>{e.cases ? num(e.cases.value) : '–'}</b><span class="small">{e.cases ? <>{GLOSSARY.includes(e.cases.case_definition) ? <a href={href(route, 'glossary') + '#' + e.cases.case_definition} title={t('glossary.what')}>{t('def.' + e.cases.case_definition)}</a> : t('def.' + e.cases.case_definition)} · {t('chip.asOf', { date: date(e.cases.as_of) })} · {e.cases.review ? t('review.' + e.cases.review.action, { date: e.cases.review.date ? date(e.cases.review.date) : '' }) : <a href={href(route, 'glossary') + '#automated-reading'} title={t('glossary.what')}>{t('event.auto')}</a>}</> : t('outbreak.notStated')}</span></div>
-              <div>{t('outbreak.deaths')}<b>{e.deaths ? num(e.deaths.value) : '–'}</b><span class="small">{e.deaths ? t('chip.asOf', { date: date(e.deaths.as_of) }) : t('outbreak.notStated')}</span></div>
+              <div>{t('outbreak.cases')}<b>{e.cases ? num(e.cases.value) : '–'}</b><span class="small">{e.cases ? <>{GLOSSARY.includes(e.cases.case_definition) ? <a href={href(route, 'glossary') + '#' + e.cases.case_definition} title={t('glossary.what')}>{t('def.' + e.cases.case_definition)}</a> : t('def.' + e.cases.case_definition)} · {t('event.countFrom', { date: date(e.cases.as_of) })} · {e.cases.review ? t('review.' + e.cases.review.action, { date: e.cases.review.date ? date(e.cases.review.date) : '' }) : <a href={href(route, 'glossary') + '#automated-reading'} title={t('glossary.what')}>{t('event.auto')}</a>}</> : t('outbreak.notStated')}</span></div>
+              <div>{t('outbreak.deaths')}<b>{e.deaths ? num(e.deaths.value) : '–'}</b><span class="small">{e.deaths ? t('event.countFrom', { date: date(e.deaths.as_of) }) : t('outbreak.notStated')}</span></div>
               <div>{t('outbreak.lastReport')}<b>{date(e.last_report)}</b><span class="small">{t('outbreak.daysAgo', { n: e.days_since_last_report })}</span></div>
             </div>
             {e.status !== 'declared_over' && Object.keys(e.countries_over ?? {}).length > 0 && <div data-testid="over-in">{Object.entries(e.countries_over as Record<string, any>).map(([c, v]) => <p class="small" key={c}>{t('outbreak.overIn', { place: placeName(core, c) })} <q class="quote">{v.quote}</q> <Ext url={v.url}>{t('event.originalNotice')}</Ext></p>)}</div>}
@@ -335,10 +335,7 @@ export function Outbreak({ id }: { id: string }) {
               <ul class="list small">{(e.linked_series as any[]).map((l) => <li key={l.iso3}><a href={href(route, 'place/' + l.iso3, { d: l.disease })}>{diseaseName(core, l.disease)} · {placeName(core, l.iso3)}</a></li>)}</ul></section>
           )}
           {analyst && <section class="card"><h2>{t('rank.title')}</h2><p class="small">{t('rank.formula')}</p><dl class="small" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '2px 12px' }}>{Object.entries(e.rank.components).map(([k, v]) => <><dt>{t('rank.' + k)}</dt><dd>{(v as number).toFixed(3)}</dd></>)}<dt><b>{t('rank.score')}</b></dt><dd><b>{e.rank.score.toFixed(3)}</b></dd></dl><p class="small muted">{e.quality_flags.map((q: string) => t('qf.' + q)).join(' · ')}</p></section>}
-          <section class="card"><h2>{t('feed.title')}</h2>
-            <FeedLink kind="disease" id={e.disease} name={diseaseName(core, e.disease)} />
-            {(e.countries as string[]).slice(0, 4).map((c) => <FeedLink key={c} kind="place" id={c} name={placeName(core, c)} />)}
-          </section>
+          <FeedSection disease={e.disease} places={(e.countries as string[]).slice(0, 4)} />
           <ContextLinks disease={e.disease} iso3={e.countries[0]} />
         </div>
       </div>

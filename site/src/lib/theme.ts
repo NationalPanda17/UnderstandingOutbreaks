@@ -10,14 +10,14 @@ export const CHART = {
   accent: '#1a3a7a',   // the single-series colour (sparklines, notice dots, timeline bars)
   note: '#7a5c00',     // flag markers and annotations
   paper: '#ffffff',
-  text: 12,            // axis and tick text, in SVG units
+  text: 12.5,            // axis and tick text, in SVG units
   small: 11,           // in-plot annotations
 } as const;
 /** The brand mark, an epidemic curve, as SVG markup, for exported images. The page header draws the same shape. */
-export const MARK_PATH = 'M3 19h5v8H3zM9 11h5v16H9zM15 5h5v22h-5zM21 14h5v13h-5z';
+export const MARK_PATH = 'M1 18h5.5v10H1zM8 9h5.5v19H8zM15 3h5.5v25H15z';
 /** The last bar of the curve stays open: the newest week is still being reported. */
-export const MARK_OPEN = 'M27.75 20.75h2.5v5.5h-2.5z';
+export const MARK_OPEN = 'M23 13h6.5v14H23z';
 export function markSvg(x: number, y: number, size: number): string {
   const k = size / 32;
-  return `<g transform="translate(${x} ${y}) scale(${k})"><path d="${MARK_PATH}" fill="${CHART.accent}"/><path d="${MARK_OPEN}" fill="none" stroke="${CHART.accent}" stroke-width="1.5"/></g>`;
+  return `<g transform="translate(${x} ${y}) scale(${k})"><path d="${MARK_PATH}" fill="${CHART.accent}"/><path d="${MARK_OPEN}" fill="none" stroke="${CHART.accent}" stroke-width="2"/></g>`;
 }

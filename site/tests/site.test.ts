@@ -622,3 +622,28 @@ describe('changes shown in a weekly briefing', () => {
     expect(shownMovers([{ ...m, skey: 'w', prev_value: 100 }, { ...m, skey: 'y', prev_value: 100 }, { ...m, skey: 'w' }, { ...m, skey: 'gone', prev_value: 100 }], type)).toHaveLength(1);
   });
 });
+
+describe('found by the design review of 24 December 2026', () => {
+  it('search answers natural phrases, and never drops the only word', async () => {
+    const { entry, search } = await import('../src/lib/search');
+    const list = [entry('disease', 'ebola', 'Ebola disease', 'disease/ebola'), entry('place', 'KEN', 'Kenya', 'place/KEN'), entry('page', 'outbreaks', 'Outbreaks', 'outbreaks')];
+    const top = (q: string) => search(q, list, (d, p) => `${d} in ${p}`)[0]?.label;
+    expect(top('is there ebola')).toBe('Ebola disease');
+    expect(top('ebola outbreak in kenya')).toBe('Ebola disease in Kenya');
+    expect(top('hay ébola')).toBe('Ebola disease');
+    expect(top('outbreaks')).toBe('Outbreaks');
+    expect(top('zzz')).toBeUndefined();
+  });
+
+  it('a count read from a notice is dated as the notice, not as the day the figure describes', () => {
+    for (const f of ['src/pages/OutbreakPages.tsx', 'src/components/Events.tsx']) expect(readFileSync(join(__dirname, '..', f), 'utf8')).not.toContain('chip.asOf');
+  });
+
+  it('names countries where the outbreak has ended, and nothing for data written before that was listed', async () => {
+    const { h, render } = await import('preact'); const { OverIn } = await import('../src/components/Events'); const { AppCtx } = await import('../src/components/SourceChip');
+    const core = { places: { NGA: { iso3: 'NGA', iso2: 'NG', name: 'Nigeria' } } };
+    const show = (e: any) => { const el = document.createElement('div'); render(h(AppCtx.Provider, { value: { core, route: {} } as any }, h(OverIn, { e })), el); return el.textContent; };
+    expect(show({ status: 'reported', countries_over: ['NGA'] })).toBe('Declared over in Nigeria');
+    expect(show({ status: 'reported' })).toBe('');
+  });
+});

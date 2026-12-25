@@ -47,7 +47,7 @@ function CitePanel({ prov, title, subtitle, statement, url, onClose }: CiteProps
   const auto = prov.method?.name === 'group_by_disease_place_gap';
   return (
     <Dialog title={statement ? t('citep.titleNumber') : t('citep.title')} onClose={onClose} modal>
-      <p class="small muted">{t('citep.lead')}</p>
+      <p class="small muted">{t(statement ? 'citep.lead' : 'citep.leadView')}</p>
       <pre class="citebox" data-testid="cite-text" tabIndex={0} aria-label={t('citep.textLabel')}>{text}</pre>
       <div class="btnrow">
         <button type="button" class="btn primary" data-testid="cite-copy" onClick={() => copy('text', text)}>{copied === 'text' ? t('action.copied') : t('citep.copyText')}</button>

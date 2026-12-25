@@ -7,7 +7,7 @@ import { date, num, periodInSentence, periodLabel, smart, t } from '../lib/i18n'
 import { provBlock, type Prov } from '../lib/prov';
 import { mapMetricLabel, placeName, measureLabel, measureInSentence } from '../lib/series';
 import { Sparkline } from '../components/Chart';
-import { EventRow, EventWhat, StatusBadge, eventPlaces } from '../components/Events';
+import { EventRow, EventWhat, OverIn, StatusBadge, eventPlaces } from '../components/Events';
 import { AgeBadge, Breakdown, DiseaseBadge, ErrorBox, HowToRead, Loading, diseaseName, useAsync } from '../components/Layout';
 import { Search } from '../components/Search';
 import { CiteButton, globalStatement } from '../components/Cite';
@@ -146,7 +146,7 @@ export function Overview() {
   const baseProv = ov.data ? overviewProv(core, ov.data, route.snapshot) : null;
   const prov = baseProv && points.length ? { ...baseProv, sourceIds: Array.from(new Set([...baseProv.sourceIds, ...active.flatMap((e) => e.source_ids), 'geonames'])) } : baseProv;
   const metricLabel = ov.data ? mapMetricLabel(core, disease, ov.data.method.window_periods, ov.data.period_type) : '';
-  const windowText = ov.data ? `${periodLabel(ov.data.latest[Object.keys(ov.data.latest)[0]]?.window[0] ?? ov.data.anchor, ov.data.period_type)} – ${periodLabel(ov.data.anchor, ov.data.period_type)}` : '';
+  const windowText = ov.data ? [...new Set([periodLabel(ov.data.latest[Object.keys(ov.data.latest)[0]]?.window[0] ?? ov.data.anchor, ov.data.period_type), periodLabel(ov.data.anchor, ov.data.period_type)])].join(' – ') : '';
   const meta = ov.data ? core.seriesByKey[ov.data.skey] : null;
   const baseTitle = `${diseaseName(core, disease)}: ${metricLabel}`;
   const title = ov.data?.period_type === 'Y' ? t('age.titleLatest', { title: baseTitle, year: ov.data.anchor.slice(0, 4) }) : baseTitle;
@@ -217,12 +217,12 @@ export function Overview() {
         <h2 id="summary-h">{t('summary.outbreaks')}</h2>
         {active.length > 0 && (
           <table class="register" role="table">
-            <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{t('filter.disease')}</th><th role="columnheader" scope="col">{t('table.place')}</th><th role="columnheader" scope="col">{t('register.says')}</th><th role="columnheader" scope="col">{t('outbreak.lastReport')}</th></tr></thead>
+            <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{t('filter.disease')}</th><th role="columnheader" scope="col">{t('register.place')}</th><th role="columnheader" scope="col">{t('register.says')}</th><th role="columnheader" scope="col">{t('outbreak.lastReport')}</th></tr></thead>
             <tbody role="rowgroup">
               {summaryEvents(active, analyst ? 3 : 5).map((e) => (
                 <tr key={e.event_id} role="row" data-testid="summary-event">
                   <th role="rowheader" scope="row"><a href={href(route, 'outbreak/' + e.event_id)}>{diseaseName(core, e.disease)}</a></th>
-                  <td role="cell" class="where">{eventPlaces(core, e)}</td>
+                  <td role="cell" class="where">{eventPlaces(core, e)}<OverIn e={e} /></td>
                   <td role="cell" class="says"><EventWhat e={e} /></td>
                   <td role="cell" class="when"><span class="nowrap">{date(e.last_report)}</span> <span class="muted">{t('event.nReports', { n: e.n_reports })}</span> <StatusBadge e={e} /></td>
                 </tr>

@@ -29,5 +29,14 @@
   "summary.order": "Les épidémies qui nomment un pays viennent en premier. Sinon, l’ordre est celui de la page des épidémies, qui tient compte de la date de l’avis, des chiffres indiqués et de la source. L’ordre n’indique pas la gravité d’un événement.",
   "overview.more": "Plus : filtres, tableau, téléchargement, citation et intégration",
   "quality.shown": "Période la plus récente affichée",
-  "register.says": "Ce que dit l’avis"
+  "register.says": "Ce que dit l’avis",
+  "event.countFrom": "tiré de l’avis du {date}",
+  "event.overIn": "Déclarée terminée en {places}",
+  "register.place": "Lieux cités dans les avis",
+  "place.noSeriesFor": "Il n’existe pas de série de chiffres déclarés pour {disease} en {name}.",
+  "place.noticesFor": "Avis officiels sur {disease} citant {name}",
+  "place.noNoticesFor": "Aucun avis officiel sur {disease} lu par ce site ne cite {name}. Cela ne veut pas dire qu’il n’y a pas de cas.",
+  "citep.leadView": "Prêt à coller : le titre de cette vue, sa source, la date des données et un lien qui affiche toujours cette même version.",
+  "plain.processed": "Ce site a traité les valeurs publiées, par exemple en additionnant les valeurs quotidiennes par semaine. Le suivi complet énumère chaque étape.",
+  "footer.independent": "Ce site n’est pas un site officiel de l’OMS ni d’un gouvernement."
 }

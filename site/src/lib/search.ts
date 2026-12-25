@@ -20,12 +20,19 @@ function score(tokens: string[], e: Entry): number {
   const exact = tokens.filter((tk) => e.words.includes(tk)).length;
   return (first.startsWith(tokens[0]) ? 2 : 0) + exact - e.label.length / 200;
 }
+/** Words people add around a name ("is there ebola in kenya", "cholera outbreak"), in the site's four languages. */
+const FILLER = new Set(('is are there any the a an in of at for and what where how many outbreak outbreaks epidemic cases case now current latest news virus disease '
+  + 'hay un una el la los las en de del y donde cuantos brote brotes epidemia casos caso enfermedad actual '
+  + 'y a t il le les des du au aux dans et ou combien epidemie epidemies cas maladie actuel foyer foyers '
+  + 'gibt es ein eine der die das im und wo wie viele ausbruch ausbruche epidemie falle fall krankheit aktuell').split(' '));
 const KIND_ORDER: Record<SearchItem['kind'], number> = { combo: 50, disease: 40, place: 30, event: 20, page: 10 };
 
 /** Rank entries for a query. Every token must be matched. A query that names a disease and a place gets a combined
  *  "disease in place" result first, which is what most such searches want. */
 export function search(query: string, entries: Entry[], comboLabel: (disease: string, place: string) => string, limit = 8): SearchItem[] {
-  const tokens = fold(query).split(' ').filter(Boolean);
+  const all = fold(query).split(' ').filter(Boolean);
+  const kept = all.filter((w, i) => !FILLER.has(w) || (i === all.length - 1 && all.length === 1));
+  const tokens = kept.length ? kept : all;
   if (!tokens.length) return [];
   const out: SearchItem[] = [];
   const diseases = entries.filter((e) => e.kind === 'disease');

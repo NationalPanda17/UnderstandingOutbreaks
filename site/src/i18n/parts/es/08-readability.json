@@ -1,7 +1,7 @@
 {
   "nav.more": "Más",
-  "mode.more": "Más opciones",
-  "mode.fewer": "Menos opciones",
+  "mode.more": "Mostrar más detalle",
+  "mode.fewer": "Mostrar menos detalle",
   "overview.leadShort": "Lo que dicen los informes públicos oficiales sobre las enfermedades infecciosas en el mundo, con cada cifra vinculada a su fuente.",
   "search.heroLabel": "Buscar un país o una enfermedad",
   "search.heroPlaceholder": "Pruebe «sarampión Kenia» o «cólera»",
@@ -21,7 +21,7 @@
   "placesum.reported": "{n} de {w} periodos notificados",
   "placesum.per100k": "{rate} por 100 000 personas",
   "placesum.rate": "Por 100 000 personas",
-  "placesum.upToDate": "Al día",
+  "placesum.upToDate": "Último informe recibido",
   "placesum.behind.W": "{n, plural, one {# semana de retraso} other {# semanas de retraso}}",
   "placesum.behind.M": "{n, plural, one {# mes de retraso} other {# meses de retraso}}",
   "placesum.behind.Y": "{n, plural, one {# año de retraso} other {# años de retraso}}",
