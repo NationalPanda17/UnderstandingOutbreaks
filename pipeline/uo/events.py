@@ -712,7 +712,8 @@ def normalize_reports(reports: list[dict], normalizer: DiseaseNormalizer, geocod
             did, alias = normalizer.normalize(r["title"])
         if did is None:
             did = "other"
-            if fold(dpart) not in normalizer.reviewed_unclassified:
+            # notices write "WHO’s" with a curly apostrophe, the reviewed list with a straight one
+            if fold(dpart.replace("’", "'")) not in normalizer.reviewed_unclassified:
                 unmapped.append(dpart)
         r["disease"], r["disease_alias"], r["disease_name_in_source"] = did, alias, dpart
         if not countries and r.get("countries_hint"):
