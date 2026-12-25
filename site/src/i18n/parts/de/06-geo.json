@@ -55,7 +55,7 @@
   "search.label": "Krankheiten, Länder und Ausbrüche suchen",
   "search.placeholder": "Suchen…",
   "search.results": "Suchergebnisse",
-  "search.none": "Keine Treffer. Versuchen Sie es mit einer Krankheit oder einem Land.",
+  "search.none": "Keine Seite passt zu diesen Wörtern. Versuchen Sie nur einen Krankheits- oder Ländernamen, zum Beispiel „Cholera“.",
   "search.count": "{n, plural, =0 {Keine Ergebnisse} one {# Ergebnis} other {# Ergebnisse}}",
   "search.combo": "{disease} in {place}",
   "search.kind.disease": "Krankheit",

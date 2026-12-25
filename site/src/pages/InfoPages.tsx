@@ -28,7 +28,7 @@ function useDatasetJsonLd() {
     return () => { el?.remove(); };
   }, []);
 }
-function Positioning() { return <div class="notice" role="note"><b>{t('footer.positioning')}</b></div>; }
+function Positioning() { return <p class="lead">{t('footer.positioning')} {t('footer.independent')}</p>; }
 
 export function Changes() {
   const { core, route } = useApp();
@@ -107,7 +107,7 @@ export function Changelog() {
       <h1>{t('changelog.title')}</h1>
       <p class="lead">{t('changelog.lead')}</p>
       {!cl.data.entries.length && <p class="muted">{t('changes.none')}</p>}
-      <ul class="list">{cl.data.entries.map((e: any) => <li key={e.date + e.title}><div class="row"><b>{date(e.date, 'long')} — {e.title}</b><span class="badge">{t('changetype.' + e.type)}</span></div><div class="small" style={{ whiteSpace: 'pre-wrap' }}>{e.body}</div><div class="small muted"><code>{e.file}</code></div></li>)}</ul>
+      <ul class="list">{cl.data.entries.map((e: any) => <li key={e.date + e.title}><div class="row"><b>{date(e.date, 'long')}: {e.title}</b><span class="badge">{t('changetype.' + e.type)}</span></div><div class="small" style={{ whiteSpace: 'pre-wrap' }}>{e.body}</div><div class="small muted"><code>{e.file}</code></div></li>)}</ul>
     </>
   );
 }
@@ -250,7 +250,7 @@ export function Cite() {
       <p class="lead">{t('cite.lead')}</p>
       <h2>{t('cite.version')}</h2>
       <pre style={{ whiteSpace: 'pre-wrap' }}>{text}</pre>
-      {id.doi ? <p><Ext url={'https://doi.org/' + id.doi}><img alt={'DOI ' + id.doi} src={`data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="220" height="20"><rect width="40" height="20" fill="#555"/><rect x="40" width="180" height="20" fill="#0b6e75"/><text x="8" y="14" fill="#fff" font-family="sans-serif" font-size="11">DOI</text><text x="46" y="14" fill="#fff" font-family="sans-serif" font-size="11">${id.doi}</text></svg>`)}`} /></Ext></p> : <div class="notice">{t('cite.noDoi')}</div>}
+      {id.doi ? <p><Ext url={'https://doi.org/' + id.doi}><img alt={'DOI ' + id.doi} src={`data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="220" height="20"><rect width="40" height="20" fill="#555"/><rect x="40" width="180" height="20" fill="#1a3a7a"/><text x="8" y="14" fill="#fff" font-family="sans-serif" font-size="11">DOI</text><text x="46" y="14" fill="#fff" font-family="sans-serif" font-size="11">${id.doi}</text></svg>`)}`} /></Ext></p> : <div class="notice">{t('cite.noDoi')}</div>}
       <Paras base="cite.how" />
       <h2>{t('cite.sourcesTitle')}</h2>
       <ul>{Object.values(core.sources).filter((s) => !['derived', 'literature'].includes(s.kind)).map((s) => <li key={s.id}>{s.citation} <span class="small muted">({s.license})</span></li>)}</ul>

@@ -8,7 +8,7 @@ import { placeName } from '../lib/series';
 import { CHART, FONT } from '../lib/theme';
 import { ContextLinks } from '../components/ContextLinks';
 import { EventCite, EventRow, EventSummary, StatusBadge, eventPlaces, eventProv, eventStatement } from '../components/Events';
-import { FeedLink } from '../components/FeedLink';
+import { FeedLink, FeedSection } from '../components/FeedLink';
 import { ErrorBox, Ext, HowToRead, Loading, diseaseName, useAsync } from '../components/Layout';
 import { LazyMap } from '../components/LazyMap';
 import { SourceChip, useApp } from '../components/SourceChip';
@@ -36,12 +36,12 @@ export function Outbreaks() {
   const all = idx.data?.events ?? [];
   const diseases = Array.from(new Set(all.map((e) => e.disease))).sort();
   const countries = Array.from(new Set(all.flatMap((e) => e.countries))).sort((a, b) => placeName(core, a).localeCompare(placeName(core, b)));
-  const prov = { title: t('outbreaks.title'), origin: 'site-derived' as const, sourceIds: Array.from(new Set(events.flatMap((e) => e.source_ids))), asOf: all.map((e) => e.last_report).sort().pop() ?? null, snapshotId: route.snapshot ?? core.manifest.snapshot_id, method: { name: 'active_rank', version: idx.data?.methods?.ranking?.version ?? '2', params: idx.data?.methods?.ranking?.weights } };
+  const prov = { title: t('outbreaks.title'), origin: 'site-derived' as const, sourceIds: Array.from(new Set(events.flatMap((e) => e.source_ids))), asOf: all.map((e) => e.last_report).sort().pop() ?? null, asOfKind: 'published' as const, snapshotId: route.snapshot ?? core.manifest.snapshot_id, method: { name: 'active_rank', version: idx.data?.methods?.ranking?.version ?? '2', params: idx.data?.methods?.ranking?.weights } };
   return (
     <>
       <h1>{t('outbreaks.title')}</h1>
-      <p class="small"><a href={href(route, 'spread')}>{t('spread.title')}</a>: {t('spread.isReportingShort')}</p>
       <p class="lead">{t('outbreaks.lead')}</p>
+      <p><a href={href(route, 'spread')}>{t('spread.open')}</a></p>
       <FeedLink kind="all" />
       <div class="tools" role="group" aria-label={t('overview.filters')}>
         <label>{t('filter.disease')} <select value={fd} onChange={(e) => setParams({ d: (e.target as HTMLSelectElement).value || null })}><option value="">{t('filter.any')}</option>{diseases.map((d) => <option key={d} value={d}>{diseaseName(core, d)}</option>)}</select></label>
@@ -91,7 +91,7 @@ function EventTimeline({ events, total }: { events: EventIdx[]; total: number })
         {events.map((e) => {
           const a = pos(Date.parse(e.first_report)); const b = pos(Date.parse(e.last_report));
           const clipped = Date.parse(e.first_report) < start;
-          const label = `${diseaseName(core, e.disease)} — ${eventPlaces(core, e)}`;
+          const label = `${diseaseName(core, e.disease)}, ${eventPlaces(core, e)}`;
           return (
             <li key={e.event_id}>
               <a href={href(route, 'outbreak/' + e.event_id)} aria-label={t('evtl.row', { label, first: date(e.first_report, 'long'), last: date(e.last_report, 'long'), n: e.n_reports })}>
@@ -132,14 +132,14 @@ function NoticeDots({ reports, sources }: { reports: any[]; sources: Record<stri
         <text x={L} y={H - 8} font-size={CHART.text} fill={CHART.axis}>{date(reports[0].published)}</text>
         <text x={W - R} y={H - 8} text-anchor="end" font-size={CHART.text} fill={CHART.axis}>{date(reports[reports.length - 1].published)}</text>
         {reports.map((r, i) => (
-          <g key={r.report_id} tabIndex={0} role="img" aria-label={`${date(r.published, 'long')}: ${r.title}. ${vals[i] !== null ? t('timeline.stated', { n: num(vals[i]) }) + ' “' + r.counts.cases.quote + '”' : t('timeline.noCount')}`}
+          <g key={r.report_id} {...{ tabindex: 0 }} role="img" aria-label={`${date(r.published, 'long')}: ${r.title}. ${vals[i] !== null ? t('timeline.stated', { n: num(vals[i]) }) + ' “' + r.counts.cases.quote + '”' : t('timeline.noCount')}`}
             onFocus={() => setTip(i)} onBlur={() => setTip(null)} onMouseEnter={() => setTip(i)} onMouseLeave={() => setTip(null)} style={{ outline: 'none' }}>
             <circle cx={x(r)} cy={y(vals[i])} r={tip === i ? 7 : 5} fill={vals[i] === null ? CHART.paper : CHART.accent} stroke={tip === i ? CHART.ink : CHART.accent} stroke-width={tip === i ? 2.5 : 1.5} />
           </g>
         ))}
       </svg>
       <p class="small" aria-live="polite" style={{ minHeight: '3.2em' }}>
-        {cur ? <><b>{date(cur.published, 'long')}</b> · {sources[cur.source_id]?.short_name} · {cur.title}. {cur.counts?.cases ? <>{t('timeline.stated', { n: num(cur.counts.cases.value) })} <q class="quote">{cur.counts.cases.quote}</q></> : t('timeline.noCount')}</> : <span class="muted">{t('timeline.hint')}</span>}
+        {cur ? <><b>{date(cur.published, 'long')}</b> · {sources[cur.source_id]?.short_name} · {cur.title}. {cur.counts?.cases ? <>{t('timeline.stated', { n: num(cur.counts.cases.value) })} <q class="quote" lang="en">{cur.counts.cases.quote}</q></> : t('timeline.noCount')}</> : <span class="muted">{t('timeline.hint')}</span>}
       </p>
       <HowToRead><p>{t('timeline.means')}</p></HowToRead>
     </div>
@@ -169,7 +169,7 @@ function CountryFigures({ e }: { e: any }) {
             <th scope="row">{placeName(core, iso3)}</th>
             <td class="n">{c.cases ? num(c.cases.value) : '–'}</td>
             <td class="n">{c.deaths ? num(c.deaths.value) : '–'}</td>
-            <td class="small"><q class="quote">{any.quote}</q> <span class="muted">{t('chip.asOf', { date: date(any.as_of) })}</span> <ReadingBadge c={any} /> <Ext url={any.url}>{t('event.originalNotice')}</Ext></td>
+            <td class="small"><q class="quote" lang="en">{any.quote}</q> <span class="muted">{t('event.countFrom', { date: date(any.as_of) })}</span> <ReadingBadge c={any} /> <Ext url={any.url}>{t('event.originalNotice')}</Ext></td>
           </tr>
         ); })}</tbody>
       </table></div>
@@ -190,14 +190,13 @@ export function StoryKit({ id }: { id: string }) {
   const e = ev.data;
   const brief: EventIdx = { ...(e as any), n_reports: e.reports.length, latest_url: e.reports[e.reports.length - 1].url, latest_title: e.reports[e.reports.length - 1].title };
   const prov = { ...eventProv(core, brief, route.snapshot), sourceIds: e.source_ids as string[] };
-  const title = `${diseaseName(core, e.disease)} — ${eventPlaces(core, brief)}`;
+  const title = `${diseaseName(core, e.disease)}, ${eventPlaces(core, brief)}`;
   const page = absoluteUrl(href(route, 'outbreak/' + id));
   const cite = citeText(core, prov, title, undefined, eventStatement(core, brief), href(route, 'outbreak/' + id));
   const reports = (e.reports as any[]).slice().reverse();
   const cc = Object.entries((e.country_counts ?? {}) as Record<string, any>);
   return (
     <article class="prose kit" data-testid="story-kit">
-      <p class="kicker">{t('kit.kicker')}</p>
       <h1>{title}</h1>
       <p class="lead">{t('kit.lead', { n: e.reports.length, first: date(e.first_report, 'long'), last: date(e.last_report, 'long') })}</p>
       <p class="chipline"><SourceChip prov={prov} />
@@ -211,10 +210,10 @@ export function StoryKit({ id }: { id: string }) {
         <dt>{t('kit.where')}</dt><dd>{e.countries.length ? (e.countries as string[]).map((c) => placeName(core, c)).join(', ') : t('event.scope.none')}</dd>
         <dt>{t('kit.firstNotice')}</dt><dd>{date(e.first_report, 'long')}</dd>
         <dt>{t('outbreak.lastReport')}</dt><dd>{date(e.last_report, 'long')} ({t('outbreak.daysAgo', { n: e.days_since_last_report })})</dd>
-        <dt>{t('outbreak.status')}</dt><dd>{t('status.' + e.status)}. {t('status.' + e.status + '.explain')}{e.status_quote && <> <q class="quote">{e.status_quote}</q></>}</dd>
-        <dt>{t('outbreak.cases')}</dt><dd>{e.cases ? <><b>{num(e.cases.value)}</b> ({t('def.' + e.cases.case_definition)}), {t('chip.asOf', { date: date(e.cases.as_of, 'long') })}. {t('briefing.states')} <q class="quote">{e.cases.quote}</q> <ReadingBadge c={e.cases} /></> : t('outbreak.notStated')}</dd>
-        <dt>{t('outbreak.deaths')}</dt><dd>{e.deaths ? <><b>{num(e.deaths.value)}</b>, {t('chip.asOf', { date: date(e.deaths.as_of, 'long') })}. {t('briefing.states')} <q class="quote">{e.deaths.quote}</q> <ReadingBadge c={e.deaths} /></> : t('outbreak.notStated')}</dd>
-        {cc.map(([iso3, c]) => <div key={iso3} style={{ display: 'contents' }}><dt>{placeName(core, iso3)}</dt><dd>{[c.cases && `${num(c.cases.value)} ${t('outbreak.cases').toLocaleLowerCase()}`, c.deaths && `${num(c.deaths.value)} ${t('outbreak.deaths').toLocaleLowerCase()}`].filter(Boolean).join(', ')}. <q class="quote">{(c.cases ?? c.deaths).quote}</q> <ReadingBadge c={c.cases ?? c.deaths} /></dd></div>)}
+        <dt>{t('outbreak.status')}</dt><dd>{t('status.' + e.status)}. {t('status.' + e.status + '.explain')}{e.status_quote && <> <q class="quote" lang="en">{e.status_quote}</q></>}</dd>
+        <dt>{t('outbreak.cases')}</dt><dd>{e.cases ? <><b>{num(e.cases.value)}</b> ({t('def.' + e.cases.case_definition)}), {t('event.countFrom', { date: date(e.cases.as_of, 'long') })}. {t('briefing.states')} <q class="quote" lang="en">{e.cases.quote}</q> <ReadingBadge c={e.cases} /></> : t('outbreak.notStated')}</dd>
+        <dt>{t('outbreak.deaths')}</dt><dd>{e.deaths ? <><b>{num(e.deaths.value)}</b>, {t('event.countFrom', { date: date(e.deaths.as_of, 'long') })}. {t('briefing.states')} <q class="quote" lang="en">{e.deaths.quote}</q> <ReadingBadge c={e.deaths} /></> : t('outbreak.notStated')}</dd>
+        {cc.map(([iso3, c]) => <div key={iso3} style={{ display: 'contents' }}><dt>{placeName(core, iso3)}</dt><dd>{[c.cases && `${num(c.cases.value)} ${t('outbreak.cases').toLocaleLowerCase()}`, c.deaths && `${num(c.deaths.value)} ${t('outbreak.deaths').toLocaleLowerCase()}`].filter(Boolean).join(', ')}. <q class="quote" lang="en">{(c.cases ?? c.deaths).quote}</q> <ReadingBadge c={c.cases ?? c.deaths} /></dd></div>)}
       </dl>
       <p class="notice" role="note">{t('kit.check')}</p>
 
@@ -223,7 +222,7 @@ export function StoryKit({ id }: { id: string }) {
         {reports.map((r) => (
           <li key={r.report_id}>
             <b>{date(r.published, 'long')}</b> · {core.sources[r.source_id]?.short_name}: <Ext url={r.url}>{r.title}</Ext>
-            {(r.counts?.cases || r.counts?.deaths) && <div class="small">{t('outbreak.stated')} {r.counts.cases && <q class="quote">{r.counts.cases.quote}</q>} {r.counts.deaths && <q class="quote">{r.counts.deaths.quote}</q>}</div>}
+            {(r.counts?.cases || r.counts?.deaths) && <div class="small">{t('outbreak.stated')} {r.counts.cases && <q class="quote" lang="en">{r.counts.cases.quote}</q>} {r.counts.deaths && <q class="quote" lang="en">{r.counts.deaths.quote}</q>}</div>}
             {(r.route_quotes?.length > 0 || r.onset_quotes?.length > 0) && <div class="small">{[...(r.route_quotes ?? []), ...(r.onset_quotes ?? [])].slice(0, 2).map((q: string) => <q class="quote" key={q}>{q}</q>)}</div>}
           </li>
         ))}
@@ -277,7 +276,7 @@ export function Outbreak({ id }: { id: string }) {
   const prov = eventProv(core, briefE, route.snapshot);
   const names: Record<string, string> = {}; for (const s of Object.values(core.sources)) names['src:' + s.id] = s.short_name;
   const points = (e.locations as any[]).filter((l) => l.lon !== null).map((l, i) => ({ id: String(i), lon: l.lon, lat: l.lat, label: l.name, precision: l.precision, sources: l.source_ids ?? ['geonames'], radius: l.precision === 'country' ? 11 : l.precision === 'admin1' ? 8 : 6, color: l.precision === 'country' ? '#b89c4a' : l.precision === 'admin1' ? '#7a5c00' : '#3b2e00', sub: l.note }));
-  const title = `${diseaseName(core, e.disease)} — ${eventPlaces(core, briefE)}`;
+  const title = `${diseaseName(core, e.disease)}, ${eventPlaces(core, briefE)}`;
   return (
     <>
       <div class="row"><h1>{title}</h1><WatchButton item={{ kind: 'event', event: id }} /></div>
@@ -289,12 +288,12 @@ export function Outbreak({ id }: { id: string }) {
             <EventSummary e={briefE} core={core} />
             <div class="readouts">
               <div>{t('outbreak.status')}<b>{t('status.' + e.status)}</b><span class="small">{t('statusbasis.' + e.status_basis)}</span></div>
-              <div>{t('outbreak.cases')}<b>{e.cases ? num(e.cases.value) : '–'}</b><span class="small">{e.cases ? <>{GLOSSARY.includes(e.cases.case_definition) ? <a href={href(route, 'glossary') + '#' + e.cases.case_definition} title={t('glossary.what')}>{t('def.' + e.cases.case_definition)}</a> : t('def.' + e.cases.case_definition)} · {t('chip.asOf', { date: date(e.cases.as_of) })} · {e.cases.review ? t('review.' + e.cases.review.action, { date: e.cases.review.date ? date(e.cases.review.date) : '' }) : <a href={href(route, 'glossary') + '#automated-reading'} title={t('glossary.what')}>{t('event.auto')}</a>}</> : t('outbreak.notStated')}</span></div>
-              <div>{t('outbreak.deaths')}<b>{e.deaths ? num(e.deaths.value) : '–'}</b><span class="small">{e.deaths ? t('chip.asOf', { date: date(e.deaths.as_of) }) : t('outbreak.notStated')}</span></div>
+              <div>{t('outbreak.cases')}<b>{e.cases ? num(e.cases.value) : '–'}</b><span class="small">{e.cases ? <>{GLOSSARY.includes(e.cases.case_definition) ? <a href={href(route, 'glossary') + '#' + e.cases.case_definition} title={t('glossary.what')}>{t('def.' + e.cases.case_definition)}</a> : t('def.' + e.cases.case_definition)} · {t('event.countFrom', { date: date(e.cases.as_of) })} · {e.cases.review ? t('review.' + e.cases.review.action, { date: e.cases.review.date ? date(e.cases.review.date) : '' }) : <a href={href(route, 'glossary') + '#automated-reading'} title={t('glossary.what')}>{t('event.auto')}</a>}</> : t('outbreak.notStated')}</span></div>
+              <div>{t('outbreak.deaths')}<b>{e.deaths ? num(e.deaths.value) : '–'}</b><span class="small">{e.deaths ? t('event.countFrom', { date: date(e.deaths.as_of) }) : t('outbreak.notStated')}</span></div>
               <div>{t('outbreak.lastReport')}<b>{date(e.last_report)}</b><span class="small">{t('outbreak.daysAgo', { n: e.days_since_last_report })}</span></div>
             </div>
-            {e.status !== 'declared_over' && Object.keys(e.countries_over ?? {}).length > 0 && <div data-testid="over-in">{Object.entries(e.countries_over as Record<string, any>).map(([c, v]) => <p class="small" key={c}>{t('outbreak.overIn', { place: placeName(core, c) })} <q class="quote">{v.quote}</q> <Ext url={v.url}>{t('event.originalNotice')}</Ext></p>)}</div>}
-            {e.status_quote && <p class="small">{t('outbreak.statusQuote')} <q class="quote">{e.status_quote}</q></p>}
+            {e.status !== 'declared_over' && Object.keys(e.countries_over ?? {}).length > 0 && <div data-testid="over-in">{Object.entries(e.countries_over as Record<string, any>).map(([c, v]) => <p class="small" key={c}>{t('outbreak.overIn', { place: placeName(core, c) })} <q class="quote" lang="en">{v.quote}</q> <Ext url={v.url}>{t('event.originalNotice')}</Ext></p>)}</div>}
+            {e.status_quote && <p class="small">{t('outbreak.statusQuote')} <q class="quote" lang="en">{e.status_quote}</q></p>}
             <CountryFigures e={e} />
             <HowToRead><p>{t('outbreak.countsNote')}</p></HowToRead>
             <div class="btnrow"><EventCite e={{ ...briefE, cases: e.cases, deaths: e.deaths, counts_suppressed: e.counts_suppressed }} /></div>
@@ -307,7 +306,7 @@ export function Outbreak({ id }: { id: string }) {
                 <li key={r.report_id}>
                   <div class="row"><b>{date(r.published, 'long')}</b><span class="badge">{core.sources[r.source_id]?.short_name}</span></div>
                   <div><Ext url={r.url}>{r.title}</Ext> <span class="small muted">({t('outbreak.sourceTitle')})</span></div>
-                  {(r.counts?.cases || r.counts?.deaths) && <div class="small muted">{t('outbreak.stated')} {r.counts.cases && <q class="quote">{r.counts.cases.quote}</q>} {r.counts.deaths && <q class="quote">{r.counts.deaths.quote}</q>}</div>}
+                  {(r.counts?.cases || r.counts?.deaths) && <div class="small muted">{t('outbreak.stated')} {r.counts.cases && <q class="quote" lang="en">{r.counts.cases.quote}</q>} {r.counts.deaths && <q class="quote" lang="en">{r.counts.deaths.quote}</q>}</div>}
                   {analyst && <div class="small muted"><code>{r.report_id}</code> · <code>{r.raw_record_ref}</code> · {t('outbreak.modified')} {r.last_modified}</div>}
                 </li>
               ))}
@@ -336,10 +335,7 @@ export function Outbreak({ id }: { id: string }) {
               <ul class="list small">{(e.linked_series as any[]).map((l) => <li key={l.iso3}><a href={href(route, 'place/' + l.iso3, { d: l.disease })}>{diseaseName(core, l.disease)} · {placeName(core, l.iso3)}</a></li>)}</ul></section>
           )}
           {analyst && <section class="card"><h2>{t('rank.title')}</h2><p class="small">{t('rank.formula')}</p><dl class="small" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '2px 12px' }}>{Object.entries(e.rank.components).map(([k, v]) => <><dt>{t('rank.' + k)}</dt><dd>{(v as number).toFixed(3)}</dd></>)}<dt><b>{t('rank.score')}</b></dt><dd><b>{e.rank.score.toFixed(3)}</b></dd></dl><p class="small muted">{e.quality_flags.map((q: string) => t('qf.' + q)).join(' · ')}</p></section>}
-          <section class="card"><h2>{t('feed.title')}</h2>
-            <FeedLink kind="disease" id={e.disease} name={diseaseName(core, e.disease)} />
-            {(e.countries as string[]).slice(0, 4).map((c) => <FeedLink key={c} kind="place" id={c} name={placeName(core, c)} />)}
-          </section>
+          <FeedSection disease={e.disease} places={(e.countries as string[]).slice(0, 4)} />
           <ContextLinks disease={e.disease} iso3={e.countries[0]} />
         </div>
       </div>

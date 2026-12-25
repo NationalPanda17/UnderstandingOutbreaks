@@ -109,14 +109,11 @@ function Home() {
   return (
     <>
       <SimBanner />
-      <div class="grid three">
-        <section class="card simwrap"><h2>{t('learn.sandbox')}</h2><p>{t('learn.sandboxDesc')}</p><a class="btn primary" href={href(route, 'learn/sim/basic')}>{t('learn.openSandbox')}</a></section>
-        <section class="card"><h2>{t('learn.lessons')}</h2><p>{t('learn.lessonsDesc')}</p><a class="btn" href={href(route, 'learn/paths')}>{t('learn.startPath')}</a></section>
-        <section class="card"><h2>{t('lesson.reporting-lag.title')}</h2><p>{t('learn.obsDesc')}</p><a class="btn" href={href(route, 'learn/lesson/reporting-lag')}>{t('learn.openLesson')}</a></section>
-        <section class="card"><h2>{t('learn.challenges')}</h2><p>{t('learn.challengesDesc')}</p><a class="btn" href={href(route, 'learn/challenges')}>{t('learn.challenges')}</a></section>
-        <section class="card simwrap"><h2>{t('learn.advanced')}</h2><p>{t('learn.advancedLead')}</p><a class="btn" href={href(route, 'learn/advanced')}>{t('learn.advanced')}</a></section>
-        <section class="card"><h2>{t('learn.teach')}</h2><p>{t('learn.teachDesc')}</p><a class="btn" href={href(route, 'learn/teach')}>{t('learn.teach')}</a></section>
-      </div>
+      <p><a class="btn primary" href={href(route, 'learn/sim/basic')}>{t('learn.openSandbox')}</a></p>
+      <dl class="index">
+        {([['learn/sim/basic', 'learn.sandbox', 'learn.sandboxDesc'], ['learn/paths', 'learn.lessons', 'learn.lessonsDesc'], ['learn/lesson/reporting-lag', 'lesson.reporting-lag.title', 'learn.obsDesc'], ['learn/challenges', 'learn.challenges', 'learn.challengesDesc'], ['learn/advanced', 'learn.advanced', 'learn.advancedLead'], ['learn/teach', 'learn.teach', 'learn.teachDesc']] as const)
+          .map(([path, title, text]) => <div key={path}><dt><a href={href(route, path)}>{t(title)}</a></dt><dd>{t(text)}</dd></div>)}
+      </dl>
       <h2>{t('learn.separate')}</h2><p class="muted">{t('learn.separateBody')}</p>
     </>
   );

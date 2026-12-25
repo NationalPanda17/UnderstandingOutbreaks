@@ -95,7 +95,7 @@ function EventDiff({ a, b }: { a: string; b: string }) {
       <p class="sub">{t('evdiff.lead')}</p>
       <h3>{t('evdiff.count', { n: rows.length })}</h3>
       {rows.length > 0 && <div class="tablewrap" tabIndex={0}><table class="data"><thead><tr><th scope="col">{t('evdiff.event')}</th><th scope="col">{t('diff.kind')}</th><th scope="col">{snapLabel(a)}</th><th scope="col">{snapLabel(b)}</th></tr></thead>
-        <tbody>{rows.slice(0, 200).map((r) => <tr key={r.event_id}><th scope="row"><a href={href(route, 'outbreak/' + r.event_id)}>{diseaseName(core, r.disease)} — {places(r.countries)}</a></th>
+        <tbody>{rows.slice(0, 200).map((r) => <tr key={r.event_id}><th scope="row"><a href={href(route, 'outbreak/' + r.event_id)}>{diseaseName(core, r.disease)}, {places(r.countries)}</a></th>
           <td>{r.kind === 'new' ? t('diff.kind.new') : r.what.map((w) => t('evdiff.what.' + w)).join(', ')}</td><td class="small">{cell(r.before)}</td><td class="small">{cell(r.after)}</td></tr>)}</tbody></table></div>}
       <p class="small muted">{t('evdiff.note')}</p>
     </section>

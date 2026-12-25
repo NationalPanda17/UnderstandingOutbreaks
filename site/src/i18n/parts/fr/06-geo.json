@@ -55,7 +55,7 @@
   "search.label": "Rechercher des maladies, des pays et des flambées",
   "search.placeholder": "Rechercher…",
   "search.results": "Résultats de la recherche",
-  "search.none": "Aucun résultat. Essayez le nom d’une maladie ou d’un pays.",
+  "search.none": "Aucune page ne correspond à ces mots. Essayez seulement un nom de maladie ou de pays, par exemple « choléra ».",
   "search.count": "{n, plural, =0 {Aucun résultat} one {# résultat} other {# résultats}}",
   "search.combo": "{disease} : {place}",
   "search.kind.disease": "Maladie",

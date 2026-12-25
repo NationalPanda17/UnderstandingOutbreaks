@@ -571,13 +571,14 @@ describe('home summary, update history, weekly briefing, exported images', () =>
     expect(weekTitle('2027-W01')).toEqual({ n: 1, year: '2027' });
   });
 
-  it('every exported image ends with the same band: the mark, the site name, the data date and the address', () => {
+  it('every exported image ends with the same band: the mark, the site name, the data date and the address', async () => {
+    const { MARK_PATH } = await import('../src/lib/theme');
     const svg = composeExportSVG({ svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"></svg>', width: 700, height: 300 },
       { title: 'T', sourceLine: 'Source: X', licenseLine: 'License: Y', asOf: '2026-11-18', shortUrl: 'example.org' });
     const tail = svg.slice(svg.lastIndexOf('<line'));
     expect(tail).toContain('Understanding Outbreaks');
     expect(tail).toContain('Data as of 2026-11-18 · example.org');
-    expect(tail).toContain('<rect width="32" height="32"');
+    expect(tail).toContain(MARK_PATH);
     expect(svg).toContain('Source: X');
   });
 });
@@ -619,5 +620,69 @@ describe('changes shown in a weekly briefing', () => {
   it('never lists yearly figures or a previous figure the source did not state', async () => {
     const { shownMovers } = await import('../src/lib/series');
     expect(shownMovers([{ ...m, skey: 'w', prev_value: 100 }, { ...m, skey: 'y', prev_value: 100 }, { ...m, skey: 'w' }, { ...m, skey: 'gone', prev_value: 100 }], type)).toHaveLength(1);
+  });
+});
+
+describe('found by the design review of 24 December 2026', () => {
+  it('search answers natural phrases, and never drops the only word', async () => {
+    const { entry, search } = await import('../src/lib/search');
+    const list = [entry('disease', 'ebola', 'Ebola disease', 'disease/ebola'), entry('place', 'KEN', 'Kenya', 'place/KEN'), entry('page', 'outbreaks', 'Outbreaks', 'outbreaks')];
+    const top = (q: string) => search(q, list, (d, p) => `${d} in ${p}`)[0]?.label;
+    expect(top('is there ebola')).toBe('Ebola disease');
+    expect(top('ebola outbreak in kenya')).toBe('Ebola disease in Kenya');
+    expect(top('hay ébola')).toBe('Ebola disease');
+    expect(top('outbreaks')).toBe('Outbreaks');
+    expect(top('zzz')).toBeUndefined();
+    // full country names that share words with a disease ("Crimean-Congo haemorrhagic fever")
+    const congo = [entry('disease', 'cchf', 'Crimean-Congo haemorrhagic fever', 'disease/cchf'), entry('place', 'COG', 'Republic of the Congo', 'place/COG'),
+      entry('place', 'COD', 'DR Congo', 'place/COD', ['Democratic Republic of the Congo', 'DRC']), entry('place', 'LAO', "Lao People's Democratic Republic", 'place/LAO'), entry('disease', 'ebola', 'Ebola disease', 'disease/ebola')];
+    const first = (q: string) => search(q, congo, (d, p) => `${d} in ${p}`)[0]?.path;
+    expect(first('republic of the congo')).toBe('place/COG');
+    expect(first('democratic republic of the congo')).toBe('place/COD');
+    expect(search('drc ebola', congo, (d, p) => `${d} in ${p}`)[0]?.label).toBe('Ebola disease in DR Congo');
+  });
+
+  it('dates a source that is a notice as published, never as the date of the data', async () => {
+    const { suggestedCitation } = await import('../src/lib/prov');
+    const core = { sources: {} } as any; const base = { title: 'T', origin: 'site-derived', sourceIds: ['x'], asOf: '2026-12-18', snapshotId: 's' } as any;
+    expect(suggestedCitation(core, { ...base, asOfKind: 'published' })).toContain('Latest notice published 2026-12-18.');
+    expect(suggestedCitation(core, base)).toContain('Data as of 2026-12-18.');
+  });
+
+  it('a count read from a notice is dated as the notice, not as the day the figure describes', () => {
+    for (const f of ['src/pages/OutbreakPages.tsx', 'src/components/Events.tsx']) expect(readFileSync(join(__dirname, '..', f), 'utf8')).not.toContain('chip.asOf');
+  });
+
+  it('names countries where the outbreak has ended, and nothing for data written before that was listed', async () => {
+    const { h, render } = await import('preact'); const { OverIn } = await import('../src/components/Events'); const { AppCtx } = await import('../src/components/SourceChip');
+    const core = { places: { NGA: { iso3: 'NGA', iso2: 'NG', name: 'Nigeria' } } };
+    const show = (e: any) => { const el = document.createElement('div'); render(h(AppCtx.Provider, { value: { core, route: {} } as any }, h(OverIn, { e })), el); return el.textContent; };
+    expect(show({ status: 'reported', countries_over: ['NGA'] })).toBe('Declared over in Nigeria');
+    expect(show({ status: 'reported' })).toBe('');
+  });
+});
+
+describe('dates taken from official notices', () => {
+  it('keep that wording in captions and downloaded images', () => {
+    const core = { sources: {} } as any;
+    const p: Prov = { title: 'T', origin: 'site-derived', sourceIds: ['x'], asOf: '2026-12-18', asOfKind: 'published', snapshotId: 's' };
+    const svg = composeExportSVG({ svg: '<svg width="100" height="50" viewBox="0 0 100 50"></svg>', width: 100, height: 50 } as any, imageMeta(core, p, 'T'));
+    for (const out of [caption(core, p, 'T'), String((svg as any).svg ?? svg)]) { expect(out).toContain('Latest notice published 2026-12-18'); expect(out).not.toContain('Data as of'); }
+  });
+  it('are always marked as notice dates, never as retrieval dates', async () => {
+    const { readFileSync, readdirSync } = await import('node:fs');
+    const files = ['src/pages', 'src/components'].flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.tsx')).map((f) => `${d}/${f}`));
+    const lines = files.flatMap((f) => readFileSync(f, 'utf8').split('\n').filter((l) => /asOf: [^,]*last_report/.test(l)).map((l) => ({ f, l })));
+    expect(lines.length).toBeGreaterThan(2);
+    for (const { f, l } of lines) expect(l, f).toContain("asOfKind: 'published'");
+  });
+});
+
+describe('what happened, in data written before the sentence was read', () => {
+  it('says nothing about a notice nobody has read for a sentence, and says so when one was read without result', async () => {
+    const { h, render } = await import('preact'); const { EventWhat } = await import('../src/components/Events'); const { AppCtx } = await import('../src/components/SourceChip');
+    const show = (e: any) => { const el = document.createElement('div'); render(h(AppCtx.Provider, { value: { core: { sources: {} }, route: {} } as any }, h(EventWhat, { e })), el); return el.textContent; };
+    expect(show({ cases: null })).toBe('');
+    expect(show({ cases: null, what: null })).toContain('does not say in one short sentence');
   });
 });

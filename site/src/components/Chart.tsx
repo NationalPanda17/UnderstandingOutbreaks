@@ -6,7 +6,7 @@
 import { scaleLinear, scaleLog } from 'd3-scale';
 import { CHART, FONT } from '../lib/theme';
 import { line as d3line } from 'd3-shape';
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { num, periodLabel, smart, t } from '../lib/i18n';
 import type { SeriesData } from '../lib/transforms';
 
@@ -38,18 +38,31 @@ export interface ChartProps {
   bars?: boolean;
   /** Fixed axis limits, so several small charts can share one scale (time mode: ISO dates). */
   domain?: { x0?: string; x1?: string; y1?: number };
+  /** Draw at the fixed width of downloaded images. */
+  printing?: boolean;
 }
+/** Width of downloaded images, and of a chart before its place on the page is known. */
+export const PRINT_WIDTH = 760;
 
 const ms = (p: string) => Date.parse(p + 'T00:00:00Z');
 
 export function Chart(props: ChartProps) {
   const { series, log, yLabel, xLabel, ariaLabel, marks, hline, bands, ribbons, compact } = props;
   const xMode = props.xMode ?? 'time';
-  const W = 760; const H = props.height ?? (compact ? 220 : 340);
-  const M = { t: 14, r: 16, b: xLabel ? 46 : 32, l: 56 };
   const [hover, setHover] = useState<number | null>(null);
   const [brush, setBrush] = useState<[number, number] | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(PRINT_WIDTH);
+  useLayoutEffect(() => {
+    const el = wrap.current; if (!el || typeof ResizeObserver === 'undefined') return;
+    const fit = () => { const w = Math.round(el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft || '0') * 2); if (w > 0) setRoom(Math.max(260, w)); };
+    fit(); const o = new ResizeObserver(fit); o.observe(el); return () => o.disconnect();
+  }, []);
+  const W = props.printing ? PRINT_WIDTH : room;
+  const H = props.height ?? (compact ? 220 : Math.round(Math.min(420, Math.max(280, W * 0.42))));
+  // room at the left for the longest number on the axis; the unit is written above the axis, not along it
+  const top = Math.max(1, hline?.y ?? 0, props.domain?.y1 ?? 0, ...series.map((s) => s.v.reduce<number>((a, v) => (v !== null && v > a ? v : a), 0)));
+  const M = { t: yLabel ? 32 : 14, r: 16, b: xLabel ? 46 : 32, l: Math.max(38, 14 + smart(Math.ceil(top)).length * 7.5) };
 
   const model = useMemo(() => {
     const xs = (s: SeriesData) => (xMode === 'time' ? s.p.map(ms) : s.p.map((p, i) => (isNaN(Number(p)) ? i : Number(p))));
@@ -78,12 +91,20 @@ export function Chart(props: ChartProps) {
     const sy = useLog ? scaleLog().domain([Math.max(ymin * 0.8, 1e-6), y1 * 1.15]).range([H - M.b, M.t]).clamp(true)
       : scaleLinear().domain([0, y1 * 1.08]).range([H - M.b, M.t]).nice();
     return { data, sx, sy, x0, x1, useLog };
-  }, [series, xMode, log, H, ribbons, hline?.y, props.domain?.x0, props.domain?.x1, props.domain?.y1]);
+  }, [series, xMode, log, H, W, M.l, M.t, ribbons, hline?.y, props.domain?.x0, props.domain?.x1, props.domain?.y1]);
 
   const { data, sx, sy, useLog } = model;
-  const yTicks = (sy as any).ticks(useLog ? 4 : 5) as number[];
+  // axis numbers that would touch the one below are left out (a logarithmic axis is crowded near each power of ten)
+  // powers of ten are placed first, so that they are the ones that stay
+  const isTen = (v: number) => Math.abs(Math.log10(v) - Math.round(Math.log10(v))) < 1e-9;
+  const yTicks = ((sy as any).ticks(useLog ? 4 : 5) as number[]).sort((a, b) => (useLog ? Number(isTen(b)) - Number(isTen(a)) : 0) || a - b)
+    .reduce<number[]>((kept, v) => (kept.some((k) => Math.abs(sy(k) - sy(v)) < 18) ? kept : [...kept, v]), []).sort((a, b) => a - b);
+  // the warning on a simulation is never cut off: on a narrow chart it takes two lines
+  const warning = props.simulated ? t('sim.watermarkShort') : '';
+  const watermark = warning.length * 8.6 > W - M.l - M.r ? warning.split(' · ') : [warning];
+  const wmSize = Math.min(CHART.text, (W - M.l - M.r - 8) / (Math.max(1, ...watermark.map((x) => x.length)) * 0.76));
   const xTicks = useMemo(() => {
-    if (xMode === 'index') return sx.ticks(8).map((v) => ({ v, label: num(v) }));
+    if (xMode === 'index') return sx.ticks(Math.max(3, Math.min(8, Math.floor(W / 90)))).map((v) => ({ v, label: num(v) }));
     const span = model.x1 - model.x0; const day = 86400000;
     const out: { v: number; label: string }[] = [];
     const d = new Date(model.x0);
@@ -98,8 +119,10 @@ export function Chart(props: ChartProps) {
         c.setUTCMonth(c.getUTCMonth() + 1);
       }
     }
-    return out;
-  }, [model.x0, model.x1, xMode]);
+    // on a narrow screen labels are thinned out until they no longer touch
+    const max = Math.max(2, Math.floor((W - M.l - M.r) / 58)); const every = Math.ceil(out.length / max);
+    return out.filter((_, i) => i % every === 0);
+  }, [model.x0, model.x1, xMode, W]);
 
   // incomplete region: from the earliest incomplete period among the series to the right edge
   const incX = xMode === 'time' ? series.map((s) => s.incompleteFrom).filter((x): x is string => !!x && s_has(series, x)).sort()[0] : undefined;
@@ -135,7 +158,7 @@ export function Chart(props: ChartProps) {
 
   return (
     <div class="chart" ref={wrap}>
-      <svg ref={props.svgRef as any} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} tabIndex={0} onKeyDown={onKey as any}
+      <svg ref={props.svgRef as any} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} {...{ tabindex: 0 }} onKeyDown={onKey as any}
         onPointerMove={(e) => { const i = idxAt(e.clientX); setHover(i); if (brush && i !== null) setBrush([brush[0], i]); }}
         onPointerLeave={() => { setHover(null); }}
         onPointerDown={(e) => { if (props.onBrush) { const i = idxAt(e.clientX); if (i !== null) setBrush([i, i]); } }}
@@ -158,7 +181,7 @@ export function Chart(props: ChartProps) {
           </g>
         ))}
         <line x1={M.l} x2={W - M.r} y1={H - M.b} y2={H - M.b} stroke={CHART.rule} />
-        {yLabel && <text x={12} y={M.t + 2} font-size={CHART.text} fill={CHART.axis} transform={`rotate(-90 12 ${M.t + 2})`} text-anchor="end">{yLabel}</text>}
+        {yLabel && <text x={2} y={15} font-size={CHART.text} fill={CHART.axis}>{yLabel}</text>}
         {xLabel && <text x={(W + M.l - M.r) / 2} y={H - 6} font-size={CHART.text} fill={CHART.axis} text-anchor="middle">{xLabel}</text>}
         {(bands ?? []).map((b, i) => (
           <g key={'b' + i}>
@@ -169,7 +192,7 @@ export function Chart(props: ChartProps) {
         {incPx !== null && incPx < W - M.r && (
           <g data-testid="incomplete-region">
             <rect x={incPx} y={M.t} width={W - M.r - incPx} height={H - M.b - M.t} fill="url(#uo-hatch)" opacity="0.85"><title>{t('chart.incompleteTip')}</title></rect>
-            <text x={Math.min(incPx + 3, W - M.r - 4)} y={M.t + 11} font-size="10" fill="#555" text-anchor={incPx > W - 150 ? 'end' : 'start'}>{t('chart.incomplete')}</text>
+            <text x={Math.min(incPx + 3, W - M.r - 4)} y={M.t + 13} font-size={CHART.text} fill="#4b4f54" text-anchor={incPx > W - 150 ? 'end' : 'start'}>{t('chart.incomplete')}</text>
           </g>
         )}
         {(ribbons ?? []).map((r) => {
@@ -214,9 +237,9 @@ export function Chart(props: ChartProps) {
           <g key={'m' + i}><line x1={toX(m.x)} x2={toX(m.x)} y1={M.t} y2={H - M.b} stroke={CHART.note} stroke-dasharray="2 3" />
             <path d={`M${toX(m.x) - 5},${M.t} l10,0 l-5,7 z`} fill={CHART.note}><title>{m.label}</title></path></g>
         ))}
-        {props.simulated && <text x={W - M.r - 4} y={H - M.b - 6} text-anchor="end" font-size="11" font-weight="700" fill="#6a3d9a" opacity="0.9" letter-spacing="0.5">{t('sim.watermarkShort')}</text>}
+        {props.simulated && watermark.map((line, i) => <text key={'wm' + i} x={W - M.r - 4} y={H - M.b - 6 - (watermark.length - 1 - i) * 15} text-anchor="end" font-size={wmSize} font-weight="700" fill="#6a3d9a" stroke="#fff" stroke-width="3" paint-order="stroke" letter-spacing="0.3">{line}</text>)}
         {brush && longest.x.length > 0 && (
-          <rect data-noexport x={Math.min(sx(longest.x[brush[0]]), sx(longest.x[brush[1]]))} y={M.t} width={Math.abs(sx(longest.x[brush[1]]) - sx(longest.x[brush[0]]))} height={H - M.b - M.t} fill="#0b6e75" opacity="0.15" />
+          <rect data-noexport x={Math.min(sx(longest.x[brush[0]]), sx(longest.x[brush[1]]))} y={M.t} width={Math.abs(sx(longest.x[brush[1]]) - sx(longest.x[brush[0]]))} height={H - M.b - M.t} fill="#1a3a7a" opacity="0.15" />
         )}
         {hx !== null && <line data-noexport x1={sx(hx)} x2={sx(hx)} y1={M.t} y2={H - M.b} stroke={CHART.ink} stroke-width="1" opacity="0.5" />}
       </svg>

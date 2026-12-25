@@ -50,11 +50,11 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
   const J = (p) => JSON.parse(readFileSync(join(data, p), 'utf8'));
   const en = JSON.parse(readFileSync(join(root, 'src', 'i18n', 'locales', 'en.json'), 'utf8'));
   // ---- speed: the files every first view needs are announced in <head>, so the browser fetches them alongside the
-  // script instead of discovering them one after another (the two typefaces, and the English text bundle).
+  // script instead of discovering them one after another (the typeface, and the English text bundle).
   const assets = readdirSync(join(dist, 'assets'));
   const pick = (rx) => assets.find((f) => rx.test(f));
   const hints = [
-    [pick(/^inter-latin-wght-normal-.*\.woff2$/), 'font'], [pick(/^source-serif-4-latin-wght-normal-.*\.woff2$/), 'font'], [pick(/^en-.*\.js$/), 'module'],
+    [pick(/^public-sans-latin-wght-normal-.*\.woff2$/), 'font'], [pick(/^en-.*\.js$/), 'module'],
   ].filter(([f]) => f).map(([f, kind]) => (kind === 'font' ? `<link rel="preload" as="font" type="font/woff2" href="/assets/${f}" crossorigin />` : `<link rel="modulepreload" crossorigin href="/assets/${f}" />`)).join('\n    ');
   const shell = readFileSync(join(dist, 'index.html'), 'utf8').replace('</head>', `  ${hints}\n  </head>`);
   writeFileSync(join(dist, 'index.html'), shell);
@@ -66,7 +66,9 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
   const regions = new Intl.DisplayNames(['en'], { type: 'region' });
   const PLAIN = { CD: 'DR Congo', CG: 'Republic of the Congo', MM: 'Myanmar', HK: 'Hong Kong', MO: 'Macao' };   // same as src/lib/i18n.ts
   const urls = [];
-  const NAVLINKS = [['', 'nav.overview'], ['outbreaks', 'nav.outbreaks'], ['map', 'nav.map'], ['diseases', 'nav.diseases'], ['briefing', 'nav.briefing'], ['about', 'nav.about']].map(([p, k]) => `<a href="/${L}/${p}">${esc(en[k])}</a>`).join('');
+  const theme = readFileSync(join(root, 'src', 'lib', 'theme.ts'), 'utf8');
+  const markIn = (name) => { const m = theme.match(new RegExp(`${name} = '([^']+)'`)); if (!m) throw new Error(`the mark could not be written: ${name} not found in theme.ts`); return m[1]; };
+  const NAVLINKS = [['', 'nav.overview'], ['outbreaks', 'nav.outbreaks'], ['map', 'nav.map'], ['diseases', 'nav.diseases'], ['briefing', 'nav.briefing'], ['learn', 'nav.learn'], ['about', 'nav.about']].map(([p, k]) => `<a href="/${L}/${p}">${esc(en[k])}</a>`).join('');
   const nf = new Intl.NumberFormat('en');
   const num = (x) => (x === null || x === undefined ? '–' : nf.format(Math.round(x * 100) / 100));
   const period = (p, pt, inSentence = true) => (pt === 'Y' ? p.slice(0, 4) : pt === 'M' ? new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(p + 'T00:00:00Z'))
@@ -94,7 +96,7 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
     ].join('\n    ');
     // The same facts in plain HTML, shown until the app has loaded its data and then removed by it (src/main.tsx).
     // Readers on a slow connection, search engines and browsers without scripts get the headline content at once.
-    const body = `<div id="static"><header class="site"><div class="wrap bar"><a class="brand" href="/${L}/"><span class="wordmark">${esc(site.name)}</span></a><nav class="main" aria-label="Main navigation">${NAVLINKS}</nav></div></header><main><div class="wrap prose"><h1>${esc(path === '' ? en['overview.title'] : title)}</h1><p class="lead">${esc(description)}</p>${opts.body ?? ''}<p class="small muted">${esc(en['static.note'])} <a href="/data/v1/manifest.json">manifest.json</a></p></div></main></div>`;
+    const body = `<div id="static"><header class="site"><div class="wrap bar"><a class="brand" href="/${L}/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="${markIn('MARK_PATH')}" fill="currentColor"/><path d="${markIn('MARK_OPEN')}" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="wordmark">${esc(site.name)}</span></a><nav class="main" aria-label="Main navigation">${NAVLINKS}</nav></div></header><main><div class="wrap"><div class="prose"><h1>${esc(path === '' ? en['overview.title'] : title)}</h1><p class="lead">${esc(description)}</p>${opts.body ?? ''}<p class="small muted">${esc(en['static.note'])} <a href="/data/v1/manifest.json">manifest.json</a></p></div></div></main></div>`;
     const html = shell.replace(/<title>[\s\S]*?<\/title>\s*/, '').replace(/<meta name="description"[^>]*>\s*/, '').replace('<meta name="referrer"', head + '\n    <meta name="referrer"').replace('<div id="app">', body + '\n    <div id="app">');
     if (!html.includes('id="static"')) throw new Error('page content could not be written: the app shell changed');
     if (!html.includes('og:title')) throw new Error('page header could not be written: the app shell changed');
@@ -123,7 +125,7 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
   // one unchanged sentence of a notice that says what was reported, or the figure it states (same rule as components/Events.tsx)
   const evWhat = (e) => (e.what ? ` <a href="${esc(e.what.url)}" rel="noopener noreferrer">${esc(sourceNames[e.what.source_id] ?? 'Official notice')}, ${longDate(e.what.published)}</a>: “${esc(e.what.quote)}”`
     : e.cases ? ` The notice of ${longDate(e.cases.as_of)} states “${esc(e.cases.quote)}”.${e.counts_suppressed ? ' ' + esc(en['event.countsHidden.' + e.counts_suppressed]) : ''}` : '');
-  const evLine = (e) => `${a('outbreak/' + e.event_id, `${dnameAll[e.disease] ?? 'Outbreak'} — ${evPlaces(e.countries)}`)}.${evWhat(e)} (${e.n_reports} official notice${e.n_reports === 1 ? '' : 's'} so far, the latest on ${longDate(e.last_report)}.)`;
+  const evLine = (e) => `${a('outbreak/' + e.event_id, `${dnameAll[e.disease] ?? 'Outbreak'}, ${evPlaces(e.countries)}`)}.${evWhat(e)} (${e.n_reports} official notice${e.n_reports === 1 ? '' : 's'} so far, the latest on ${longDate(e.last_report)}.)`;
   const recent = (list, n = 8) => list.slice().sort((x, y) => (x.last_report < y.last_report ? 1 : -1)).slice(0, n);
   const homeBody = () => { const act = allEvents.filter((e) => e.rank?.active).sort((x, y) => y.rank.score - x.rank.score); const named = [...act.filter((e) => e.countries.length && e.disease !== 'other'), ...act.filter((e) => !e.countries.length)].slice(0, 5);
     const ds = Object.keys(overviews).sort((x, y) => 'WMY'.indexOf(overviews[x].period_type) - 'WMY'.indexOf(overviews[y].period_type)).slice(0, 3);
@@ -153,7 +155,7 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
   const sections = (b, list) => list.map((s) => `<h2>${esc(en[`${b}.${s}.title`])}</h2>${paras(`${b}.${s}`)}`).join('');
   const contact = site.identity.contact;
   const TEXT = {
-    about: () => sections('about', ids(listIn(/base="about" ids=\{\[([^\]]+)\]/, 'About sections'))) + `<h2>${esc(en['contact.title'])}</h2><p>${contact ? `${esc(en['contact.email'])} <a href="mailto:${esc(contact)}">${esc(contact)}</a>` : esc(en['contact.none'])}</p>`,
+    about: () => `<p>${esc(en['footer.positioning'])} ${esc(en['footer.independent'])}</p>` + sections('about', ids(listIn(/base="about" ids=\{\[([^\]]+)\]/, 'About sections'))) + `<h2>${esc(en['contact.title'])}</h2><p>${contact ? `${esc(en['contact.email'])} <a href="mailto:${esc(contact)}">${esc(contact)}</a>` : esc(en['contact.none'])}</p>`,
     methodology: () => `<p>${esc(en['methodology.lead'])}</p>` + sections('methodology', ids(listIn(/METHOD_SECTIONS = \[([^\]]+)\]/, 'Methodology sections'))),
     glossary: () => `<dl>${ids(listIn(/GLOSSARY = \[([^\]]+)\]/, 'Glossary terms')).map((g) => `<dt><b>${esc(en[`glossary.${g}.term`])}</b></dt><dd>${esc(en[`glossary.${g}.def`])}</dd>`).join('')}</dl>`,
     'reporters-guide': () => sections('guide', [...listIn(/const GUIDE[^=]*= \[([\s\S]*?)\n\];/, 'Guide sections').matchAll(/^ {2}\['([\w-]+)'/gm)].map((m) => m[1])),
@@ -195,7 +197,7 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
   for (const [iso3, n] of Object.entries(pname)) write(`place/${iso3}`, n, `${n}: officially reported infectious disease figures, how up to date its reporting is, and official outbreak notices that name it.`, { lastmod: built, body: placeBody(iso3) });
   const where = (cs) => (cs.length ? cs.slice(0, 4).map((c) => pname[c] ?? c).join(', ') + (cs.length > 4 ? ` +${cs.length - 4}` : '') : 'several countries');
   for (const e of J('events/index.json').events) {
-    const title = `${dname[e.disease] ?? 'Outbreak'} — ${where(e.countries)}`;
+    const title = `${dname[e.disease] ?? 'Outbreak'}, ${where(e.countries)}`;
     write(`outbreak/${e.event_id}`, title, `${title}: ${e.n_reports} official notice${e.n_reports === 1 ? '' : 's'} between ${longDate(e.first_report)} and ${longDate(e.last_report)}, with the source of each.`, { article: true, lastmod: e.last_report, body: eventBody(e) });
   }
   if (existsSync(join(data, 'weekly', 'index.json'))) for (const w of J('weekly/index.json').weeks) {

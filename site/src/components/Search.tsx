@@ -13,6 +13,9 @@ const PAGES: [string, string][] = [['', 'nav.overview'], ['outbreaks', 'nav.outb
   ['researchers', 'nav.researchers'], ['about', 'nav.about'], ['methodology', 'nav.methodology'], ['sources', 'nav.sources'], ['data-quality', 'nav.quality'], ['changelog', 'nav.changelog'],
   ['glossary', 'nav.glossary'], ['reporters-guide', 'nav.reporters'], ['cite', 'nav.cite'], ['watchlists', 'nav.watchlists'], ['briefing', 'title.briefing'], ['changes', 'nav.changes'], ['status', 'status.title'], ['privacy', 'title.privacy'], ['accessibility', 'title.accessibility'], ['corrections', 'title.corrections'], ['editorial-standards', 'title.editorial-standards'], ['workbench', 'workbench.title'], ['explorer', 'search.page.explorer']];
 
+/** Everyday short names that no source uses. */
+const SHORT: Record<string, string[]> = { COD: ['DRC', 'Democratic Republic of the Congo', 'République démocratique du Congo', 'República Democrática del Congo', 'Demokratische Republik Kongo'], COG: ['Republic of the Congo', 'République du Congo', 'República del Congo', 'Republik Kongo'], GBR: ['UK', 'Britain'], USA: ['US', 'United States of America'], ARE: ['UAE'] };
+
 export function Search({ hero, id = 'site-search' }: { hero?: boolean; id?: string }) {
   const { core, route } = useApp();
   const [q, setQ] = useState('');
@@ -31,7 +34,7 @@ export function Search({ hero, id = 'site-search' }: { hero?: boolean; id?: stri
       e.note = latest || undefined;
       out.push(e);
     }
-    for (const p of Object.values(core.places)) out.push(entry('place', p.iso3, placeName(core, p.iso3), 'place/' + p.iso3, [p.name, p.iso3], t('search.kind.place')));
+    for (const p of Object.values(core.places)) out.push(entry('place', p.iso3, placeName(core, p.iso3), 'place/' + p.iso3, [p.name, p.iso3, ...(SHORT[p.iso3] ?? [])], t('search.kind.place')));
     for (const [path, key] of PAGES) out.push(entry('page', path, t(key), path, [], t('search.kind.page')));
     for (const e of events ?? []) {
       const where = e.countries.map((c) => placeName(core, c)).join(', ');

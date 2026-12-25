@@ -46,7 +46,7 @@ function Picker() {
         <ul class="list">
           {list.map((e) => (
             <li key={e.event_id}>
-              <a href={href(route, 'spread/' + e.event_id)}>{diseaseName(core, e.disease)} — {eventPlaces(core, e)}</a>
+              <a href={href(route, 'spread/' + e.event_id)}>{diseaseName(core, e.disease)}, {eventPlaces(core, e)}</a>
               <span class="small muted"> · {t('spread.noticesTo', { n: e.n_reports, date: date(e.last_report) })}</span>
             </li>
           ))}
@@ -115,7 +115,7 @@ function Explorer({ id }: { id: string }) {
   const last = reports[reports.length - 1];
   const brief: EventIdx = { ...e, n_reports: reports.length, latest_url: last.url, latest_title: last.title };
   const prov = eventProv(core, brief, route.snapshot);
-  const title = `${diseaseName(core, e.disease)} — ${eventPlaces(core, brief)}`;
+  const title = `${diseaseName(core, e.disease)}, ${eventPlaces(core, brief)}`;
 
   const shown = order.filter((c) => first[c].published <= now);
   const everNamed = new Set(order);
@@ -243,7 +243,7 @@ function Explorer({ id }: { id: string }) {
         </ul>
         <p class="small" data-testid="spread-count">
           {e.counts_suppressed ? t('spread.countSuppressed')
-            : stated ? <>{t('spread.statedBy', { date: date(stated.published) })} <q class="quote">{stated.counts!.cases!.quote}</q> <span class="muted">({t('def.' + stated.counts!.cases!.case_definition)} · {t('event.auto')} · <Ext url={stated.url}>{t('event.originalNotice')}</Ext>)</span></>
+            : stated ? <>{t('spread.statedBy', { date: date(stated.published) })} <q class="quote" lang="en">{stated.counts!.cases!.quote}</q> <span class="muted">({t('def.' + stated.counts!.cases!.case_definition)} · {t('event.auto')} · <Ext url={stated.url}>{t('event.originalNotice')}</Ext>)</span></>
               : t('spread.noCountYet')}
         </p>
         <p class="small muted">{t('spread.mapNote')}</p>
@@ -267,7 +267,7 @@ function Explorer({ id }: { id: string }) {
             const line = (c: string) => (
               <li key={c}><a href={href(route, 'place/' + c, disease && core.diseaseById[disease]?.has_timeseries ? { d: disease } : {})}>{placeName(core, c)}</a>
                 {g.countries.length <= 8 && <span class="small muted"> · {reporting(c) ?? (rep.data ? t('spread.notInSeries') : t('spread.completenessUnknown'))}</span>}
-                {earlier[c] && <div class="small">{t('spread.earlierMention', { date: date(earlier[c].r.published) })} <q class="quote">{earlier[c].q}</q> <Ext url={earlier[c].r.url}>{t('event.originalNotice')}</Ext></div>}</li>
+                {earlier[c] && <div class="small">{t('spread.earlierMention', { date: date(earlier[c].r.published) })} <q class="quote" lang="en">{earlier[c].q}</q> <Ext url={earlier[c].r.url}>{t('event.originalNotice')}</Ext></div>}</li>
             );
             return (
               <li key={g.r.report_id} style={pending ? { opacity: 0.45 } : undefined}>
@@ -280,7 +280,7 @@ function Explorer({ id }: { id: string }) {
                   ? <div class="small">{t('spread.routeSays')} {g.r.route_quotes!.slice(0, 3).map((q, i) => <q key={i} class="quote" style={{ display: 'block', margin: '3px 0' }}>{q}</q>)}</div>
                   : <div class="small muted">{t('spread.noRoute')}</div>}
                 {(g.r.onset_quotes?.length ?? 0) > 0 && <div class="small">{t('spread.onsetSays')} {g.r.onset_quotes!.slice(0, 2).map((q, i) => <q key={i} class="quote" style={{ display: 'block', margin: '3px 0' }}>{q}</q>)}</div>}
-                {g.r.countries.length === 1 && g.r.counts?.cases && !e.counts_suppressed && <div class="small muted">{t('outbreak.stated')} <q class="quote">{g.r.counts.cases.quote}</q></div>}
+                {g.r.countries.length === 1 && g.r.counts?.cases && !e.counts_suppressed && <div class="small muted">{t('outbreak.stated')} <q class="quote" lang="en">{g.r.counts.cases.quote}</q></div>}
               </li>
             );
           })}

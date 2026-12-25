@@ -40,11 +40,18 @@ export function eventStatement(core: Core, e: EventIdx): string {
 export function EventCite({ e, inline }: { e: EventIdx; inline?: boolean }) {
   const { core, route } = useApp();
   // a quoted figure is cited to the notices alone, not to the gazetteer and boundaries used to place it on a map
-  return <CiteButton inline={inline} prov={{ ...eventProv(core, e, route.snapshot), sourceIds: e.source_ids }} title={`${diseaseName(core, e.disease)} — ${eventPlaces(core, e)}`} statement={eventStatement(core, e)} url={href(route, 'outbreak/' + e.event_id)} />;
+  return <CiteButton inline={inline} prov={{ ...eventProv(core, e, route.snapshot), sourceIds: e.source_ids }} title={`${diseaseName(core, e.disease)}, ${eventPlaces(core, e)}`} statement={eventStatement(core, e)} url={href(route, 'outbreak/' + e.event_id)} />;
 }
 
 export function StatusBadge({ e }: { e: EventIdx }) {
   return <span class="badge" title={t('status.' + e.status + '.explain')}>{t('status.' + e.status)}</span>;
+}
+
+/** Countries of an outbreak that continues elsewhere, where notices state that it has ended. */
+export function OverIn({ e }: { e: EventIdx }) {
+  const { core } = useApp();
+  if (!e.countries_over?.length || e.status === 'declared_over') return null;
+  return <span class="muted overin">{t('event.overIn', { places: e.countries_over.map((c) => placeName(core, c)).join(', ') })}</span>;
 }
 
 /** What happened, in the source's own words: one unchanged sentence with its source and date. When no sentence of the
@@ -52,8 +59,10 @@ export function StatusBadge({ e }: { e: EventIdx }) {
 export function EventWhat({ e }: { e: EventIdx }) {
   const { core } = useApp();
   const link = (url: string, source: string | undefined, day: string) => <a class="ext" href={url} target="_blank" rel="noopener noreferrer">{t('event.what', { source: core.sources[source ?? '']?.short_name ?? '', date: date(day, 'long') })}</a>;
-  if (e.what) return <span data-testid="event-what">{link(e.what.url, e.what.source_id, e.what.published)} <q class="quote">{e.what.quote}</q></span>;
-  if (e.cases) return <span data-testid="event-what">{t('event.stated', { date: date(e.cases.as_of, 'long') })} <q class="quote">{e.cases.quote}</q>.{e.counts_suppressed && <> {t('event.countsHidden.' + e.counts_suppressed)}</>}</span>;
+  if (e.what) return <span data-testid="event-what">{link(e.what.url, e.what.source_id, e.what.published)} <q class="quote" lang="en">{e.what.quote}</q></span>;
+  if (e.cases) return <span data-testid="event-what">{t('event.stated', { date: date(e.cases.as_of, 'long') })} <q class="quote" lang="en">{e.cases.quote}</q>.{e.counts_suppressed && <> {t('event.countsHidden.' + e.counts_suppressed)}</>}</span>;
+  // Data written before the field existed (earlier briefings, a cached copy) has not been read for a sentence: say nothing.
+  if (e.what === undefined) return null;
   return <span class="muted" data-testid="event-what">{t('event.noQuote')}</span>;
 }
 
@@ -65,8 +74,8 @@ export function EventSummary({ e, core }: { e: EventIdx; core: Core }) {
       {e.what && <p class="what"><EventWhat e={e} /></p>}
       <p>
         {t('event.sum.intro', { n: e.n_reports, source: src, disease: diseaseName(core, e.disease), places: eventPlaces(core, e), first: date(e.first_report, 'long'), last: date(e.last_report, 'long') })}{' '}
-        {e.cases && <>{t('event.sum.cases', { date: date(e.cases.as_of, 'long') })} <q class="quote">{e.cases.quote}</q>. </>}
-        {e.deaths && <>{t('event.sum.deaths')} <q class="quote">{e.deaths.quote}</q>. </>}
+        {e.cases && <>{t('event.sum.cases', { date: date(e.cases.as_of, 'long') })} <q class="quote" lang="en">{e.cases.quote}</q>. </>}
+        {e.deaths && <>{t('event.sum.deaths')} <q class="quote" lang="en">{e.deaths.quote}</q>. </>}
         {e.counts_suppressed && <>{t('event.countsHidden.' + e.counts_suppressed)} </>}
         {!e.cases && !e.deaths && <>{t('event.sum.noCounts')} </>}
         {t('status.' + e.status + '.explain')}
@@ -79,21 +88,19 @@ export function EventSummary({ e, core }: { e: EventIdx; core: Core }) {
 export function EventRow({ e, showScore }: { e: EventIdx; showScore?: boolean }) {
   const { core, route } = useApp();
   return (
-    <li>
+    <li class="eventrow">
       <div class="row">
-        <a href={href(route, 'outbreak/' + e.event_id)}><b>{diseaseName(core, e.disease)}</b> — {eventPlaces(core, e)}</a>
+        <a href={href(route, 'outbreak/' + e.event_id)}><b>{diseaseName(core, e.disease)}</b></a> <span class="where">{eventPlaces(core, e)}<OverIn e={e} /></span>
         <StatusBadge e={e} />
       </div>
       <div class="what"><EventWhat e={e} /></div>
-      <div class="small muted">
-        {t('event.lastUpdate', { date: date(e.last_report) })}
-        {' · '}<span data-testid="event-scope">{e.countries.length === 1 ? t('event.scope.one', { place: placeName(core, e.countries[0]) }) : e.countries.length > 1 ? t('event.scope.multi', { n: e.countries.length }) : t('event.scope.none')}</span>
-        {e.cases && !e.counts_suppressed && <> · {t('event.reportedCases', { n: num(e.cases.value) })} <span class="badge">{t('def.' + e.cases.case_definition)}</span> <span>{t('chip.asOf', { date: date(e.cases.as_of) })}</span></>}
-        {e.deaths && !e.counts_suppressed && <> · {t('event.reportedDeaths', { n: num(e.deaths.value) })}</>}
-        {(e.cases || e.deaths) && !e.counts_suppressed && <> <span class="badge auto" title={t('event.autoExplain')}>{t('event.autoCheck')}</span></>}
-        {' · '}<span title={e.counts_suppressed ? t('event.countsHidden.' + e.counts_suppressed) : undefined}>{t('event.nReports', { n: e.n_reports })}</span>
-        {showScore && <> · {t('rank.score')}: {e.rank.score.toFixed(3)}</>}
-      </div>
+      <dl class="facts">
+        <div><dt>{t('outbreak.lastReport')}</dt><dd>{date(e.last_report)} <span class="muted">{t('event.nReports', { n: e.n_reports })}</span></dd></div>
+        {e.cases && !e.counts_suppressed && <div><dt>{t('outbreak.cases')}</dt><dd><b>{num(e.cases.value)}</b> {t('def.' + e.cases.case_definition)} <span class="muted">{t('event.countFrom', { date: date(e.cases.as_of) })}</span></dd></div>}
+        {e.deaths && !e.counts_suppressed && <div><dt>{t('outbreak.deaths')}</dt><dd><b>{num(e.deaths.value)}</b> <span class="muted">{t('event.countFrom', { date: date(e.deaths.as_of) })}</span></dd></div>}
+        {showScore && <div><dt>{t('rank.score')}</dt><dd>{e.rank.score.toFixed(3)}</dd></div>}
+      </dl>
+      {(e.cases || e.deaths) && !e.counts_suppressed && <p class="small muted cap" title={t('event.autoExplain')}>{t('event.autoCheck')}</p>}
       <div style={{ marginTop: '4px' }} class="chipline"><SourceChip prov={eventProv(core, e, route.snapshot)} compact /> <EventCite e={e} inline /></div>
     </li>
   );

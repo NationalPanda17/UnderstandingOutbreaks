@@ -7,7 +7,7 @@ import { snapLabel } from './i18n';
 import { markSvg } from './theme';
 import type { Core } from './data';
 import { deepLink } from './data';
-import { provBlock, suggestedCitation, type Prov } from './prov';
+import { asOfText, provBlock, suggestedCitation, type Prov } from './prov';
 import type { SeriesData } from './transforms';
 
 export type Row = Record<string, string | number | boolean | null | undefined>;
@@ -127,7 +127,7 @@ export function caption(core: Core, prov: Prov, title: string, subtitle?: string
     ? 'Illustrative simulation: not a forecast, not fitted to data.'
     : prov.origin === 'site-derived' ? 'Computed by Understanding Outbreaks from the sources listed.' : 'As reported by the sources listed.';
   const sim = prov.sim ? ` Engine ${prov.sim.engineVersion}, ${prov.sim.solver}${prov.sim.seed !== null ? ', seed ' + prov.sim.seed : ''}.` : '';
-  return `${title}${subtitle ? ' (' + subtitle + ')' : ''}. ${kind}${sim} ${prov.origin === 'simulated' ? 'References' : 'Source'}: ${src}.${prov.asOf ? ' Data as of ' + prov.asOf + '.' : ''} ${lic ? 'License: ' + lic + '. ' : ''}Via ${SITE.name} (${SITE.shortUrl}), snapshot ${prov.snapshotId}.`;
+  return `${title}${subtitle ? ' (' + subtitle + ')' : ''}. ${kind}${sim} ${prov.origin === 'simulated' ? 'References' : 'Source'}: ${src}.${prov.asOf ? ' ' + asOfText(prov) + '.' : ''} ${lic ? 'License: ' + lic + '. ' : ''}Via ${SITE.name} (${SITE.shortUrl}), snapshot ${prov.snapshotId}.`;
 }
 
 /** The one caveat that should travel with every chart of reported numbers, including when it is screenshotted. */
@@ -150,8 +150,8 @@ export function citeText(core: Core, prov: Prov, title: string, subtitle?: strin
   const sim = prov.origin === 'simulated';
   return [
     // a single figure is cited by its sentence; a whole view by its title
-    statement ? `${statement}${prov.asOf ? (prov.asOfKind === 'published' ? ' Latest notice published ' : ' Data as of ') + prov.asOf + '.' : ''}`
-      : `${title}${subtitle ? ' (' + subtitle + ')' : ''}.${prov.asOf ? ' Data as of ' + prov.asOf + '.' : ''}`,
+    statement ? `${statement}${prov.asOf ? ' ' + asOfText(prov) + '.' : ''}`
+      : `${title}${subtitle ? ' (' + subtitle + ')' : ''}.${prov.asOf ? ' ' + asOfText(prov) + '.' : ''}`,
     `${sim ? 'Illustrative simulation: not a forecast, not fitted to data. References' : 'Source'}: ${src}${prov.origin === 'site-derived' ? `; calculated by ${SITE.name}` : ''}. Via ${SITE.name} (${SITE.shortUrl}).${lic ? ' License: ' + lic + '.' : ''}`,
     sim ? '' : CAVEAT,
     `Link to exactly this version (data of ${snapLabel(prov.snapshotId)}): ${citeUrl(prov.snapshotId, url)}`,
@@ -185,14 +185,14 @@ function wrap(text: string, max: number): string[] {
   return lines;
 }
 
-export interface ImageMeta { title: string; subtitle?: string; sourceLine: string; licenseLine: string; asOf: string | null; shortUrl: string; watermark?: string; simLine?: string; caveatLine?: string }
+export interface ImageMeta { title: string; subtitle?: string; sourceLine: string; licenseLine: string; asOf: string | null; asOfKind?: Prov['asOfKind']; shortUrl: string; watermark?: string; simLine?: string; caveatLine?: string }
 
 export function imageMeta(core: Core, prov: Prov, title: string, subtitle?: string): ImageMeta {
   return {
     title, subtitle,
     sourceLine: (prov.origin === 'simulated' ? 'Simulated. References: ' : prov.origin === 'site-derived' ? 'Computed by Understanding Outbreaks from: ' : 'Source: ') + prov.sourceIds.map((s) => core.sources[s]?.short_name ?? s).join(', '),
     licenseLine: 'License: ' + (Array.from(new Set(prov.sourceIds.map((s) => core.sources[s]?.license).filter(Boolean))).join('; ') || 'see sources'),
-    asOf: prov.asOf, shortUrl: SITE.shortUrl,
+    asOf: prov.asOf, asOfKind: prov.asOfKind, shortUrl: SITE.shortUrl,
     caveatLine: prov.origin === 'simulated' ? undefined : CAVEAT,
     watermark: prov.origin === 'simulated' ? 'ILLUSTRATIVE SIMULATION · NOT A FORECAST · NOT FITTED TO DATA' : undefined,
     simLine: prov.sim ? `Engine ${prov.sim.engineVersion} · ${prov.sim.solver}${prov.sim.seed !== null ? ' · seed ' + prov.sim.seed : ''}` : undefined,
@@ -203,23 +203,23 @@ export function imageMeta(core: Core, prov: Prov, title: string, subtitle?: stri
 export function composeExportSVG(inner: { svg?: string; imageHref?: string; width: number; height: number }, meta: ImageMeta): string {
   const W = Math.max(640, inner.width + 32);
   const titleLines = wrap(meta.title, Math.floor(W / 9));
-  const foot = [meta.sourceLine, meta.licenseLine + (meta.asOf ? ` · Data as of ${meta.asOf}` : ''), ...(meta.simLine ? [meta.simLine] : []), ...(meta.caveatLine ? [meta.caveatLine] : []), meta.shortUrl].flatMap((l) => wrap(l, Math.floor(W / 6.2)));
+  const foot = [meta.sourceLine, meta.licenseLine + (meta.asOf ? ` · ${asOfText(meta)}` : ''), ...(meta.simLine ? [meta.simLine] : []), ...(meta.caveatLine ? [meta.caveatLine] : []), meta.shortUrl].flatMap((l) => wrap(l, Math.floor(W / 6.2)));
   const top = 20 + titleLines.length * 24 + (meta.subtitle ? 20 : 0) + (meta.watermark ? 22 : 0);
   const band = 34;  // brand band under the notes: mark, name and address, the same on every exported image
   const H = top + inner.height + 16 + foot.length * 16 + 12 + band;
   const font = 'font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif"';
   let y = 30;
   let out = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img"><title>${esc(meta.title)}</title><desc>${esc(foot.join(' '))}</desc><rect width="${W}" height="${H}" fill="#ffffff"/>`;
-  for (const l of titleLines) { out += `<text x="16" y="${y}" ${font} font-size="18" font-weight="600" fill="#17272b">${esc(l)}</text>`; y += 24; }
-  if (meta.subtitle) { out += `<text x="16" y="${y - 4}" ${font} font-size="13" fill="#4a5b5f">${esc(meta.subtitle)}</text>`; y += 20; }
+  for (const l of titleLines) { out += `<text x="16" y="${y}" ${font} font-size="18" font-weight="600" fill="#1b1b1b">${esc(l)}</text>`; y += 24; }
+  if (meta.subtitle) { out += `<text x="16" y="${y - 4}" ${font} font-size="13" fill="#4b4f54">${esc(meta.subtitle)}</text>`; y += 20; }
   if (meta.watermark) { out += `<rect x="16" y="${y - 14}" width="${W - 32}" height="20" fill="#f1eafa" stroke="#6a3d9a" stroke-dasharray="4 3"/><text x="${W / 2}" y="${y}" text-anchor="middle" ${font} font-size="11" font-weight="700" fill="#4b2a73" letter-spacing="0.5">${esc(meta.watermark)}</text>`; y += 22; }
   if (inner.svg) out += `<g transform="translate(16 ${top})">${inner.svg.replace(/<\?xml[^>]*>/, '').replace(/<svg([^>]*)>/, (_m, a) => `<svg${a.replace(/\s(width|height)="[^"]*"/g, '')} width="${inner.width}" height="${inner.height}">`)}</g>`;
   else if (inner.imageHref) out += `<image x="16" y="${top}" width="${inner.width}" height="${inner.height}" href="${inner.imageHref}" xlink:href="${inner.imageHref}"/>`;
   let fy = top + inner.height + 22;
-  for (const l of foot) { out += `<text x="16" y="${fy}" ${font} font-size="11" fill="#4a5b5f">${esc(l)}</text>`; fy += 16; }
+  for (const l of foot) { out += `<text x="16" y="${fy}" ${font} font-size="11" fill="#4b4f54">${esc(l)}</text>`; fy += 16; }
   const by = H - band;
-  out += `<line x1="16" x2="${W - 16}" y1="${by}" y2="${by}" stroke="#d9e1e3"/>${markSvg(16, by + 8, 18)}<text x="42" y="${by + 22}" ${font} font-size="12.5" font-weight="700" fill="#17272b">${esc(SITE.name)}</text>`
-    + `<text x="${W - 16}" y="${by + 22}" text-anchor="end" ${font} font-size="11.5" fill="#4a5b5f">${esc(meta.asOf ? 'Data as of ' + meta.asOf + ' · ' : '')}${esc(meta.shortUrl)}</text>`;
+  out += `<line x1="16" x2="${W - 16}" y1="${by}" y2="${by}" stroke="#d3d6da"/>${markSvg(16, by + 8, 18)}<text x="42" y="${by + 22}" ${font} font-size="12.5" font-weight="700" fill="#1b1b1b">${esc(SITE.name)}</text>`
+    + `<text x="${W - 16}" y="${by + 22}" text-anchor="end" ${font} font-size="11.5" fill="#4b4f54">${esc(meta.asOf ? asOfText(meta) + ' · ' : '')}${esc(meta.shortUrl)}</text>`;
   return out + '</svg>';
 }
 

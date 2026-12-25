@@ -24,8 +24,8 @@ function Bars({ data, label, xLabel }: { data: { x: string; y: number }[]; label
       <rect width={W} height={H} fill="#fff" />
       {data.map((d, i) => <rect key={i} x={40 + i * bw} y={H - 28 - (d.y / max) * (H - 44)} width={Math.max(1, bw - 1)} height={(d.y / max) * (H - 44)} fill="#6a3d9a" opacity="0.75" stroke="#6a3d9a" stroke-dasharray="3 2"><title>{`${d.x}: ${smart(d.y)}`}</title></rect>)}
       <line x1="40" x2={W - 8} y1={H - 28} y2={H - 28} stroke="#9aa8ab" />
-      <text x="40" y={H - 12} font-size="10" fill="#4a5b5f">{data[0]?.x}</text><text x={W - 8} y={H - 12} font-size="10" fill="#4a5b5f" text-anchor="end">{data[data.length - 1]?.x}</text>
-      {xLabel && <text x={W / 2} y={H - 2} font-size="10" fill="#4a5b5f" text-anchor="middle">{xLabel}</text>}
+      <text x="40" y={H - 12} font-size="10" fill="#4b4f54">{data[0]?.x}</text><text x={W - 8} y={H - 12} font-size="10" fill="#4b4f54" text-anchor="end">{data[data.length - 1]?.x}</text>
+      {xLabel && <text x={W / 2} y={H - 2} font-size="10" fill="#4b4f54" text-anchor="middle">{xLabel}</text>}
       <text x={W - 8} y="12" font-size="10" font-weight="700" fill="#6a3d9a" text-anchor="end">{t('sim.watermarkShort')}</text>
     </svg>
   );
@@ -160,8 +160,8 @@ export function Sweeps() {
           <svg viewBox="0 0 560 380" role="img" aria-label={t('sweep.twoTitle', { outcome: t('outcome.' + outcome), x: t('param.' + px), y: t('param.' + py) })} style={{ width: '100%', maxWidth: '640px', height: 'auto' }} font-family="system-ui, sans-serif">
             <rect width="560" height="380" fill="#fff" />
             {two.z.map((row: number[], j: number) => row.map((v, i) => <rect key={`${i}-${j}`} x={60 + (i * 480) / two.xs.length} y={330 - ((j + 1) * 300) / two.ys.length} width={480 / two.xs.length + 0.5} height={300 / two.ys.length + 0.5} fill={RAMP[Math.min(RAMP.length - 1, Math.floor((v / (zmax || 1)) * (RAMP.length - 0.001)))]}><title>{`${t('param.' + px)} ${smart(two.xs[i])}, ${t('param.' + py)} ${smart(two.ys[j])}: ${smart(v)}`}</title></rect>))}
-            <text x="300" y="368" text-anchor="middle" font-size="11" fill="#4a5b5f">{t('param.' + px)} ({smart(two.xs[0])} – {smart(two.xs[two.xs.length - 1])})</text>
-            <text x="16" y="180" text-anchor="middle" font-size="11" fill="#4a5b5f" transform="rotate(-90 16 180)">{t('param.' + py)} ({smart(two.ys[0])} – {smart(two.ys[two.ys.length - 1])})</text>
+            <text x="300" y="368" text-anchor="middle" font-size="11" fill="#4b4f54">{t('param.' + px)} ({smart(two.xs[0])} – {smart(two.xs[two.xs.length - 1])})</text>
+            <text x="16" y="180" text-anchor="middle" font-size="11" fill="#4b4f54" transform="rotate(-90 16 180)">{t('param.' + py)} ({smart(two.ys[0])} – {smart(two.ys[two.ys.length - 1])})</text>
             <text x="540" y="18" text-anchor="end" font-size="10" font-weight="700" fill="#6a3d9a">{t('sim.watermarkShort')}</text>
           </svg>
           <p class="small muted">{t('sweep.scale', { max: smart(zmax) })}</p>

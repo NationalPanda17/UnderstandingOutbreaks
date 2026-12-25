@@ -31,7 +31,7 @@ export function Diseases() {
         <a href={href(route, 'diseases', { type: 'timeseries' })} aria-current={type === 'timeseries' ? 'page' : undefined}>{t('badge.timeseries')}</a>
         <a href={href(route, 'diseases', { type: 'events-only' })} aria-current={type === 'events-only' ? 'page' : undefined}>{t('badge.events-only')}</a>
       </div>
-      <div class="grid three">
+      <div class="grid three rows">
         {list.map((d) => (
           <section class="card" key={d.id}>
             <h2 style={{ fontSize: '1.05rem' }}><a href={href(route, 'disease/' + d.id)}>{diseaseName(core, d.id)}</a></h2>
@@ -55,7 +55,7 @@ function PastYears({ o, measure }: { o: Ov; measure: string }) {
   const known = rows.filter((r): r is typeof r & { value: number } => r.value !== null);
   const hi = known.reduce((a, b) => (b.value > a.value ? b : a)); const lo = known.reduce((a, b) => (b.value < a.value ? b : a));
   return (
-    <section class="card pastyears" style={{ marginTop: '16px' }} data-testid="past-years">
+    <section class="card pastyears" data-testid="past-years">
       <h2>{t('pastyears.title.' + o.period_type)}</h2>
       <p class="sub">{measure} · {t('pastyears.sub')}</p>
       <table class="data bars">
@@ -114,7 +114,7 @@ export function DiseasePage({ id }: { id: string }) {
           <Breakdown g={o.global} ptype={o.period_type} />
           <PastYears o={o} measure={measureLabel(meta.metric, meta.case_definition)} />
           {meta.case_definition === 'mixed' && <div class="notice warn" role="note">{t('warn.mixedSeries')}</div>}
-          <section class="card" style={{ marginTop: '16px' }}>
+          <section class="card">
             <header><h2>{t('disease.top', { metric: mapMetricLabel(core, id, o.method.window_periods, o.period_type) })}</h2>
               <SourceChip compact prov={{ title: t('disease.top', { metric: mapMetricLabel(core, id, o.method.window_periods, o.period_type) }), origin: 'site-derived', sourceIds: o.source_ids, asOf: meta.retrieved_at?.slice(0, 10) ?? null, snapshotId: route.snapshot ?? o.snapshot_id, series: [{ skey: o.skey }], method: { name: o.method.name, version: o.method.version, params: { window_periods: o.method.window_periods } } }} /></header>
             <p class="sub">{periodLabel(o.anchor, o.period_type)} · {t('disease.topCaveat')}</p>
@@ -127,7 +127,7 @@ export function DiseasePage({ id }: { id: string }) {
         </>
       )}
 
-      <section class="card" style={{ marginTop: '16px' }}>
+      <section class="card">
         <h2>{t('disease.events', { name })}</h2>
         <FeedLink kind="disease" id={id} name={name} />
         {!mine.length && !events.loading && <p class="muted">{t('disease.noEvents')}</p>}
@@ -136,7 +136,7 @@ export function DiseasePage({ id }: { id: string }) {
       </section>
 
       {d.series.length > 0 && (
-        <section class="card" style={{ marginTop: '16px' }}>
+        <section class="card">
           <h2>{t('disease.seriesTitle')}</h2>
           <p class="sub">{t('disease.seriesSub')}</p>
           <ul class="list small">
@@ -149,7 +149,7 @@ export function DiseasePage({ id }: { id: string }) {
           {rec && <p class="small">{t('disease.reconcile', { overlaps: num(rec.overlaps), n: num(rec.disagreements) })}</p>}
         </section>
       )}
-      <section class="card" style={{ marginTop: '16px' }}>
+      <section class="card">
         <h2>{t('disease.ids')}</h2>
         <dl class="small" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px' }}>
           <dt>ICD-11</dt><dd>{d.icd11 ? <Ext url={`https://icd.who.int/browse/2024-01/mms/en#/?q=${d.icd11}`}>{d.icd11}</Ext> : t('disease.idBlank')}</dd>
@@ -159,7 +159,7 @@ export function DiseasePage({ id }: { id: string }) {
       </section>
       <ContextLinks disease={id} />
       {regions.data && Object.keys(regions.data.countries).length > 0 && (
-        <section class="card" style={{ marginTop: '16px' }}>
+        <section class="card">
           <h2>{t('disease.regionsTitle')}</h2>
           <p class="small muted">{t('disease.regionsLead')}</p>
           <ul class="cols">{Object.entries(regions.data.countries).map(([k, v]) => [placeName(core, k), k, v] as const).sort((a, b) => a[0].localeCompare(b[0])).map(([nm, k, v]) =>

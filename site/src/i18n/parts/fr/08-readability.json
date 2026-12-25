@@ -1,7 +1,7 @@
 {
   "nav.more": "Plus",
-  "mode.more": "Plus d’options",
-  "mode.fewer": "Moins d’options",
+  "mode.more": "Afficher plus de détails",
+  "mode.fewer": "Afficher moins de détails",
   "overview.leadShort": "Ce que disent les rapports publics officiels sur les maladies infectieuses dans le monde, chaque chiffre étant relié à sa source.",
   "search.heroLabel": "Trouver un pays ou une maladie",
   "search.heroPlaceholder": "Essayez « rougeole Kenya » ou « choléra »",
@@ -21,7 +21,7 @@
   "placesum.reported": "{n} périodes déclarées sur {w}",
   "placesum.per100k": "{rate} pour 100 000 personnes",
   "placesum.rate": "Pour 100 000 personnes",
-  "placesum.upToDate": "À jour",
+  "placesum.upToDate": "Dernier rapport reçu",
   "placesum.behind.W": "{n, plural, one {# semaine de retard} other {# semaines de retard}}",
   "placesum.behind.M": "{n, plural, one {# mois de retard} other {# mois de retard}}",
   "placesum.behind.Y": "{n, plural, one {# an de retard} other {# ans de retard}}",

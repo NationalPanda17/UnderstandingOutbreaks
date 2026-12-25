@@ -55,7 +55,7 @@
   "search.label": "Buscar enfermedades, países y brotes",
   "search.placeholder": "Buscar…",
   "search.results": "Resultados de la búsqueda",
-  "search.none": "No hay coincidencias. Pruebe con una enfermedad o un país.",
+  "search.none": "Ninguna página coincide con estas palabras. Pruebe solo con el nombre de una enfermedad o un país, como «cólera».",
   "search.count": "{n, plural, =0 {Sin resultados} one {# resultado} other {# resultados}}",
   "search.combo": "{disease} en {place}",
   "search.kind.disease": "Enfermedad",

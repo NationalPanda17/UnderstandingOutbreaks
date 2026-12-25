@@ -31,7 +31,7 @@ export function SourceChip({ prov, compact }: { prov: Prov; compact?: boolean })
   const basis = prov.series?.length ? core.seriesByKey[prov.series[0].skey]?.date_basis : undefined;
   // Shown on the chip: who published it and how recent it is. The full label (kind of figure, every source, what the
   // dates mean) is the chip's accessible name and tooltip, and the panel it opens.
-  const full = `${t('origin.' + prov.origin)} · ${sourceNames(core, prov)}${prov.asOf ? ' · ' + t('chip.asOf', { date: date(prov.asOf) }) : ''}${basis ? ' · ' + t('datebasis.short.' + basis) : ''}`;
+  const full = `${t('origin.' + prov.origin)} · ${sourceNames(core, prov)}${prov.asOf ? ' · ' + (prov.asOfKind === 'published' ? t('citep.latestNotice') + ' ' + date(prov.asOf) : t('chip.asOf', { date: date(prov.asOf) })) : ''}${basis ? ' · ' + t('datebasis.short.' + basis) : ''}`;
   // Reported figures read "Source: …"; figures this site calculated read "Calculated from …". Simulated, user-supplied
   // and test data keep their full label: what they are must never be one click away.
   const plainOrigin = prov.origin === 'source-reported' || prov.origin === 'site-derived';
@@ -60,7 +60,7 @@ export function Dialog({ title, onClose, children, modal }: { title: string; onC
         const f = ref.current.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input,select,textarea,[tabindex]:not([tabindex="-1"])');
         if (!f.length) return;
         const first = f[0]; const last = f[f.length - 1];
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === ref.current)) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       }
     };
@@ -91,7 +91,7 @@ export function PlainSteps({ prov }: { prov: Prov }) {
       <ol>
         <li>{t(prov.origin === 'simulated' ? 'plain.simulated' : prov.origin === 'user-supplied' ? 'plain.user' : 'plain.published', { sources: sourceNames(core, prov) })}</li>
         {prov.origin !== 'simulated' && prov.origin !== 'user-supplied' && <li>{prov.asOf ? t(prov.asOfKind === 'published' ? 'plain.publishedOn' : 'plain.retrieved', { date: date(prov.asOf, 'long'), snapshot: snapLabel(prov.snapshotId) }) : t('plain.snapshotOnly', { snapshot: snapLabel(prov.snapshotId) })}</li>}
-        <li>{prov.method ? <>{t('plain.calculated')} {t('method.' + prov.method.name)}</> : (prov.transforms?.length ? t('plain.transformed') : t('plain.asReported'))}{prov.method && !!prov.transforms?.length && <> {t('plain.transformed')}</>}</li>
+        <li>{prov.method ? <>{t('plain.calculated')} {t('method.' + prov.method.name)}</> : (prov.transforms?.length ? t('plain.transformed') : t(prov.origin === 'site-derived' ? 'plain.processed' : 'plain.asReported'))}{prov.method && !!prov.transforms?.length && <> {t('plain.transformed')}</>}</li>
       </ol>
     </div>
   );
@@ -133,7 +133,7 @@ export function TracePanel({ prov, onClose }: { prov: Prov; onClose: () => void 
       <p class="muted">{t('origin.' + prov.origin + '.explain')}</p>
       <PlainSteps prov={prov} />
       <dl>
-        <dt>{t('trace.asOf')}</dt><dd>{prov.asOf ? date(prov.asOf, 'long') : t('trace.notApplicable')}</dd>
+        <dt>{prov.asOfKind === 'published' ? t('citep.latestNotice') : t('trace.asOf')}</dt><dd>{prov.asOf ? date(prov.asOf, 'long') : t('trace.notApplicable')}</dd>
         <dt>{t('trace.version')}</dt><dd>{snapLabel(prov.snapshotId)}{full && <> <code class="small">{prov.snapshotId}</code></>}</dd>
         {!!prov.caseDefinitions?.length && (<><dt>{t('trace.caseDefinition')}</dt><dd>{prov.caseDefinitions.map((c) => t('def.' + c)).join('; ')}</dd></>)}
         {prov.method && (<><dt>{t('trace.method')}</dt><dd><code>{prov.method.name}</code> v{prov.method.version} — {t('method.' + prov.method.name)}</dd></>)}

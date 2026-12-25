@@ -28,5 +28,15 @@
   "summary.top": "{place} notificó el {share} de este total.",
   "summary.order": "Primero van los brotes que nombran un país. Por lo demás, siguen el orden de la página de brotes, que tiene en cuenta lo reciente del aviso, las cifras que indica y su fuente. El orden no valora la gravedad de un evento.",
   "overview.more": "Más: filtros, tabla, descarga, cita e inserción",
-  "quality.shown": "Periodo más reciente mostrado"
+  "quality.shown": "Periodo más reciente mostrado",
+  "register.says": "Qué dice el aviso",
+  "event.countFrom": "del aviso del {date}",
+  "event.overIn": "Declarado terminado en {places}",
+  "register.place": "Lugares que nombran los avisos",
+  "place.noSeriesFor": "No hay una serie de cifras notificadas de {disease} en {name}.",
+  "place.noticesFor": "Avisos oficiales sobre {disease} que nombran {name}",
+  "place.noNoticesFor": "Ningún aviso oficial sobre {disease} leído por este sitio nombra {name}. Eso no significa que no haya casos.",
+  "citep.leadView": "Listo para pegar: el título de esta vista, su fuente, la fecha de los datos y un enlace que siempre muestra esta misma versión.",
+  "plain.processed": "Este sitio procesó los valores publicados, por ejemplo sumando valores diarios por semanas. El rastreo completo enumera cada paso.",
+  "footer.independent": "Este no es un sitio web oficial de la OMS ni de ningún gobierno."
 }

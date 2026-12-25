@@ -49,7 +49,6 @@ export function NotFound() {
   const { route } = useApp();
   return (
     <div class="notfound" data-testid="not-found">
-      <p class="nf-code" aria-hidden="true">404</p>
       <h1>{t('notfound.title')}</h1>
       <p class="lead">{t('notfound.lead')}</p>
       <Search hero id="notfound-search" />
@@ -86,7 +85,7 @@ export function Briefing({ week }: { week?: string }) {
   const prov = { title: t('briefing.title', wt), origin: 'site-derived' as const, sourceIds: d.source_ids, asOf: d.to, snapshotId: d.snapshot_id, method: { name: 'weekly_changes', version: '1' } };
   const line = (e: EventIdx) => (
     <li key={e.event_id}>
-      <a href={href(route, 'outbreak/' + e.event_id)}><b>{diseaseName(core, e.disease)}</b> — {eventPlaces(core, e)}</a>
+      <a href={href(route, 'outbreak/' + e.event_id)}><b>{diseaseName(core, e.disease)}</b></a> <span class="where">{eventPlaces(core, e)}</span>
       <div class="what"><EventWhat e={e} /></div>
       <div class="small muted">{t('event.basedOn', { date: date(e.last_report, 'long'), n: e.n_reports })} · <Ext url={e.latest_url}>{t('event.originalNotice')}</Ext></div>
     </li>
@@ -95,7 +94,6 @@ export function Briefing({ week }: { week?: string }) {
   const flagged = new Set(d.new_flags.map((f) => f.series_id)).size;
   return (
     <article class="prose briefing" data-testid="briefing">
-      <p class="kicker">{t('briefing.kicker')}</p>
       <h1>{t('briefing.title', wt)}</h1>
       <p class="lead">{t('briefing.lead', { from: date(d.from, 'long'), to: date(d.to, 'long') })}</p>
       <p class="chipline"><SourceChip prov={prov} />

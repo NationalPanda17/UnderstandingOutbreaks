@@ -31,6 +31,8 @@ export interface EventIdx {
   deaths: null | { value: number; quote: string; as_of: string; report_id: string };
   n_reports: number; source_ids: string[]; rank: { score: number; components: Record<string, number>; active: boolean; method: string; method_version: string };
   counts_suppressed?: string | null; supersedes?: string[];
+  /** Countries where notices state that the outbreak has ended. */
+  countries_over?: string[];
   /** One unchanged sentence from a recent notice that says what was reported. */
   what?: null | { quote: string; published: string; report_id: string; url: string; source_id: string };
   country_counts?: Record<string, { cases?: { value: number; as_of: string }; deaths?: { value: number; as_of: string } }>;

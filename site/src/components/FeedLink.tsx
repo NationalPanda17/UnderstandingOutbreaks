@@ -3,7 +3,9 @@
 import { dataUrl } from '../lib/app';
 import { getOptional } from '../lib/data';
 import { t } from '../lib/i18n';
-import { useAsync } from './Layout';
+import { placeName } from '../lib/series';
+import { diseaseName, useAsync } from './Layout';
+import { useApp } from './SourceChip';
 
 let index: Promise<{ diseases: string[]; places: string[] } | null> | null = null;
 export function loadFeedIndex() { index ??= getOptional<{ diseases: string[]; places: string[] }>('feeds/index.json'); return index; }
@@ -18,8 +20,21 @@ export function FeedLink({ kind, id, name }: { kind: 'disease' | 'place' | 'all'
   if (!exists) return null;
   return (
     <p class="small feedlink" data-testid="feed-link">
-      <a href={feedUrl(kind, id)} type="application/atom+xml"><span class="feedico" aria-hidden="true">◉</span> {kind === 'all' ? t('watch.feedAll') : t('feed.subscribe', { name: name ?? id })}</a>
+      <a href={feedUrl(kind, id)} type="application/atom+xml">{kind === 'all' ? t('watch.feedAll') : t('feed.subscribe', { name: name ?? id })}</a>
       {' '}<span class="muted">{t('feed.what')}</span>
     </p>
+  );
+}
+
+/** The feeds of an outbreak's disease and countries, with a heading. Nothing at all when none of them exists. */
+export function FeedSection({ disease, places }: { disease: string; places: string[] }) {
+  const { core } = useApp();
+  const idx = useAsync(loadFeedIndex, []);
+  if (!idx.data || !(idx.data.diseases.includes(disease) || places.some((c) => idx.data!.places.includes(c)))) return null;
+  return (
+    <section class="card"><h2>{t('feed.title')}</h2>
+      <FeedLink kind="disease" id={disease} name={diseaseName(core, disease)} />
+      {places.map((c) => <FeedLink key={c} kind="place" id={c} name={placeName(core, c)} />)}
+    </section>
   );
 }

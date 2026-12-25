@@ -28,5 +28,15 @@
   "summary.top": "{place} reported {share} of this total.",
   "summary.order": "Outbreaks that name a country come first. Otherwise they are in the same order as on the outbreaks page, which weighs how recent the notice is, the counts it states and its source. The order is not a rating of how serious an event is.",
   "overview.more": "More: filters, table, download, cite and embed",
-  "quality.shown": "Newest period shown"
+  "quality.shown": "Newest period shown",
+  "register.says": "What the notice says",
+  "event.countFrom": "from the notice of {date}",
+  "event.overIn": "Declared over in {places}",
+  "register.place": "Places named in the notices",
+  "place.noSeriesFor": "There is no series of reported numbers for {disease} in {name}.",
+  "place.noticesFor": "Official notices on {disease} that name {name}",
+  "place.noNoticesFor": "No official notice on {disease} read by this site names {name}. That does not mean there are no cases.",
+  "citep.leadView": "Ready to paste: the title of this view, its source, the date of the data and a link that always shows this exact version.",
+  "plain.processed": "This site processed the published values, for example by adding daily values into weeks. The full trace lists each step.",
+  "footer.independent": "This is not an official WHO or government website."
 }
