@@ -342,7 +342,7 @@ describe('simulation boundaries are enforced in code', () => {
     expect(readFileSync(join(ROOT, 'src', 'sim', 'ui', 'Sandbox.tsx'), 'utf8')).toMatch(/<SimBanner \/>/);
     expect(readFileSync(join(ROOT, 'src', 'embed', 'main.tsx'), 'utf8')).toMatch(/prov\?\.origin === 'simulated' && <div class="notice sim"/);
     const chart = readFileSync(join(ROOT, 'src', 'components', 'Chart.tsx'), 'utf8');
-    expect(chart).toContain("t('sim.watermarkShort')"); expect(chart).toMatch(/simulated \|\| d\.s\.dashed \? '7 4'/);
+    expect(chart).toContain("t('sim.watermarkShort')"); expect(chart).toMatch(/simulated \|\| s\.dashed \? '7 4'/);
     // every chart drawn inside the sandbox goes through SimChartCard or passes `simulated`
     for (const f of sim.filter((x) => /sim\/ui\//.test(x))) { const s = readFileSync(f, 'utf8'); for (const m of s.matchAll(/<Chart\b[^>]*>/g)) if (!/ShapeComparison|reported/.test(s.slice(Math.max(0, m.index! - 300), m.index!))) expect(m[0], f).toMatch(/simulated/); }
   });
@@ -684,5 +684,51 @@ describe('what happened, in data written before the sentence was read', () => {
     const show = (e: any) => { const el = document.createElement('div'); render(h(AppCtx.Provider, { value: { core: { sources: {} }, route: {} } as any }, h(EventWhat, { e })), el); return el.textContent; };
     expect(show({ cases: null })).toBe('');
     expect(show({ cases: null, what: null })).toContain('does not say in one short sentence');
+  });
+});
+
+describe('charts: found by the visualization review of 25 December 2026', () => {
+  const series = (id: string, v: (number | null)[], extra = {}): SeriesData => ({ id, label: id, p: v.map((_, i) => `2026-${String(i + 1).padStart(2, '0')}-01`), v, ptype: 'M', ...extra });
+  const draw = async (props: any) => {
+    const { Chart } = await import('../src/components/Chart');
+    const el = document.createElement('div'); document.body.append(el);
+    render(h(Chart, { ariaLabel: 'x', ...props }), el);
+    return el;
+  };
+
+  it('a downloaded image names its lines and explains the hatching', async () => {
+    const { serializeSvg } = await import('../src/lib/exporters');
+    const el = await draw({ series: [series('Kenya', [1, 2, 3], { incompleteFrom: '2026-03-01' }), series('Nigeria', [3, 2, 1])] });
+    const inner = serializeSvg(el.querySelector('svg')!);
+    expect(inner.key!.map((k) => k.label)).toEqual(['Kenya', 'Nigeria', t('chart.incomplete')]);
+    expect(inner.svg).not.toContain('data-key');
+    const out = composeExportSVG(inner, { title: 'T', sourceLine: 'S', licenseLine: 'L', asOf: null, shortUrl: 'u' });
+    for (const x of ['Kenya', 'Nigeria', t('chart.incomplete')]) expect(out).toContain(`>${x}</text>`);
+    const one = serializeSvg((await draw({ series: [series('Kenya', [1, 2, 3])] })).querySelector('svg')!);
+    expect(one.key).toEqual([]);   // one line is named by the title
+  });
+
+  it('shows how many countries are behind a world total', async () => {
+    const el = await draw({ series: [series('world', [10, 20, 5], { n: [140, 143, 22] })] });
+    expect(el.querySelectorAll('[data-testid="reporting-strip"] rect').length).toBe(3);
+    expect(el.textContent).toContain('143');
+    expect((await draw({ series: [series('a', [1, 2])] })).querySelector('[data-testid="reporting-strip"]')).toBeNull();
+    expect(applyTransforms(series('w', [1, 2, 3], { n: [7, 8, 9], incompleteFrom: '2026-03-01' }), { ...NO_TRANSFORMS, excludeIncomplete: true }).n).toEqual([7, 8]);
+  });
+
+  it('a week of the year that is still being reported is not drawn as a full one', async () => {
+    const mk = (at?: number) => ({ ...series('2026', [5, 6, 1]), p: ['1', '2', '3'], incompleteAt: at });
+    const solid = (el: Element) => el.querySelectorAll('svg path[stroke-width="2"]')[0].getAttribute('d')!.match(/[ML]/g)!.length;
+    expect(solid(await draw({ series: [mk()], xMode: 'index' }))).toBe(3);
+    expect(solid(await draw({ series: [mk(3)], xMode: 'index' }))).toBe(2);
+  });
+
+  it('lines after the fourth also differ by pattern, and gaps in a running total are counted', async () => {
+    const { patternFor } = await import('../src/components/Chart'); const { gapsInside } = await import('../src/lib/transforms');
+    expect([0, 3].map(patternFor)).toEqual([undefined, undefined]);
+    expect(new Set([0, 4, 8].map(patternFor)).size).toBe(3);
+    expect(patternFor(4)).not.toBe('7 4');   // the simulation pattern
+    expect(gapsInside([null, 1, null, null, 2, null])).toBe(2);
+    expect(gapsInside([null, null])).toBe(0);
   });
 });

@@ -16,7 +16,9 @@ export interface TransformState {
 }
 export const NO_TRANSFORMS: TransformState = { perCapita: false, rolling: 0, cumulative: false, rebase: false, align: false, log: false, excludeIncomplete: false };
 
-export interface SeriesData { id: string; label: string; p: string[]; v: (number | null)[]; ptype: PType; population?: number | null; incompleteFrom?: string; simulated?: boolean; userSupplied?: boolean; color?: string; dashed?: boolean; skey?: string; iso3?: string }
+export interface SeriesData { id: string; label: string; p: string[]; v: (number | null)[]; ptype: PType; population?: number | null; incompleteFrom?: string; simulated?: boolean; userSupplied?: boolean; color?: string; dashed?: boolean; skey?: string; iso3?: string;
+  /** How many places are behind each value (world totals). */ n?: number[];
+  /** On an axis of weeks or months of a year: the first one that is likely incomplete. */ incompleteAt?: number }
 
 export function perCapita(v: (number | null)[], population: number | null | undefined): (number | null)[] {
   if (!population) return v.map(() => null);
@@ -57,9 +59,10 @@ export function firstReportIndex(v: (number | null)[]): number {
 export function applyTransforms(s: SeriesData, tr: TransformState): SeriesData {
   let p = s.p.slice();
   let v = s.v.slice();
+  let n = s.n?.slice();
   if (tr.excludeIncomplete && s.incompleteFrom) {
     const cut = p.findIndex((x) => x >= s.incompleteFrom!);
-    if (cut >= 0) { p = p.slice(0, cut); v = v.slice(0, cut); }
+    if (cut >= 0) { p = p.slice(0, cut); v = v.slice(0, cut); n = n?.slice(0, cut); }
   }
   if (tr.perCapita) v = perCapita(v, s.population);
   if (tr.rolling > 1) v = rolling(v, tr.rolling);
@@ -67,9 +70,9 @@ export function applyTransforms(s: SeriesData, tr: TransformState): SeriesData {
   if (tr.rebase) v = rebaseToPeak(v);
   if (tr.align) {
     const i = firstReportIndex(s.v);
-    if (i >= 0) { p = p.slice(i); v = v.slice(i); } else { p = []; v = []; }
+    if (i >= 0) { p = p.slice(i); v = v.slice(i); n = n?.slice(i); } else { p = []; v = []; n = undefined; }
   }
-  return { ...s, p, v };
+  return { ...s, p, v, n };
 }
 
 export function activeTransformKeys(tr: TransformState): string[] {
@@ -127,6 +130,13 @@ export function yearOverYear(p: string[], v: (number | null)[], ptype: PType): {
     e.x.push(x); e.v.push(v[i]);
   });
   return Array.from(byYear.entries()).sort((a, b) => a[0] - b[0]).map(([year, e]) => ({ year, ...e }));
+}
+
+/** Periods between the first and the last reported value that have no report. A running total leaves them out. */
+export function gapsInside(v: (number | null)[]): number {
+  const a = v.findIndex((x) => x !== null); let b = v.length - 1;
+  while (b > a && v[b] === null) b--;
+  return a < 0 ? 0 : v.slice(a, b + 1).filter((x) => x === null).length;
 }
 
 export function isoWeekOf(d: Date): { isoYear: number; isoWeek: number } {

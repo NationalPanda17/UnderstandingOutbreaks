@@ -11,7 +11,7 @@ import { ErrorBox, FirstUse, Loading, diseaseName, useAsync } from '../component
 import { CiteButton } from '../components/Cite';
 import { HOME_DISEASE } from './Overview';
 import { LazyMap } from '../components/LazyMap';
-import { CountryPopover, DENSITY_RAMP, MapLegend, REPORT_RAMP, REGION_VIEWS, classifyMissing, fixedBreaks, type MapPoint, type Missing } from '../components/mapUtil';
+import { CountryPopover, DENSITY_RAMP, MapLegend, mapKey, REPORT_RAMP, REGION_VIEWS, classifyMissing, fixedBreaks, type MapPoint, type Missing } from '../components/mapUtil';
 import { SourceChip, useApp } from '../components/SourceChip';
 
 export function MapPage() {
@@ -135,7 +135,7 @@ export function MapPage() {
     }
     if (!mapApi.current) return;
     const size = mapApi.current.size();
-    await exportImage(kind, { imageHref: mapApi.current.image(), width: size.width, height: size.height }, imageMeta(core, prov, title, incomplete ? t('chart.incomplete') : undefined), title, provBlock(core, prov), caption(core, prov, title),
+    await exportImage(kind, { imageHref: mapApi.current.image(), width: size.width, height: size.height, key: mapKey(breaks, { ramp: layerRamp, pending: layer === 'disease', points: points.length > 0 }) }, imageMeta(core, prov, title, incomplete ? t('chart.incomplete') : undefined), title, provBlock(core, prov), caption(core, prov, title),
       `${title}. ${ranked.slice(0, 5).map(([k, v]) => `${names[k]}: ${smart(v as number)}`).join('; ')}.`);
   };
 

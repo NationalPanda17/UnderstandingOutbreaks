@@ -9,8 +9,13 @@ import { line as d3line } from 'd3-shape';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { num, periodLabel, smart, t } from '../lib/i18n';
 import type { SeriesData } from '../lib/transforms';
+import type { KeyEntry } from '../lib/exporters';
 
 export const PALETTE = ['#0072B2', '#E69F00', '#009E73', '#CC79A7', '#56B4E9', '#7a5c00', '#3b3b3b', '#8c6bb1'];
+/** From the fifth line on, lines also differ by their pattern: some of the colours are hard to tell apart for people with a
+ *  colour-vision deficiency, and colours repeat after eight lines. */
+const PATTERNS = [undefined, '9 3 2 3', '9 3 2 3 2 3'];
+export const patternFor = (i: number): string | undefined => (i < 4 ? undefined : PATTERNS[1 + (Math.floor(i / 4) - 1) % 2]);
 export const SIM_PALETTE = ['#6a3d9a', '#b15928', '#1b7c8c', '#a6761d', '#7570b3', '#666666'];
 
 
@@ -59,10 +64,13 @@ export function Chart(props: ChartProps) {
     fit(); const o = new ResizeObserver(fit); o.observe(el); return () => o.disconnect();
   }, []);
   const W = props.printing ? PRINT_WIDTH : room;
-  const H = props.height ?? (compact ? 220 : Math.round(Math.min(420, Math.max(280, W * 0.42))));
+  const H = (props.height ?? (compact ? 220 : Math.round(Math.min(420, Math.max(280, W * 0.42))))) + (!compact && xMode === 'time' && series.length === 1 && series[0].n?.length === series[0].p.length ? 66 : 0);
   // room at the left for the longest number on the axis; the unit is written above the axis, not along it
   const top = Math.max(1, hline?.y ?? 0, props.domain?.y1 ?? 0, ...series.map((s) => s.v.reduce<number>((a, v) => (v !== null && v > a ? v : a), 0)));
-  const M = { t: yLabel ? 32 : 14, r: 16, b: xLabel ? 46 : 32, l: Math.max(38, 14 + smart(Math.ceil(top)).length * 7.5) };
+  // Under a world total: how many places reported each period, on the same time axis. A total also falls when places stop reporting.
+  const counts = !compact && xMode === 'time' && series.length === 1 && series[0].n?.length === series[0].p.length ? series[0].n : undefined;
+  const STRIP = counts ? 66 : 0;
+  const M = { t: yLabel ? 32 : 14, r: 16, b: (xLabel ? 46 : 32) + STRIP, l: Math.max(38, 14 + smart(Math.ceil(top)).length * 7.5) };
 
   const model = useMemo(() => {
     const xs = (s: SeriesData) => (xMode === 'time' ? s.p.map(ms) : s.p.map((p, i) => (isNaN(Number(p)) ? i : Number(p))));
@@ -75,7 +83,8 @@ export function Chart(props: ChartProps) {
         if (x[i] > x1) x1 = x[i];
         if (v !== null && Number.isFinite(v)) { if (v > y1) y1 = v; if (v > 0 && v < ymin) ymin = v; }
       }
-      return { s, x, color: s.color ?? (s.simulated ? SIM_PALETTE : PALETTE)[si % 8 % (s.simulated ? SIM_PALETTE.length : PALETTE.length)] };
+      const dash = s.simulated || s.dashed ? '7 4' : s.userSupplied ? '2 3' : s.color ? undefined : patternFor(si);
+      return { s, x, dash, color: s.color ?? (s.simulated ? SIM_PALETTE : PALETTE)[si % 8 % (s.simulated ? SIM_PALETTE.length : PALETTE.length)] };
     });
     for (const r of ribbons ?? []) for (const v of r.hi) if (v !== null && v > y1) y1 = v;
     if (hline && hline.y > y1) y1 = hline.y;
@@ -94,6 +103,8 @@ export function Chart(props: ChartProps) {
   }, [series, xMode, log, H, W, M.l, M.t, ribbons, hline?.y, props.domain?.x0, props.domain?.x1, props.domain?.y1]);
 
   const { data, sx, sy, useLog } = model;
+  // Is this value from a period that is still being reported? On a week-of-year axis the start is given as a week number.
+  const isInc = (s: SeriesData, x: number, p: string) => (xMode === 'time' ? !!s.incompleteFrom && p >= s.incompleteFrom : s.incompleteAt !== undefined && x >= s.incompleteAt);
   // axis numbers that would touch the one below are left out (a logarithmic axis is crowded near each power of ten)
   // powers of ten are placed first, so that they are the ones that stay
   const isTen = (v: number) => Math.abs(Math.log10(v) - Math.round(Math.log10(v))) < 1e-9;
@@ -128,7 +139,7 @@ export function Chart(props: ChartProps) {
   const incX = xMode === 'time' ? series.map((s) => s.incompleteFrom).filter((x): x is string => !!x && s_has(series, x)).sort()[0] : undefined;
   const incPx = incX ? Math.max(M.l, sx(ms(incX) - 3.5 * 86400000)) : null;
 
-  const longest = data.reduce((a, b) => (b.x.length > a.x.length ? b : a), data[0] ?? { x: [] as number[], s: null as any, color: '' });
+  const longest = data.reduce((a, b) => (b.x.length > a.x.length ? b : a), data[0] ?? { x: [] as number[], s: null as any, color: '', dash: undefined });
   const idxAt = (clientX: number): number | null => {
     const el = wrap.current?.querySelector('svg'); if (!el || !longest.x.length) return null;
     const r = el.getBoundingClientRect();
@@ -142,11 +153,17 @@ export function Chart(props: ChartProps) {
     let j = -1; let bd = Infinity;
     d.x.forEach((x, i) => { const dd = Math.abs(x - hx); if (dd < bd) { bd = dd; j = i; } });
     const tol = xMode === 'time' ? 16 * 86400000 : 0.51;
-    return { d, v: j >= 0 && bd <= tol ? d.s.v[j] : null, inc: j >= 0 && !!d.s.incompleteFrom && d.s.p[j] >= d.s.incompleteFrom && xMode === 'time' };
+    return { d, v: j >= 0 && bd <= tol ? d.s.v[j] : null, n: j >= 0 && bd <= tol ? d.s.n?.[j] : undefined, inc: j >= 0 && isInc(d.s, d.x[j], d.s.p[j]) };
   });
   const xText = hx === null ? '' : xMode === 'time' ? periodLabel(new Date(hx).toISOString().slice(0, 10), longest.s?.ptype ?? 'W') : `${xLabel ?? ''} ${num(hx)}`.trim();
   const toX = (x: string | number) => (typeof x === 'number' ? sx(x) : sx(ms(x)));
 
+  const incomplete = data.some((d) => d.x.some((x, i) => isInc(d.s, x, d.s.p[i])));
+  // the key a downloaded image needs: names of the lines when there are several, and what the hatching means
+  const imageKey = JSON.stringify([
+    ...(data.length > 1 ? data.map((d): KeyEntry => ({ kind: props.bars ? 'box' : 'line', color: d.color, dash: d.dash, label: d.s.label })) : []),
+    ...(incomplete ? [incPx !== null ? { kind: 'hatch', label: t('chart.incomplete') } as KeyEntry : { kind: 'line', color: '#6b7075', dash: '3 3', label: t('chart.incomplete') } as KeyEntry] : []),
+  ]);
   const onKey = (e: KeyboardEvent) => {
     if (!longest.x.length) return;
     if (e.key === 'ArrowRight') { setHover((h) => Math.min(longest.x.length - 1, (h ?? -1) + 1)); e.preventDefault(); }
@@ -156,9 +173,39 @@ export function Chart(props: ChartProps) {
     if (e.key === 'Escape') setHover(null);
   };
 
+  // drawn once, not again for every movement of the pointer
+  const drawn = useMemo(() => data.map((d) => {
+          const pts = d.x.map((x, i) => ({ x, v: d.s.v[i], inc: isInc(d.s, x, d.s.p[i]) }));
+          const gen = d3line<{ x: number; v: number | null }>().defined((p) => p.v !== null && Number.isFinite(p.v) && (!useLog || (p.v as number) > 0)).x((p) => sx(p.x)).y((p) => sy(p.v as number));
+          const solid = pts.filter((p) => !p.inc);
+          const firstInc = pts.findIndex((p) => p.inc);
+          const incPts = firstInc > 0 ? pts.slice(firstInc - 1) : firstInc === 0 ? pts : [];
+          if (props.bars) {
+            const step = d.x.length > 1 ? Math.abs(sx(d.x[1]) - sx(d.x[0])) : 12;
+            const bw = Math.max(1, (step * 0.84) / data.length);
+            const off = data.indexOf(d) * bw - (bw * data.length) / 2;
+            return (
+              <g key={d.s.id}>
+                {pts.map((p, i) => (p.v === null || !Number.isFinite(p.v) || (useLog && p.v <= 0) ? null : (
+                  <rect key={i} x={sx(p.x) + off} y={sy(p.v)} width={bw} height={Math.max(0, H - M.b - sy(p.v))} fill={d.color} opacity={p.inc ? 0.4 : 0.9} stroke={p.inc ? d.color : 'none'} stroke-dasharray={p.inc ? '2 2' : undefined} />
+                )))}
+              </g>
+            );
+          }
+          const dash = d.dash;
+          const isolated = pts.filter((p, i) => p.v !== null && (pts[i - 1]?.v ?? null) === null && (pts[i + 1]?.v ?? null) === null);
+          return (
+            <g key={d.s.id}>
+              <path d={gen(solid) ?? ''} fill="none" stroke={d.color} stroke-width={compact ? 1.6 : 2} stroke-dasharray={dash} stroke-linejoin="round" />
+              {incPts.length > 0 && <path d={gen(incPts) ?? ''} fill="none" stroke={d.color} stroke-width="1.4" stroke-dasharray="3 3" opacity="0.55" />}
+              {isolated.map((p, i) => <circle key={i} cx={sx(p.x)} cy={sy(p.v as number)} r="2.2" fill={d.color} opacity={p.inc ? 0.55 : 1} />)}
+            </g>
+          );
+        }), [model, props.bars, compact, H, M.b, xMode]);
+
   return (
     <div class="chart" ref={wrap}>
-      <svg ref={props.svgRef as any} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} {...{ tabindex: 0 }} onKeyDown={onKey as any}
+      <svg ref={props.svgRef as any} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} {...{ tabindex: 0, 'data-key': imageKey }} onKeyDown={onKey as any}
         onPointerMove={(e) => { const i = idxAt(e.clientX); setHover(i); if (brush && i !== null) setBrush([brush[0], i]); }}
         onPointerLeave={() => { setHover(null); }}
         onPointerDown={(e) => { if (props.onBrush) { const i = idxAt(e.clientX); if (i !== null) setBrush([i, i]); } }}
@@ -189,6 +236,20 @@ export function Chart(props: ChartProps) {
             <text x={toX(b.x0) + 3} y={M.t + 11} font-size="10" fill="#27506e">{b.label}</text>
           </g>
         ))}
+        {counts && (() => {
+          const s = series[0]; const base = H - 12; const top = H - STRIP + 20; const most = Math.max(1, ...counts);
+          const bw = Math.max(0.6, Math.min(14, (s.p.length > 1 ? Math.abs(sx(data[0].x[1]) - sx(data[0].x[0])) : 12) * 0.8));
+          return (
+            <g data-testid="reporting-strip">
+              <text x={2} y={top - 6} font-size={CHART.text} fill={CHART.axis}>{t('chart.countriesReporting')}</text>
+              {incPx !== null && incPx < W - M.r && <rect x={incPx} y={top} width={W - M.r - incPx} height={base - top} fill="url(#uo-hatch)" opacity="0.85" />}
+              {counts.map((n, i) => <rect key={i} x={Math.max(M.l, sx(data[0].x[i]) - bw / 2)} y={base - (n / most) * (base - top)} width={Math.min(W - M.r, sx(data[0].x[i]) + bw / 2) - Math.max(M.l, sx(data[0].x[i]) - bw / 2)} height={(n / most) * (base - top)} fill="#5c6b8a" />)}
+              <line x1={M.l} x2={W - M.r} y1={base} y2={base} stroke={CHART.rule} />
+              <text x={M.l - 6} y={top + 8} text-anchor="end" font-size={CHART.text} fill={CHART.axis}>{num(most)}</text>
+              <text x={M.l - 6} y={base + 3} text-anchor="end" font-size={CHART.text} fill={CHART.axis}>0</text>
+            </g>
+          );
+        })()}
         {incPx !== null && incPx < W - M.r && (
           <g data-testid="incomplete-region">
             <rect x={incPx} y={M.t} width={W - M.r - incPx} height={H - M.b - M.t} fill="url(#uo-hatch)" opacity="0.85"><title>{t('chart.incompleteTip')}</title></rect>
@@ -205,34 +266,7 @@ export function Chart(props: ChartProps) {
           <g><line x1={M.l} x2={W - M.r} y1={sy(hline.y)} y2={sy(hline.y)} stroke="#3b3b3b" stroke-width="1.5" stroke-dasharray="2 4" />
             <text x={W - M.r - 4} y={sy(hline.y) - 5} font-size="11" fill="#3b3b3b" text-anchor="end">{hline.label}</text></g>
         )}
-        {data.map((d) => {
-          const pts = d.x.map((x, i) => ({ x, v: d.s.v[i], inc: !!d.s.incompleteFrom && xMode === 'time' && d.s.p[i] >= d.s.incompleteFrom }));
-          const gen = d3line<{ x: number; v: number | null }>().defined((p) => p.v !== null && Number.isFinite(p.v) && (!useLog || (p.v as number) > 0)).x((p) => sx(p.x)).y((p) => sy(p.v as number));
-          const solid = pts.filter((p) => !p.inc);
-          const firstInc = pts.findIndex((p) => p.inc);
-          const incPts = firstInc > 0 ? pts.slice(firstInc - 1) : firstInc === 0 ? pts : [];
-          if (props.bars) {
-            const step = d.x.length > 1 ? Math.abs(sx(d.x[1]) - sx(d.x[0])) : 12;
-            const bw = Math.max(1, (step * 0.84) / data.length);
-            const off = data.indexOf(d) * bw - (bw * data.length) / 2;
-            return (
-              <g key={d.s.id}>
-                {pts.map((p, i) => (p.v === null || !Number.isFinite(p.v) || (useLog && p.v <= 0) ? null : (
-                  <rect key={i} x={sx(p.x) + off} y={sy(p.v)} width={bw} height={Math.max(0, H - M.b - sy(p.v))} fill={d.color} opacity={p.inc ? 0.4 : 0.9} stroke={p.inc ? d.color : 'none'} stroke-dasharray={p.inc ? '2 2' : undefined} />
-                )))}
-              </g>
-            );
-          }
-          const dash = d.s.simulated || d.s.dashed ? '7 4' : d.s.userSupplied ? '2 3' : undefined;
-          const isolated = pts.filter((p, i) => p.v !== null && (pts[i - 1]?.v ?? null) === null && (pts[i + 1]?.v ?? null) === null);
-          return (
-            <g key={d.s.id}>
-              <path d={gen(solid) ?? ''} fill="none" stroke={d.color} stroke-width={compact ? 1.6 : 2} stroke-dasharray={dash} stroke-linejoin="round" />
-              {incPts.length > 0 && <path d={gen(incPts) ?? ''} fill="none" stroke={d.color} stroke-width="1.4" stroke-dasharray="3 3" opacity="0.55" />}
-              {isolated.map((p, i) => <circle key={i} cx={sx(p.x)} cy={sy(p.v as number)} r="2.2" fill={d.color} opacity={p.inc ? 0.55 : 1} />)}
-            </g>
-          );
-        })}
+        {drawn}
         {(marks ?? []).map((m, i) => (
           <g key={'m' + i}><line x1={toX(m.x)} x2={toX(m.x)} y1={M.t} y2={H - M.b} stroke={CHART.note} stroke-dasharray="2 3" />
             <path d={`M${toX(m.x) - 5},${M.t} l10,0 l-5,7 z`} fill={CHART.note}><title>{m.label}</title></path></g>
@@ -247,14 +281,14 @@ export function Chart(props: ChartProps) {
         <div class="tip" role="status" aria-live="polite" style={{ left: `${Math.min(70, Math.max(2, (sx(hx) / W) * 100))}%`, top: '4px' }}>
           <b>{xText}</b>
           {tipRows.map((r) => (
-            <div key={r.d.s.id}><span style={{ color: r.d.color }}>●</span> {r.d.s.label}: <b>{r.v === null ? t('chart.noData') : smart(r.v)}</b>{r.inc && <> <span class="badge inc">{t('chart.incompleteShort')}</span></>}</div>
+            <div key={r.d.s.id}><span style={{ color: r.d.color }}>●</span> {r.d.s.label}: <b>{r.v === null ? t('chart.noData') : smart(r.v)}</b>{r.n !== undefined && r.v !== null && <> ({t('chart.nCountries', { n: r.n })})</>}{r.inc && <> <span class="badge inc">{t('chart.incompleteShort')}</span></>}</div>
           ))}
         </div>
       )}
       {!compact && (
         <ul class="legend">
           {data.map((d) => (
-            <li key={d.s.id}><span class={'sw' + (d.s.simulated || d.s.dashed || d.s.userSupplied ? ' dash' : '')} style={{ borderColor: d.color }} />{d.s.label}
+            <li key={d.s.id}><svg class="swl" width="28" height="8" viewBox="0 0 28 8" aria-hidden="true"><line x1="0" x2="28" y1="4" y2="4" stroke={d.color} stroke-width="3" stroke-dasharray={d.dash} /></svg>{d.s.label}
               {d.s.simulated && <> <span class="badge sim">{t('sim.simulated')}</span></>}{d.s.userSupplied && <> <span class="badge">{t('origin.user-supplied')}</span></>}</li>
           ))}
         </ul>

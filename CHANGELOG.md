@@ -2,6 +2,16 @@
 
 Release notes. Each entry starts with `## YYYY-MM-DD — title` and is shown on the public changelog page.
 
+## 2026-12-25 — Charts that show who reported
+<!-- type: release -->
+- Bars under every world total show how many countries reported each period.
+- Disease pages compare the latest total with the period before and a year earlier, counting only countries that
+  reported both.
+- Downloaded charts and maps carry their key.
+- Unfinished weeks are dashed when years are compared, and a menu chooses the country.
+- Outbreaks in the same country share one numbered dot on the home map.
+- A country that stopped reporting no longer has a figure called "Last 52 weeks".
+
 ## 2026-12-25 — New design
 <!-- type: release -->
 - The site now looks like the reference publication it is: a white page, ruled tables and one typeface.

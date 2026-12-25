@@ -1,4 +1,5 @@
 /** Map helpers with no MapLibre dependency, so pages can use legends and class breaks without loading the map chunk. */
+import type { KeyEntry } from '../lib/exporters';
 import { useEffect, useRef } from 'preact/hooks';
 import { smart, t } from '../lib/i18n';
 
@@ -7,7 +8,7 @@ export const RAMP = ['#ffffcc', '#c7e9b4', '#7fcdbb', '#41b6c4', '#1d91c0', '#22
 export const REPORT_RAMP = ['#ffffff', '#e6e1f0', '#c3bbdd', '#9b8fc7', '#7059aa', '#451c7e'];
 export const DENSITY_RAMP = ['#f7f7f7', '#d9d9d9', '#bdbdbd', '#969696', '#636363', '#252525'];
 
-export interface MapPoint { id: string; lon: number; lat: number; label: string; precision?: string; sources: string[]; weight?: number; color?: string; radius?: number; sub?: string }
+export interface MapPoint { id: string; lon: number; lat: number; label: string; precision?: string; sources: string[]; weight?: number; color?: string; radius?: number; sub?: string; iso3?: string }
 /** Why an area has no value. 'pending': it reports to this source but not yet for this period. 'none': no report for this period. */
 export type Missing = 'pending' | 'none';
 export interface MapProps {
@@ -77,6 +78,19 @@ export function classifyMissing(grid: Record<string, (number | null)[]>, ti: num
     out[iso3] = { kind: last >= 0 && ti > last ? 'pending' : 'none', last };
   }
   return out;
+}
+
+/** The same key as a list, for downloaded images. */
+export function mapKey(breaks: number[], o: { ramp?: string[]; pending?: boolean; zero?: string; points?: boolean } = {}): KeyEntry[] {
+  const ramp = o.ramp ?? RAMP; const at = (i: number) => ramp[Math.min(ramp.length - 1, i)];
+  return [
+    { kind: 'box', color: ramp[0], label: o.zero ?? t('map.zero') },
+    ...breaks.map((b, i): KeyEntry => ({ kind: 'box', color: at(i + 1), label: i === 0 ? `< ${smart(b)}` : `${smart(breaks[i - 1])} – ${smart(b)}` })),
+    ...(breaks.length ? [{ kind: 'box', color: at(breaks.length + 1), label: `≥ ${smart(breaks[breaks.length - 1])}` } as KeyEntry] : []),
+    ...(o.pending ? [{ kind: 'pending', label: t('map.pending') } as KeyEntry] : []),
+    { kind: 'hatch', label: o.pending ? t('map.noReport') : t('map.noData') },
+    ...(o.points ? [{ kind: 'dot', color: '#4d3900', label: t('map.key.notice') } as KeyEntry] : []),
+  ];
 }
 
 export function MapLegend({ breaks, ramp = RAMP, title, pending, scale, zero }: { breaks: number[]; ramp?: string[]; title: string; pending?: boolean; scale?: 'view' | 'fixed' | 'own' | 'shared'; zero?: string }) {

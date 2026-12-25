@@ -13,7 +13,7 @@ import { Search } from '../components/Search';
 import { CiteButton, globalStatement } from '../components/Cite';
 import { loadReporting, reportingShort } from '../components/ReportingHealth';
 import { LazyMap } from '../components/LazyMap';
-import { CountryPopover, MapLegend, fixedBreaks, type MapPoint } from '../components/mapUtil';
+import { CountryPopover, MapLegend, mapKey, fixedBreaks, type MapPoint } from '../components/mapUtil';
 import { Dialog, SourceChip, useApp } from '../components/SourceChip';
 
 /** What the map says about one country, spelled out: the value, how many periods of the window it rests on, and for
@@ -78,11 +78,13 @@ export function summaryEvents<T extends Pick<EventIdx, 'countries' | 'cases' | '
 
 /** Why the map shows the period it shows: the latest complete one, and how far the next one has filled in. A period
  *  is mapped once about nine in ten of the countries that usually report have reported it. */
-export function periodNote(ov: Ov, usual: number | null | undefined): string {
+export function periodNote(ov: Ov, usual: number | null | undefined, basis?: string): string {
   const out = [t('period.latestComplete', { period: periodInSentence(ov.anchor, ov.period_type) })];
   const i = ov.global.p.findIndex((p) => p >= ov.incomplete_from);
   const n = i >= 0 ? ov.global.n?.[i] : undefined;
-  if (i >= 0 && n !== undefined && n !== null && usual) out.push(t('period.pending', { period: periodLabel(ov.global.p[i], ov.period_type), n, usual: Math.round(usual) }));
+  // held back because figures this recent have usually still been corrected, not because countries are missing
+  if (i >= 0 && basis === 'estimated-from-revisions') out.push(t('period.stillRevised', { period: periodLabel(ov.global.p[i], ov.period_type) }));
+  else if (i >= 0 && n !== undefined && n !== null && usual) out.push(t('period.pending', { period: periodLabel(ov.global.p[i], ov.period_type), n, usual: Math.round(usual) }));
   return out.join(' ');
 }
 
@@ -132,7 +134,7 @@ export function Overview() {
   // Active event notices on the overview map: where official notices place events that are still being reported.
   const showEvents = route.params.get('ev') !== '0';
   const points: MapPoint[] = !showEvents ? [] : active.flatMap((e) => e.locations.filter((l) => l.lon !== null && (!region || inRegion(l.iso3 ?? e.countries[0]))).map((l) => ({
-    id: e.event_id, lon: l.lon as number, lat: l.lat as number, label: `${diseaseName(core, e.disease)}, ${l.name}`, precision: l.precision, sources: e.source_ids,
+    id: e.event_id, lon: l.lon as number, lat: l.lat as number, iso3: l.iso3 ?? e.countries[0], label: `${diseaseName(core, e.disease)}, ${l.name}`, precision: l.precision, sources: e.source_ids,
     radius: e.days_since_last_report <= 30 ? 7.5 : 5.5, sub: t('event.lastUpdate', { date: e.last_report }),
   })));
   const headline = (sparks.data ?? []).map((o) => {
@@ -163,7 +165,7 @@ export function Overview() {
     }
     if (!mapApi.current) return;
     const size = mapApi.current.size();
-    await exportImage(kind, { imageHref: mapApi.current.image(), width: size.width, height: size.height }, imageMeta(core, prov, title, legend), title, provBlock(core, prov), caption(core, prov, title, legend),
+    await exportImage(kind, { imageHref: mapApi.current.image(), width: size.width, height: size.height, key: mapKey(breaks, { points: points.length > 0 }) }, imageMeta(core, prov, title, legend), title, provBlock(core, prov), caption(core, prov, title, legend),
       `${title}. ${ranked.slice(0, 5).map(([k, v]) => `${names[k]}: ${smart(v as number)}`).join('; ')}.`);
   };
 
@@ -260,15 +262,15 @@ export function Overview() {
             <div><h2>{title}</h2><p class="sub">{windowText}{meta && <> · {t('def.' + meta.case_definition)}</>} <DiseaseBadge d={d} /> {ov.data && <AgeBadge period={ov.data.anchor} ptype={ov.data.period_type} />}{meta?.stale && <> <span class="badge stale">{t('badge.stale')}</span></>}</p></div>
             {prov && <SourceChip prov={prov} />}
           </header>
-          {ov.data && <p class="sub" data-testid="period-note">{periodNote(ov.data, (meta?.lag as any)?.completeness?.usual_reporters)}</p>}
+          {ov.data && <p class="sub" data-testid="period-note">{periodNote(ov.data, (meta?.lag as any)?.completeness?.usual_reporters, (meta?.lag as any)?.basis)}</p>}
           {analyst && filters}
           {ov.loading && <Loading />}
           {ov.data && !table && !interactive && stat && (
             <div style={{ position: 'relative' }}>
               <stat.StaticMap svgRef={svgRef} values={values} breaks={breaks} names={names} valueLabel={metricLabel} context={mapContext} height={470} title={t('map.aria', { title })}
-                points={points} onPoint={(id: string) => navigate(href(route, 'outbreak/' + id))} onSelect={(iso3: string) => setPicked(iso3)} />
+                points={points} onPoint={(id: string) => navigate(href(route, 'outbreak/' + id))} onPlace={(iso3: string) => navigate(href(route, 'outbreaks', { c: iso3 }))} onSelect={(iso3: string) => setPicked(iso3)} />
               {popover}
-              <button type="button" class="btn small mapswap" onClick={goInteractive} data-testid="map-interactive">{t('overview.panZoom')}</button>
+              <div class="btnrow mapswap"><button type="button" class="btn small" onClick={goInteractive} data-testid="map-interactive">{t('overview.panZoom')}</button><button type="button" class="btn small" onClick={() => setTable(true)}>{t('action.viewData')}</button></div>
             </div>
           )}
           {ov.data && !table && !interactive && !stat && <Loading />}

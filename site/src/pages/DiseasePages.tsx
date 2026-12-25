@@ -1,7 +1,7 @@
 /** Disease list and disease detail. Event-only diseases get the same page with no time-series section. */
 import { href } from '../lib/app';
 import { getJSON, getOptional, type EventIdx, type Overview as Ov, type PType } from '../lib/data';
-import { num, periodLabel, smart, t } from '../lib/i18n';
+import { num, periodInSentence, periodLabel, smart, t } from '../lib/i18n';
 import { mapMetricLabel, placeName, seriesLabel, measureLabel, samePeriodPastYears } from '../lib/series';
 import type { SeriesData } from '../lib/transforms';
 import { ChartCard } from '../components/ChartCard';
@@ -88,10 +88,10 @@ export function DiseasePage({ id }: { id: string }) {
   const mine = (events.data?.events ?? []).filter((e) => e.disease === id).sort((a, b) => (a.last_report < b.last_report ? 1 : -1));
   const o = ov.data;
   const meta = o ? core.seriesByKey[o.skey] : null;
-  const global: SeriesData | null = o ? { id: 'global', label: t('disease.globalLabel', { n: Math.max(...o.global.n) }), p: o.global.p, v: o.global.v, ptype: o.period_type as PType, incompleteFrom: o.incomplete_from } : null;
+  const global: SeriesData | null = o ? { id: 'global', label: t('disease.globalLabel', { n: Math.max(...o.global.n) }), p: o.global.p, v: o.global.v, n: o.global.n, ptype: o.period_type as PType, incompleteFrom: o.incomplete_from } : null;
   // Constant panel: the same countries in every period, so a change in who reported cannot move the line.
   const panel = o?.global_panel && o.global_panel.n_panel > 0 ? o.global_panel : null;
-  const panelSeries: SeriesData | null = o && panel ? { id: 'panel', label: t('panel.label', { n: panel.n_panel }), p: panel.p, v: panel.v as number[], ptype: o.period_type as PType, incompleteFrom: o.incomplete_from } : null;
+  const panelSeries: SeriesData | null = o && panel ? { id: 'panel', label: t('panel.label', { n: panel.n_panel }), p: panel.p, v: panel.v as number[], n: panel.n, ptype: o.period_type as PType, incompleteFrom: o.incomplete_from } : null;
   const nLatest = o ? o.global.n[o.global.p.indexOf(o.anchor)] : undefined;
   const top = o ? Object.entries(o.latest).filter(([, r]) => r.metric_value !== null).sort((a, b) => (b[1].metric_value as number) - (a[1].metric_value as number)).slice(0, 15) : [];
   const rec = core.reconciliation[id];
@@ -111,6 +111,9 @@ export function DiseasePage({ id }: { id: string }) {
             {(() => { const i = o.global.p.indexOf(o.anchor); const v = i >= 0 ? o.global.v[i] : null; if (v === null || v === undefined) return null;
               return <> <CiteButton inline title={t('disease.globalTitle', { name })} prov={{ title: t('disease.globalTitle', { name }), origin: 'site-derived', sourceIds: [meta.source_id], asOf: meta.retrieved_at?.slice(0, 10) ?? null, snapshotId: route.snapshot ?? o.snapshot_id, series: [{ skey: o.skey }], method: { name: 'sum_reporting_countries', version: '1' }, caseDefinitions: [meta.case_definition] }}
                 statement={globalStatement(name, periodLabel(o.anchor, o.period_type), num(v), `${measureLabel(meta.metric, meta.case_definition)}`, nLatest, o.global.n_total)} /></>; })()}</p>
+          {!!o.global.same_places?.length && <ul class="plainlist" data-testid="same-places">{o.global.same_places.map((c) => (
+            <li key={c.kind}>{t('same.' + o.period_type, { n: c.n, a: num(c.value), b: num(c.other_value), period: periodInSentence(c.period, o.period_type), other: periodInSentence(c.other, o.period_type) })}</li>
+          ))}</ul>}
           <Breakdown g={o.global} ptype={o.period_type} />
           <PastYears o={o} measure={measureLabel(meta.metric, meta.case_definition)} />
           {meta.case_definition === 'mixed' && <div class="notice warn" role="note">{t('warn.mixedSeries')}</div>}

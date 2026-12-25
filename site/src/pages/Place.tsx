@@ -35,15 +35,17 @@ function PlaceSummary({ name, disease, iso3, s }: { name: string; disease: strin
   const rate = pop && meta.metric !== 'detections' ? (total / pop) * 100000 : null;
   const r = rep.data?.places[iso3];
   const source = core.sources[meta.source_id]?.short_name ?? meta.source_id;
+  // A country that stopped reporting has no "last 52 weeks": its figures end at its own latest report.
+  const behind = (r?.periods_behind ?? 0) > 0;
   return (
     <section class="card placesum" data-testid="place-summary" aria-label={t('placesum.aria', { name })}>
-      <p class="placesum-line">{t('placesum.sentence', { disease: diseaseName(core, disease), name, value: num(s.v[i]), measure: measureInSentence(meta.metric, meta.case_definition), period: periodInSentence(s.p[i], s.ptype), source })}{' '}
+      <p class="placesum-line">{t(behind ? 'placesum.sentenceBehind' : 'placesum.sentence', { disease: diseaseName(core, disease), name, value: num(s.v[i]), measure: measureInSentence(meta.metric, meta.case_definition), period: periodInSentence(s.p[i], s.ptype), source })}{' '}
         <CiteButton inline prov={seriesProv(core, t('place.chartTitle', { disease: diseaseName(core, disease), name }), [{ skey: s.skey!, iso3 }], route.snapshot)} title={t('place.chartTitle', { disease: diseaseName(core, disease), name })}
           statement={t('citep.stmt.place', { place: name, metric: `${diseaseName(core, disease)}, ${measureInSentence(meta.metric, meta.case_definition)}`, value: num(s.v[i]), window: periodLabel(s.p[i], s.ptype) })} /></p>
       <div class="figures">
-        <div><span class="k">{t('placesum.latest')}</span><b>{num(s.v[i])}</b><span class="s">{measureLabel(meta.metric, meta.case_definition)} · {periodLabel(s.p[i], s.ptype)}</span></div>
+        <div><span class="k">{t(behind ? 'placesum.latestReported' : 'placesum.latest')}</span><b>{num(s.v[i])}</b><span class="s">{measureLabel(meta.metric, meta.case_definition)} · {periodLabel(s.p[i], s.ptype)}</span></div>
         {span > 1
-          ? <div><span class="k">{t('placesum.total.' + s.ptype)}</span><b>{num(total)}</b><span class="s">{t('placesum.reported', { n: win.length, w: span })}{rate !== null ? ' · ' + t('placesum.per100k', { rate: smart(rate) }) : ''}</span></div>
+          ? <div><span class="k">{behind ? t('placesum.totalUpTo.' + s.ptype, { period: periodInSentence(s.p[i], s.ptype) }) : t('placesum.total.' + s.ptype)}</span><b>{num(total)}</b><span class="s">{t('placesum.reported', { n: win.length, w: span })}{rate !== null ? ' · ' + t('placesum.per100k', { rate: smart(rate) }) : ''}</span></div>
           : rate !== null && <div><span class="k">{t('placesum.rate')}</span><b>{smart(rate)}</b><span class="s">{periodLabel(s.p[i], s.ptype)}</span></div>}
         {r && <div><span class="k">{t('health.title')}</span><b class="words">{r.periods_behind === 0 ? t('placesum.upToDate') : t('placesum.behind.' + rep.data!.period_type, { n: r.periods_behind })}</b><span class="s">{t('health.present', { pct: Math.round(r.completeness * 100), n: r.expected })}{rep.data!.typical_lag_periods ? <span class="cap">{t('health.lag.' + rep.data!.period_type, { n: rep.data!.typical_lag_periods })}</span> : null}</span></div>}
       </div>
@@ -51,7 +53,7 @@ function PlaceSummary({ name, disease, iso3, s }: { name: string; disease: strin
         const range = span > 1 ? rangeOver(s.p, s.v, i, span) : rangeOver(s.p, s.v, i, 10);
         const prev = samePeriodPastYears(s.p, s.v, s.p[i], s.ptype, 1)[0];
         if (!range || range.hi.period === range.lo.period) return null;
-        return <p class="placesum-context" data-testid="place-context">{t('placesum.range.' + s.ptype, { hi: num(range.hi.value), hiPeriod: periodInSentence(range.hi.period, s.ptype), lo: num(range.lo.value), loPeriod: periodInSentence(range.lo.period, s.ptype) })}{prev && prev.value !== null && <> {t('placesum.yearAgo.' + s.ptype, { value: num(prev.value) })}</>}</p>;
+        return <p class="placesum-context" data-testid="place-context">{t((behind ? 'placesum.rangeUpTo.' : 'placesum.range.') + s.ptype, { period: periodInSentence(s.p[i], s.ptype), hi: num(range.hi.value), hiPeriod: periodInSentence(range.hi.period, s.ptype), lo: num(range.lo.value), loPeriod: periodInSentence(range.lo.period, s.ptype) })}{prev && prev.value !== null && <> {t('placesum.yearAgo.' + s.ptype, { value: num(prev.value) })}</>}</p>;
       })()}
       {rep.data && reportingText(rep.data, iso3) && <p class="sr" data-testid="reporting-health">{reportingText(rep.data, iso3)}</p>}
     </section>

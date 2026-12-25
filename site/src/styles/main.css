@@ -90,6 +90,7 @@ main { padding: 22px 0 56px; min-height: 60vh; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .9rem; color: var(--ink-2); margin: 6px 0 0; padding: 0; list-style: none; }
 .legend .sw { display: inline-block; width: 18px; height: 0; border-top: 3px solid; vertical-align: middle; margin-inline-end: 5px; }
 .legend .sw.dash { border-top-style: dashed; }
+.chart .legend svg.swl { display: inline-block; width: 28px; height: 8px; min-width: 0; vertical-align: middle; margin-inline-end: 6px; }
 table.data { border-collapse: collapse; width: 100%; font-size: .95rem; }
 table.data th, table.data td { border-bottom: 1px solid var(--line-2); padding: 7px 10px; text-align: start; vertical-align: top; }
 table.data th { color: var(--ink-2); font-weight: 600; background: #ffffff; position: sticky; top: 0; }
@@ -313,7 +314,6 @@ table.bars tr.now .bar { background: var(--accent); } table.bars tr.now th, tabl
 :root[data-theme="dark"] .chart, :root[data-theme="dark"] .noticedots svg, :root[data-theme="dark"] .spark { background: #ffffff; border-radius: var(--radius); }:root[data-theme="dark"] .chart { padding: 6px; }:root[data-theme="dark"] .spark { border-radius: var(--radius); }
 :root[data-theme="dark"] .tip { background: #ffffff; color: #1b1b1b; border-color: #d3d6da; }:root[data-theme="dark"] .mapkbd b { color: var(--ink); }
 :root[data-theme="dark"] :focus-visible { outline-color: #ffc94d; }:root[data-theme="dark"] .staticmap:focus-visible { outline-color: #ffc94d; }
-:root[data-theme="dark"] .mapswap { background: #ffffff; color: #1b1b1b; border-color: #8a9099; }
 @media (prefers-color-scheme: dark) {
 :root:not([data-theme="light"]) select, :root:not([data-theme="light"]) input[type="text"], :root:not([data-theme="light"]) input[type="number"], :root:not([data-theme="light"]) input[type="date"], :root:not([data-theme="light"]) input[type="search"], :root:not([data-theme="light"]) textarea, :root:not([data-theme="light"]) .btn, :root:not([data-theme="light"]) .search input { background: var(--paper); color: var(--ink); border-color: #7d858f; }
 :root:not([data-theme="light"]) .btn.primary { background: #2f57a8; border-color: #2f57a8; color: #fff; }:root:not([data-theme="light"]) .btn.primary:hover { background: #3a66bd; }
@@ -332,7 +332,6 @@ table.bars tr.now .bar { background: var(--accent); } table.bars tr.now th, tabl
 :root:not([data-theme="light"]) .chart, :root:not([data-theme="light"]) .noticedots svg, :root:not([data-theme="light"]) .spark { background: #ffffff; border-radius: var(--radius); }:root:not([data-theme="light"]) .chart { padding: 6px; }:root:not([data-theme="light"]) .spark { border-radius: var(--radius); }
 :root:not([data-theme="light"]) .tip { background: #ffffff; color: #1b1b1b; border-color: #d3d6da; }:root:not([data-theme="light"]) .mapkbd b { color: var(--ink); }
 :root:not([data-theme="light"]) :focus-visible { outline-color: #ffc94d; }:root:not([data-theme="light"]) .staticmap:focus-visible { outline-color: #ffc94d; }
-:root:not([data-theme="light"]) .mapswap { background: #ffffff; color: #1b1b1b; border-color: #8a9099; }
 }
 .themepick { display: inline-flex; gap: 6px; align-items: center; } .themepick select { padding: 3px 6px; font-size: .9rem; }
 /* text that sits on a figure's light paper keeps its light-mode colour */
@@ -449,7 +448,7 @@ main .card + .card, main .card + .grid, main .card + .block, main .block + .card
 table.data tbody th { background: none; color: var(--ink); }
 .btn { border: 1px solid #8a9099; background: var(--paper); border-radius: var(--radius); padding: 7px 14px; cursor: pointer; color: var(--ink); font-size: .9375rem; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
 .btn:hover { background: var(--wash); border-color: var(--ink); color: var(--ink); }
-.mapswap { position: absolute; top: 10px; inset-inline-end: 10px; }
+.mapswap { margin: 8px 0 0; }
 .search.hero { margin: 22px 0 38px; max-width: 640px; }
 .search.hero .searchlabel { display: block; font-weight: 700; margin-bottom: 6px; }
 .search.hero input, .search.hero input:focus { width: 100%; padding: 12px 14px; font-size: 1.0625rem; border: 2px solid var(--ink); border-radius: 0; }

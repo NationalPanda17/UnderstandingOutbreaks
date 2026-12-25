@@ -8,7 +8,7 @@ import { geoArea, geoCentroid, geoEqualEarth, geoPath } from 'd3-geo';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { dataUrl } from '../lib/app';
 import { smart, t } from '../lib/i18n';
-import { RAMP, REGION_VIEWS, colorFor, type Missing } from './mapUtil';
+import { RAMP, REGION_VIEWS, colorFor, mapKey, type Missing } from './mapUtil';
 
 type Box = [number, number, number, number];
 interface Shape { iso3: string; name: string; d: string; cx: number; cy: number; area: number }
@@ -66,8 +66,10 @@ export interface StaticMapProps {
   compact?: boolean;
   onSelect?: (iso3: string) => void;
   /** Event points drawn on top (position, label, size). */
-  points?: { id: string; lon: number; lat: number; label: string; radius?: number; precision?: string; sub?: string }[];
+  points?: { id: string; lon: number; lat: number; label: string; radius?: number; precision?: string; sub?: string; iso3?: string }[];
   onPoint?: (id: string) => void;
+  /** Several points at one place share a dot; this opens all of them. */
+  onPlace?: (iso3: string) => void;
   svgRef?: { current: SVGSVGElement | null };
 }
 
@@ -101,6 +103,12 @@ export function StaticMap(props: StaticMapProps) {
   // starting with it, Enter opens the country, Escape leaves. One entry per country (its largest piece).
   const keyed = !!props.onSelect && !props.compact;
   const nav = useMemo(() => { const m = new Map<string, Shape>(); for (const s of list) { const x = m.get(s.iso3); if (!x || s.area > x.area) m.set(s.iso3, s); } return Array.from(m.values()).filter((s) => Number.isFinite(s.cx)); }, [list]);
+  // Notices that name only a country all sit at its centre. One dot with their number stands for them.
+  const dots = useMemo(() => {
+    const by = new Map<string, NonNullable<StaticMapProps['points']>>();
+    for (const p of props.points ?? []) { const k = `${p.lon.toFixed(1)},${p.lat.toFixed(1)}`; by.set(k, [...(by.get(k) ?? []), p]); }
+    return Array.from(by.values()).map((all) => ({ ...all[0], all }));
+  }, [props.points]);
   const [cur, setCur] = useState<number | null>(null);
   const [inMap, setInMap] = useState(false);
   const local = useRef<SVGSVGElement | null>(null);
@@ -124,7 +132,7 @@ export function StaticMap(props: StaticMapProps) {
   const here = keyed && inMap && cur !== null ? nav[cur] ?? null : null;
   return (
     <>
-    <svg ref={(el: SVGSVGElement | null) => { local.current = el; if (props.svgRef) props.svgRef.current = el; }} viewBox={`0 0 ${w} ${h}`} width="100%" class={'staticmap' + (props.compact ? ' compact' : '')} style={{ display: 'block', background: '#f1f3f5' }}
+    <svg ref={(el: SVGSVGElement | null) => { local.current = el; if (props.svgRef) props.svgRef.current = el; }} viewBox={`0 0 ${w} ${h}`} width="100%" data-key={props.compact ? undefined : JSON.stringify(mapKey(props.breaks, { ramp: props.ramp, pending: Object.values(props.missing ?? {}).includes('pending'), points: !!props.points?.length }))} class={'staticmap' + (props.compact ? ' compact' : '')} style={{ display: 'block', background: '#f1f3f5' }}
       {...(keyed ? { tabindex: 0, role: 'application', 'aria-roledescription': t('map.kbd.role'), 'aria-label': `${props.title.replace(/[.\s]+$/, '')}. ${t('map.kbd.hint')}`, onKeyDown: onKey, onFocus: (e: FocusEvent) => { if (e.target === local.current) setInMap(true); }, onBlur: (e: FocusEvent) => { if (e.target === local.current) setInMap(false); }, 'data-testid': 'static-map' } : { role: 'img', 'aria-label': props.title })}>
       <defs>
         <pattern id="sm-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f4f4f4" /><rect width="2.2" height="6" fill="#d2d2d2" /></pattern>
@@ -142,17 +150,21 @@ export function StaticMap(props: StaticMapProps) {
           </path>
         );
       })}
-      {(props.points ?? []).map((p, i) => {
+      {dots.map(({ all, ...p }, i) => {
         const xy = project([p.lon, p.lat]); if (!xy || xy[0] < 0 || xy[0] > w || xy[1] < 0 || xy[1] > h) return null;
+        const many = all.length > 1;
+        const open = () => (many && props.onPlace && p.iso3 ? props.onPlace(p.iso3) : props.onPoint!(p.id));
         const vague = p.precision === 'country' || p.precision === 'admin1';
         return (
-          <g key={p.id + i} style={props.onPoint ? { cursor: 'pointer', outline: 'none' } : undefined} onClick={props.onPoint ? () => props.onPoint!(p.id) : undefined}
-            {...(props.onPoint ? { tabindex: 0 } : {})} role={props.onPoint ? 'link' : undefined} aria-label={p.label + (p.sub ? '. ' + p.sub : '')}
-            onKeyDown={props.onPoint ? (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); props.onPoint!(p.id); } } : undefined}
+          <g key={p.id + i} style={props.onPoint ? { cursor: 'pointer', outline: 'none' } : undefined} onClick={props.onPoint ? open : undefined}
+            {...(props.onPoint ? { tabindex: 0 } : {})} role={props.onPoint ? 'link' : undefined} aria-label={many ? `${t('map.nNotices', { n: all.length })}: ${all.map((x) => x.label).join('; ')}` : p.label + (p.sub ? '. ' + p.sub : '')}
+            onKeyDown={props.onPoint ? (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } } : undefined}
             onFocus={() => setFocus(i)} onBlur={() => setFocus(null)} onMouseEnter={() => setFocus(i)} onMouseLeave={() => setFocus(null)}>
-            {vague && <circle cx={xy[0]} cy={xy[1]} r={(p.radius ?? 5) + 5} fill="#4d3900" fill-opacity="0.07" stroke="#4d3900" stroke-opacity="0.35" stroke-width="0.8" />}
-            <circle cx={xy[0]} cy={xy[1]} r={(p.radius ?? 5) + (focus === i ? 2 : 0)} fill="#4d3900" fill-opacity="0.92" stroke={focus === i ? '#1b1b1b' : '#fff'} stroke-width={focus === i ? 2.5 : 1.5} />
-            {focus === i && (() => { const tx = Math.min(Math.max(xy[0], 150), w - 150); const ty = xy[1] > 60 ? xy[1] - 16 : xy[1] + 30; const txt = p.label + (p.sub ? ' · ' + p.sub : ''); return (<g pointer-events="none"><rect x={tx - 146} y={ty - 15} width="292" height="22" rx="5" fill="#fff" stroke="#8fa1a5" /><text x={tx} y={ty} text-anchor="middle" font-size="11.5" fill="#1b1b1b">{txt.length > 52 ? txt.slice(0, 51) + '…' : txt}</text></g>); })()}
+            {vague && <circle cx={xy[0]} cy={xy[1]} r={(many ? 10 : p.radius ?? 5) + 5} fill="#4d3900" fill-opacity="0.07" stroke="#4d3900" stroke-opacity="0.35" stroke-width="0.8" />}
+            <circle cx={xy[0]} cy={xy[1]} r={(many ? 10 : p.radius ?? 5) + (focus === i ? 2 : 0)} fill="#4d3900" fill-opacity="0.92" stroke={focus === i ? '#1b1b1b' : '#fff'} stroke-width={focus === i ? 2.5 : 1.5} />
+            {many && <text x={xy[0]} y={xy[1] + 4.5} text-anchor="middle" font-size="13" font-weight="700" fill="#fff" pointer-events="none">{all.length}</text>}
+            <circle cx={xy[0]} cy={xy[1]} r="18" fill="transparent" />
+            {focus === i && (() => { const tx = Math.min(Math.max(xy[0], 150), w - 150); const ty = xy[1] > 60 ? xy[1] - 16 : xy[1] + 30; const txt = many ? `${t('map.nNotices', { n: all.length })}: ${all.map((x) => x.label.split(',')[0]).join(', ')}` : p.label + (p.sub ? ' · ' + p.sub : ''); return (<g pointer-events="none"><rect x={tx - 146} y={ty - 15} width="292" height="22" rx="5" fill="#fff" stroke="#8fa1a5" /><text x={tx} y={ty} text-anchor="middle" font-size="11.5" fill="#1b1b1b">{txt.length > 52 ? txt.slice(0, 51) + '…' : txt}</text></g>); })()}
           </g>
         );
       })}
@@ -186,7 +198,7 @@ export function RegionMap({ iso3, values, breaks, labels, title, height = 440, s
   if (err) return <div class="notice warn" role="alert">{t('map.failed')}</div>;
   if (!fc) return <div role="status" class="small muted">{t('state.loadingMap')}</div>;
   return (
-    <svg ref={svgRef as any} viewBox={`0 0 ${w} ${height}`} width="100%" role="img" aria-label={title} class="staticmap" style={{ display: 'block', background: '#f1f3f5', maxHeight: '70vh' }}>
+    <svg ref={svgRef as any} data-key={JSON.stringify(mapKey(breaks))} viewBox={`0 0 ${w} ${height}`} width="100%" role="img" aria-label={title} class="staticmap" style={{ display: 'block', background: '#f1f3f5', maxHeight: '70vh' }}>
       <defs><pattern id="rm-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f4f4f4" /><rect width="2.2" height="6" fill="#d2d2d2" /></pattern></defs>
       {list.map((s: { id: string; name: string; d: string }) => {
         const c = colorFor(values[s.id], breaks, RAMP);

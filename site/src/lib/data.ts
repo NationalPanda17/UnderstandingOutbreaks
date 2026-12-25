@@ -43,8 +43,8 @@ export interface Overview {
   method: { name: string; version: string; window_periods: number };
   latest: Record<string, { window: [string, string]; n_periods: number; window_periods?: number; scaled_from_periods?: number; specimens?: number | null; detections_paired?: number | null; not_computable?: string; value: number | null; metric_value: number | null; last_period: string | null; trend: { latest_complete: string | null; value?: number; change_pct?: number | null; prev_period?: string | null } }>;
   grid: { periods: string[]; values: Record<string, (number | null)[]> };
-  global: { p: string[]; v: number[]; n: number[]; n_total?: number; top?: { iso3: string; value: number; share: number }; breakdown?: { skey: string; dataset_id: string; source_id: string; case_definition: string; detail: string; period: string; value: number | null; n: number }[]; panel?: { n_panel: number; value_at_anchor: number | null; prev_at_anchor: number | null } };
-  global_panel?: { p: string[]; v: (number | null)[]; n_panel: number; min_coverage: number };
+  global: { p: string[]; v: number[]; n: number[]; n_total?: number; same_places?: { kind: 'previous' | 'year_before'; period: string; other: string; value: number; other_value: number; n: number }[]; top?: { iso3: string; value: number; share: number }; breakdown?: { skey: string; dataset_id: string; source_id: string; case_definition: string; detail: string; period: string; value: number | null; n: number }[]; panel?: { n_panel: number; value_at_anchor: number | null; prev_at_anchor: number | null } };
+  global_panel?: { p: string[]; v: (number | null)[]; n?: number[]; n_panel: number; min_coverage: number };
 }
 export interface Flag {
   disease: string; iso3: string; skey: string; series_id: string; period: string; value: number; status: string; baseline_mean: number; baseline_sd: number; threshold: number;
