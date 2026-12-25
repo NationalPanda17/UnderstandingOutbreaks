@@ -92,6 +92,7 @@ def _tell_about_doubts(ds: dict, df: pd.DataFrame, prev: pd.DataFrame | None, to
     doubts = ts.doubtful_changes(df, prev, today)
     if df.attrs.get("left_out"):
         doubts.append("rows left out because their code is not a country: " + ", ".join(f"{k} ({v})" for k, v in list(df.attrs["left_out"].items())[:30]))
+    doubts += df.attrs.get("late_parts") or []
     if df.attrs.get("conflicts"):
         doubts.append(f"{df.attrs['conflicts']} places and periods are listed twice with different figures; the first is shown")
     if doubts:

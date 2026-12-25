@@ -26,7 +26,7 @@ datasets:
       GBR: "https://xmart-api-public.who.int/FLUMART/VIW_FNT?$format=json&$filter=(COUNTRY_CODE%20eq%20'X09'%20or%20COUNTRY_CODE%20eq%20'X10'%20or%20COUNTRY_CODE%20eq%20'X11'%20or%20COUNTRY_CODE%20eq%20'X12')%20and%20ISO_YEAR%20ge%202019"
     link_kind: deep
     period_type: W
-    surveillance_system_note: "Laboratory detections reported through GISRS; sentinel, non-sentinel and undefined systems are kept as separate series. The United Kingdom is the sum of England, Wales, Northern Ireland and Scotland, for weeks in which all four reported."
+    surveillance_system_note: "Laboratory detections reported through GISRS; sentinel, non-sentinel and undefined systems are kept as separate series. The United Kingdom is what England, Wales, Northern Ireland and Scotland reported, for weeks in which all four did."
     case_definition_note: "Laboratory-confirmed influenza virus detections (not a count of people ill)."
     chain:
       - {op: select_columns, method_version: "1", params: {columns: [INF_ALL, SPEC_PROCESSED_NB]}}

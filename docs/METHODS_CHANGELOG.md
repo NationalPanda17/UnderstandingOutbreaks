@@ -6,7 +6,8 @@ panel and export, so a change here must come with a version bump in the code.
 ## 2026-12-25 — United Kingdom influenza, counts in notices, comparisons and flags
 
 - `sum_nations` v1 (new): a country that a source lists only in parts is the sum of its parts, for each surveillance
-  system and week in which every part reported. Used for the United Kingdom in FluNet.
+  system and week in which every part reported it. The total over all systems is everything the parts reported, for weeks
+  in which every part reported something. Used for the United Kingdom in FluNet.
 - `regex_count_extraction` v2: a count never starts inside a word, a decimal or a range ("COVID-19 cases", "4.5 cases
   per 100 000", "10-12 cases"), and a year is not a count ("in 2025 cases rose").
 - `window_rate` v2: a rate is shown only when every week of the window was reported. v1 scaled the reported weeks up,

@@ -8,8 +8,9 @@ Hand-edited log of corrected errors on the site. Each entry starts with `## YYYY
 WHO's influenza file lists the United Kingdom as England, Wales, Northern Ireland and Scotland, under codes of its own.
 This site did not recognise those codes and left the rows out without saying so. The United Kingdom therefore had no
 influenza figures, and every world total of influenza detections was too low. In the week of 16 November 2026 the four
-nations reported 9,154 detections, while the site showed 36,843 for the world. The United Kingdom is now the sum of
-the four nations, for weeks in which all four reported, and past world totals rise accordingly.
+nations reported 9,154 detections, while the site showed 36,843 for the world. The United Kingdom is now
+everything its four nations reported, for weeks in which all four reported something, and past world totals rise
+accordingly.
 
 ## 2026-12-25 — A number in a disease name was read as a case count
 <!-- type: correction -->

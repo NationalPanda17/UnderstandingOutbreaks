@@ -14,6 +14,7 @@ import csv
 import datetime as dt
 import io
 import json
+import sys
 import zipfile
 from typing import Callable
 
@@ -105,6 +106,9 @@ def sum_nations(df: pd.DataFrame, nations: dict[str, tuple[str, ...]]) -> pd.Dat
     For each surveillance system and week the parts are added up only when every part reported that figure; otherwise
     the week stays missing. The result is site-derived and its record reference lists every part. Nothing is added when
     the source has rows for the country itself, so nothing is counted twice.
+
+    The total over all systems (``all_reported``) is not built from those sums, because the parts do not use the same
+    systems every week. It is everything the parts reported, for weeks in which every part reported something.
     """
     out = []
     for iso3, parts in nations.items():
@@ -116,6 +120,12 @@ def sum_nations(df: pd.DataFrame, nations: dict[str, tuple[str, ...]]) -> pd.Dat
             value=("value", "sum"), n=("iso3", "nunique"), rows=("iso3", "size"), fetch_id=("fetch_id", "first"),
             raw_record_ref=("raw_record_ref", lambda s: " + ".join(sorted(s))))
         g = g[(g["n"] == len(parts)) & (g["rows"] == len(parts))].assign(iso3=iso3, origin_type="site-derived")
+        out.append(g[TIDY_COLUMNS])
+        keys = [k for k in keys if k != "surveillance_system"]
+        g = src.groupby(keys, as_index=False, dropna=False).agg(
+            value=("value", "sum"), n=("iso3", "nunique"), fetch_id=("fetch_id", "first"),
+            raw_record_ref=("raw_record_ref", lambda s: " + ".join(sorted(s))))
+        g = g[g["n"] == len(parts)].assign(iso3=iso3, origin_type="site-derived", surveillance_system="all_reported")
         out.append(g[TIDY_COLUMNS])
     return pd.concat([df, *out], ignore_index=True) if out else df
 
@@ -403,6 +413,22 @@ def parse_dataset(ds: dict, fetches: list[Fetch], ref: dict) -> pd.DataFrame:
     df = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=TIDY_COLUMNS)
     nations = FLUNET_NATIONS if ds["connector"] == "flunet" else {}
     df = sum_nations(df, nations)
+    late = []
+    for iso3, codes in nations.items():
+        part = df[df["iso3"].isin(codes) & (df["metric"] == "detections")]
+        whole = df[(df["iso3"] == iso3) & (df["metric"] == "detections") & (df["surveillance_system"] == "all_reported")]
+        if part.empty:
+            continue
+        weeks, have = part["period"].nunique(), whole["period"].nunique()
+        newest = {c: g["period"].max() for c, g in part.groupby("iso3")}
+        print(f"[uo]   {ds['id']}: {iso3} from {len(codes)} parts, {have} of {weeks} weeks complete; newest report of each part {newest}; "
+              f"sum of the parts in those weeks {part[part['period'].isin(set(whole['period']))]['value'].sum():g}, total shown {whole['value'].sum():g}", file=sys.stderr, flush=True)
+        # one part that stops reporting must not make the country vanish without a word
+        end = whole["period"].max() if have else "0000-00-00"
+        after = sorted(p for p in part["period"].unique() if p > end)
+        if len(after) > 4:
+            silent = [c for c in codes if newest.get(c, "") <= end]
+            late.append(f"{iso3} has no total for the newest {len(after)} weeks because not all its parts reported ({', '.join(silent) or 'different parts'})")
     known = df["iso3"].isin(ref["iso3_set"])
     # Rows under a code that is not a country are left out, but never without a word: that is how the influenza
     # figures of the United Kingdom were missing for months.
@@ -411,4 +437,5 @@ def parse_dataset(ds: dict, fetches: list[Fetch], ref: dict) -> pd.DataFrame:
     df = df[known].reset_index(drop=True)
     df.attrs["left_out"] = {str(k): int(v) for k, v in left_out.items()}
     df.attrs["conflicts"] = conflicts
+    df.attrs["late_parts"] = late
     return df

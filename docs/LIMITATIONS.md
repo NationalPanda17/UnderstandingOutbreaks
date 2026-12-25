@@ -11,7 +11,8 @@
 - **Revision history starts at the first snapshot.** Lag estimates use configured defaults until two
   weekly snapshots old enough to compare, and 20 values for each age, exist; the revision rate on the data-quality page is "not yet measurable"; the snapshot diff is empty.
 - **A national influenza total can miss a surveillance system.** Countries report through up to three systems. When one
-  of them is late, that week's total is too low although the country has reported. Recent weeks are marked likely
+  of them is late, that week's total is too low although the country has reported. For the United Kingdom this applies to
+  each of its four nations. Recent weeks are marked likely
   incomplete, which covers most of these cases but not all.
 - **Event counts are extracted by pattern matching** and can pick a subtotal rather than the headline number. They are
   always shown with the quoted phrase and a link.

@@ -1474,13 +1474,13 @@ def test_a_country_reported_in_parts_is_added_up_only_when_every_part_reported()
     rows += [_flu("FRA", "2026-11-16", "SENTINEL", 7), _flu("Q99", "2026-11-16", "SENTINEL", 1)]
     ref = {"iso3_set": {"GBR", "FRA"}}
     df = C.parse_dataset(DS(connector="flunet"), [_Raw(rows)], ref)
-    gbr = df[(df["iso3"] == "GBR") & (df["metric"] == "detections")]
+    gbr = df[(df["iso3"] == "GBR") & (df["metric"] == "detections") & (df["surveillance_system"] == "sentinel")]
     assert gbr["value"].tolist() == [10.0] and gbr["period"].tolist() == ["2026-11-16"]
     assert gbr["origin_type"].tolist() == ["site-derived"] and gbr["raw_record_ref"].iloc[0].count("COUNTRY_CODE=X") == 4
     assert set(df["iso3"]) == {"GBR", "FRA"} and df.attrs["left_out"] == {"Q99": 2}
     # a row for the country itself wins, so nothing is counted twice
     df = C.parse_dataset(DS(connector="flunet"), [_Raw([*rows, _flu("GBR", "2026-11-16", "SENTINEL", 99)])], ref)
-    assert df[(df["iso3"] == "GBR") & (df["metric"] == "detections")]["value"].tolist() == [99.0]
+    assert df[(df["iso3"] == "GBR") & (df["metric"] == "detections") & (df["surveillance_system"] == "sentinel")]["value"].tolist() == [99.0]
 
 
 def test_a_blank_total_beside_detections_by_type_is_not_read_as_zero():
@@ -1492,9 +1492,35 @@ def test_a_blank_total_beside_detections_by_type_is_not_read_as_zero():
 @pytest.mark.parametrize("text,value", [
     ("COVID-19 cases have risen; 412 confirmed cases", 412), ("COVID‑19 cases rose", None), ("H5N1 cases were found", None),
     ("by the end of 2025 112 confirmed cases", 112), ("4.5 cases per 100 000", None), ("between 10-12 cases", None), ("10–12 cases", None),
-    ("In 2025 cases rose", None), ("a total of 2025 cases", 2025), ("(19 cases)", 19), ("13 392 confirmed cases", 13392)])
+    ("In 2025 cases rose", None), ("a total of 2025 cases", 2025), ("(19 cases)", 19), ("13 392 confirmed cases", 13392),
+    ("resulting in 2012 confirmed cases", 2012), ("poliovirus type 2 cases", None), ("clade 1 cases", None), ("12 cases per 100 000", None), ("By 2025 cases rose", None)])
 def test_disease_names_years_and_decimals_are_not_counts(text, value):
     assert (E.extract_counts(text).get("cases") or {}).get("value") == value
+
+
+@pytest.mark.parametrize("text", ["124 cases—12 deaths", "124 cases/12 deaths", "124 cases,12 deaths", "124 cases, including 12 deaths", "124 cases (12 deaths)"])
+def test_deaths_right_after_cases_are_read(text):
+    c = E.extract_counts(text)
+    assert (c["cases"]["value"], c["deaths"]["value"]) == (124, 12)
+    assert E.extract_counts("resulted in 2000 deaths")["deaths"]["value"] == 2000
+
+
+def test_the_total_of_a_country_in_parts_is_what_its_parts_reported():
+    uk, ref = ["X09", "X10", "X11", "X12"], {"iso3_set": {"GBR"}}
+
+    def total(rows):
+        df = C.parse_dataset({**DS(connector="flunet"), "id": "who_flunet_weekly"}, [_Raw(rows)], ref)
+        df = pd.concat([df, T.derive_flu_all_systems(df)], ignore_index=True)
+        d = df[(df["metric"] == "detections") & (df["surveillance_system"] == "all_reported")]
+        assert not d.duplicated(["iso3", "period"]).any()
+        return d["value"].tolist(), df.attrs, C.parse_dataset({**DS(connector="flunet"), "id": "who_flunet_weekly"}, [_Raw(rows)], ref).attrs["late_parts"]
+    w = "2026-11-16"
+    non = [_flu(c, w, "NONSENTINEL", 100) for c in uk]
+    assert total([*non, _flu("X09", w, "SENTINEL", 500)])[0] == [900.0]                                     # one nation uses a second system
+    assert total([_flu("X09", w, "NONSENTINEL", 1), *[_flu(c, w, "SENTINEL", 10) for c in uk[1:]]])[0] == [31.0]    # different systems
+    assert total(non[:3])[0] == []                                                                          # a nation is missing
+    late = [_flu(c, d, "SENTINEL", 1) for d in _weeks(8, "2026-09-07") for c in uk[:3]]
+    assert "X12" in total([_flu(c, "2026-08-31", "SENTINEL", 1) for c in uk] + late)[2][0]
 
 
 def test_unusual_changes_in_a_file_are_reported():
