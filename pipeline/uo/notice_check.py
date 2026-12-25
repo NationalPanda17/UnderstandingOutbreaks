@@ -38,15 +38,24 @@ def new_ids(listed: list[str], known: list[str]) -> list[str]:
     return sorted({i for i in listed if i not in seen})
 
 
+def known_ids(get=http_get) -> list[str]:
+    """Notice ids of the live site: from the copy the last deploy left in the private bucket, else from the site itself."""
+    local = os.environ.get("UO_KNOWN_NOTICES")
+    if local and os.path.exists(local):
+        with open(local, encoding="utf-8") as fh:
+            return json.load(fh)["report_ids"]
+    base = load_site()["baseUrl"].rstrip("/")
+    content, _ = get(f"{base}/data/v1/events/report_ids.json", retries=2, timeout=40)
+    return json.loads(content)["report_ids"]
+
+
 def main() -> int:
     today = dt.datetime.now(dt.timezone.utc).date()
-    base = load_site()["baseUrl"].rstrip("/")
     try:
-        content, _ = http_get(f"{base}/data/v1/events/report_ids.json", retries=2, timeout=40)
-        known = json.loads(content)["report_ids"]
-    except Exception as e:  # not published yet, or the site is unreachable: do nothing rather than deploy blindly
-        print(f"[check] cannot read the published notice list ({type(e).__name__}: {e}); nothing started", file=sys.stderr)
-        return 0
+        known = known_ids()
+    except Exception as e:  # do nothing rather than deploy blindly, but say so: a green run would mean "nothing new"
+        print(f"::error::Cannot read the list of known notices ({type(e).__name__}: {e}). Nothing was started.", file=sys.stderr)
+        return 1
     normalizer = ev.DiseaseNormalizer(load_diseases())
     listed: list[str] = []
     for ds in load_yaml(CONFIG / "datasets.yaml")["events"]:

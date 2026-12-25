@@ -114,3 +114,150 @@ def test_workflows_pin_every_action_and_tool_version():
         for u in re.findall(r"uses:\s*(\S+)", t):
             assert u.startswith("./") or re.search(r"@[0-9a-f]{40}$", u), f"{f.name}: {u}"
         assert not re.search(r"wrangler@(?!\d+\.\d+\.\d+)", t), f.name
+
+
+# ----------------------------------------------------------------------------- state between runs
+
+S = _load("state_store")
+NOW = dt.datetime(2026, 12, 26, 5, 17, tzinfo=dt.timezone.utc)
+
+
+@pytest.fixture
+def store(tmp_path, monkeypatch):
+    """The private bucket as a folder, with the calls the state store makes. ``calls`` can be told to fail."""
+    import fnmatch
+    import shutil
+    root = tmp_path / "bucket"
+    root.mkdir()
+    calls = {"fail": None, "log": []}
+
+    def local(u):
+        assert not u.startswith("s3://") or u.startswith("s3://private/"), "only the private bucket may be used"
+        return root / u.removeprefix("s3://private/") if u.startswith("s3://") else Path(u)
+
+    def fake(*a):
+        calls["log"].append(a)
+        if calls["fail"] and calls["fail"](a):
+            raise subprocess.CalledProcessError(1, "aws", stderr="connection lost")
+        cmd, *rest = a
+        if cmd == "ls":
+            p = local(rest[0])
+            hits = [x for x in p.parent.iterdir() if x.name.startswith(p.name)] if not rest[0].endswith("/") and p.parent.exists() else (list(p.iterdir()) if p.exists() else [])
+            if not hits:
+                raise subprocess.CalledProcessError(1, "aws", stderr="")
+            return "\n".join(f"2026-12-26 05:17:00 10 {x.name}" for x in sorted(hits))
+        if cmd == "cp":
+            src, dst = rest[0], rest[1]
+            if dst == "-":
+                return local(src).read_text()
+            local(dst).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(local(src), local(dst))
+        if cmd == "sync":
+            src, dst = local(rest[0]), local(rest[1])
+            inc = [rest[i + 1] for i, x in enumerate(rest) if x == "--include"]
+            for f in (x for x in src.rglob("*") if x.is_file()) if src.exists() else []:
+                rel = str(f.relative_to(src))
+                if "--exclude" in rest and not any(fnmatch.fnmatch(rel, p) for p in inc):
+                    continue
+                (dst / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(f, dst / rel)
+        if cmd == "rm":
+            assert "/packs/" in rest[0]
+            local(rest[0]).unlink()
+        return ""
+    monkeypatch.setattr(S, "aws", fake)
+    monkeypatch.setenv("R2_STATE_BUCKET", "private")
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "out"))
+    (tmp_path / "out").touch()
+    return root, calls, lambda: (tmp_path / "out").read_text().split()[-1]
+
+
+def _work(root: Path, snaps=("s1", "s2")):
+    _state(root / "state", snaps)
+    (root / "state" / "raw" / "d").mkdir(parents=True, exist_ok=True)
+    for h in ("aaa", "old"):
+        (root / "state" / "raw" / "d" / f"{h}.json").write_text(h)
+    (root / "state" / "last_fetch").mkdir(exist_ok=True)
+    (root / "state" / "last_fetch" / "d.json").write_text(json.dumps([{"dataset_id": "d", "raw_file_hash": "aaa"}]))
+    v1 = root / "site" / "public" / "data" / "v1"
+    for n in ("snapshots", "weekly", "events", "ts"):
+        (v1 / n).mkdir(parents=True, exist_ok=True)
+    (v1 / "snapshots" / f"{snaps[-1]}.json").write_text(json.dumps({"raw_files": []}))
+    (v1 / "weekly" / "2026-W52.json").write_text("{}")
+    (v1 / "ts" / "big.json").write_text("{}")
+    (v1 / "manifest.json").write_text(json.dumps({"snapshot_id": snaps[-1]}))
+    (v1 / "events" / "report_ids.json").write_text(json.dumps({"report_ids": ["a"]}))
+    return root
+
+
+def test_state_comes_back_whole_and_only_the_needed_raw_files(store, tmp_path):
+    _, _, behind = store
+    S.save(_work(tmp_path / "a"), NOW, "1")
+    S.restore(tmp_path / "b")
+    b = tmp_path / "b"
+    assert pd.read_parquet(b / "state" / "revisions.parquet").equals(pd.read_parquet(tmp_path / "a" / "state" / "revisions.parquet"))
+    assert sorted(p.name for p in (b / "state" / "raw" / "d").iterdir()) == ["aaa.json"]
+    assert (b / "site/public/data/v1/weekly/2026-W52.json").exists() and not (b / "site/public/data/v1/ts").exists()
+    assert behind() == "behind=true"          # nothing was deployed yet
+    S.mark_deployed(tmp_path / "a", NOW)
+    S.restore(tmp_path / "c")
+    assert behind() == "behind=false"
+
+
+@pytest.mark.parametrize("step", ["raw", "tar.gz", "current.json"])
+def test_a_save_that_stops_half_way_leaves_the_previous_state_in_use(store, tmp_path, step):
+    _, calls, _ = store
+    S.save(_work(tmp_path / "a"), NOW, "1")
+    calls["fail"] = lambda a: a[0] in ("cp", "sync") and any(str(x).startswith("s3://") and step in str(x) for x in a[2:3])
+    with pytest.raises(subprocess.CalledProcessError):
+        S.save(_work(tmp_path / "a2", ("s1", "s2", "s3")), NOW + dt.timedelta(hours=12), "2")
+    calls["fail"] = None
+    S.restore(tmp_path / "b")
+    assert len(json.loads((tmp_path / "b/state/snapshots.json").read_text())) == 2
+
+
+def test_missing_damaged_or_shorter_state_stops_the_run(store, tmp_path):
+    bucket, calls, _ = store
+    with pytest.raises(SystemExit, match="no usable state"):      # an empty bucket is not a fresh start
+        S.restore(tmp_path / "x")
+    S.save(_work(tmp_path / "a", ("s1", "s2", "s3")), NOW, "1")
+    with pytest.raises(SystemExit, match="refusing"):
+        S.save(_work(tmp_path / "short"), NOW, "2")
+    S.save(_work(tmp_path / "short"), NOW + dt.timedelta(hours=1), "3", allow_fewer=True)
+    cur = json.loads((bucket / "packs/current.json").read_text())
+    (bucket / "packs" / cur["key"]).write_bytes(b"damaged")
+    with pytest.raises(SystemExit, match="damaged"):
+        S.restore(tmp_path / "y")
+    (bucket / "packs/current.json").unlink()
+    with pytest.raises(SystemExit, match="current.json is missing"):
+        S.restore(tmp_path / "z")
+    calls["fail"] = lambda a: a[0] == "ls"                         # a network error is not "nothing there"
+    with pytest.raises(subprocess.CalledProcessError):
+        S.restore(tmp_path / "w")
+
+
+def test_the_earlier_layout_is_read_once_and_ten_archives_are_kept(store, tmp_path):
+    import shutil
+    bucket, _, _ = store
+    a = _work(tmp_path / "a")
+    shutil.copytree(a / "state", bucket / "state")
+    shutil.copytree(a / "site/public/data/v1", bucket / "published/data/v1")
+    S.restore(tmp_path / "b")
+    assert (tmp_path / "b/site/public/data/v1/snapshots/s2.json").exists()
+    for i in range(13):
+        S.save(tmp_path / "b", NOW + dt.timedelta(hours=i), str(i))
+    packs = sorted(p.name for p in (bucket / "packs").glob("*.tar.gz"))
+    assert len(packs) == 10 and json.loads((bucket / "packs/current.json").read_text())["key"] == packs[-1]
+
+
+def test_the_notice_check_fails_visibly_when_it_cannot_read_the_known_notices(tmp_path, monkeypatch):
+    import sys
+    sys.path.insert(0, str(ROOT / "pipeline"))
+    from uo import notice_check as N
+    f = tmp_path / "known.json"
+    f.write_text(json.dumps({"report_ids": ["x"]}))
+    monkeypatch.setenv("UO_KNOWN_NOTICES", str(f))
+    assert N.known_ids(get=None) == ["x"]
+    f.unlink()
+    monkeypatch.setattr(N, "known_ids", lambda: (_ for _ in ()).throw(OSError("403")))
+    assert N.main() == 1

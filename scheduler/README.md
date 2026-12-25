@@ -14,7 +14,7 @@ reads no data, writes no data and has no public address.
 | 00:33, 06:33, 12:33, 18:33 | nothing: checks that the live site is being updated (see Alarm) |
 
 The update schedules stay in the workflow files as a fallback, and the notice check has a sparser one (twice a day). A full update started by GitHub's own timer is skipped
-when another full update ran in the previous three hours, so a late fallback run does not repeat the work.
+when another full update ran in the previous six hours, so a late fallback run does not repeat the work.
 
 ## Setting it up
 

@@ -35,8 +35,9 @@ const headers = [
   // only when the file exists (it needs identity.securityContact): otherwise the address falls through to the app
   ...(site.identity?.securityContact ? ['/.well-known/security.txt', '  Content-Type: text/plain; charset=utf-8', ''] : []),
   '/data/v1/feeds/*.xml', '  Content-Type: application/atom+xml; charset=utf-8', '',
-  '/data/*', '  Access-Control-Allow-Origin: *', '  Cache-Control: public, max-age=300, stale-while-revalidate=86400', '', // a repeat visit paints from cache at once and refreshes in the background
-  '/data/v1/snapshots/*', '  Access-Control-Allow-Origin: *', '  Cache-Control: public, max-age=31536000, immutable', '',
+  // Data files belong together: totals, lists and the quality table of one snapshot. A browser that kept some of them for
+  // a while mixed two snapshots on one page, so it asks every time whether a file changed (usually a tiny "no").
+  '/data/*', '  Access-Control-Allow-Origin: *', '  Cache-Control: public, no-cache', '',
   '/notebooks/*', '  Access-Control-Allow-Origin: *', '',
 ];
 writeFileSync(join(dist, '_headers'), headers.join('\n'));

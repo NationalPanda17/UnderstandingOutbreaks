@@ -30,7 +30,13 @@ jobs:
         id: check
         working-directory: healthcheck
         # One retry after a pause: a check that starts while a deploy is still spreading can time out once.
-        run: node check.mjs || { echo "first pass failed; checking again in 90 seconds"; sleep 90; node check.mjs; }
+        # Exit code 3: bot protection turned the browser away. That is said in the summary and is not a broken site.
+        run: |
+          pass() { code=0; node check.mjs || code=$?; }
+          pass
+          if [ "$code" = 1 ]; then echo "first pass failed; checking again in 90 seconds"; sleep 90; pass; fi
+          if [ "$code" = 3 ]; then echo "::warning::Not checked: Cloudflare's bot protection turned the check away."; exit 0; fi
+          exit "$code"
       - name: Add the report to the run summary
         if: always()
         run: cat healthcheck/health-report.md >> "$GITHUB_STEP_SUMMARY" || true
