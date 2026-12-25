@@ -12,7 +12,7 @@ export interface Source {
 export interface Lag { lag_periods: number; basis: string; n_snapshots: number; n_revised_points: number; data_edge: string; incomplete_from: string; method: string; method_version: string; period_type: PType }
 export interface SeriesMeta {
   skey: string; dataset_id: string; source_id: string; origin_type: Origin; metric: string; case_definition: string; case_definition_detail: string;
-  surveillance_system: string; period_type: PType; chain_id: string; inputs: string[]; n_places: number; deep_link: string; link_kind: string;
+  surveillance_system: string; period_type: PType; chain_id: string; inputs: string[]; n_places: number; deep_link: string; deep_link_places?: Record<string, string> | null; link_kind: string;
   case_definition_note?: string; surveillance_system_note?: string; date_basis?: string; date_basis_field?: string | null; lag: Lag; stale: boolean; freshness_days: number | null; retrieved_at: string | null; dataset_state: string;
 }
 export interface Disease {
@@ -154,7 +154,7 @@ export async function loadRevisions(disease: string, iso3: string): Promise<{ sn
 }
 
 export function deepLink(meta: SeriesMeta, place?: Place): string {
-  return meta.deep_link.replace('{iso3}', place?.iso3 ?? '').replace('{iso2}', place?.iso2 ?? '');
+  return (meta.deep_link_places?.[place?.iso3 ?? ''] ?? meta.deep_link).replace('{iso3}', place?.iso3 ?? '').replace('{iso2}', place?.iso2 ?? '');
 }
 
 /** Fill gaps so missing periods are explicit nulls (missing data must look missing). */

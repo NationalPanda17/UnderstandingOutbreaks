@@ -62,6 +62,8 @@ def _num(v):
 
 # ----------------------------------------------------------------------------- WHO FluNet
 
+# FluNet has no row for the United Kingdom: its four nations report under WHO's own codes.
+FLUNET_NATIONS = {"GBR": ("X09", "X10", "X11", "X12")}   # England, Wales, Northern Ireland, Scotland
 FLUNET_SYSTEMS = {"SENTINEL": "sentinel", "NONSENTINEL": "non_sentinel", "NOTDEFINED": "not_defined"}
 
 
@@ -84,7 +86,9 @@ def parse_flunet(ds: dict, content: bytes, fetch_id: str, ref: dict) -> pd.DataF
         # holds no zero at all, and wherever INF_NEGATIVE is filled in on such a row it equals the number of samples
         # processed. So a blank count of detections beside a positive number of samples is read as zero. It stays
         # missing when no samples were processed, or when the negative count says some samples were not negative.
-        if det is None and spec is not None and spec > 0 and (neg is None or neg >= spec):
+        # It stays missing, too, when the row gives detections by type although the total is blank.
+        by_type = any((_num(r.get(c)) or 0) > 0 for c in ("INF_A", "INF_B"))
+        if det is None and spec is not None and spec > 0 and (neg is None or neg >= spec) and not by_type:
             det = 0.0
         if det is not None:
             rows.append((iso3, period, "W", "detections", det, "confirmed", "laboratory-confirmed influenza detections", system, refstr))
@@ -93,6 +97,27 @@ def parse_flunet(ds: dict, content: bytes, fetch_id: str, ref: dict) -> pd.DataF
     # The API occasionally returns byte-identical duplicate rows. Identical rows are collapsed; rows that
     # disagree are left in place so that validation fails and a person looks at them.
     return _rows(ds, fetch_id, list(dict.fromkeys(rows)))
+
+
+def sum_nations(df: pd.DataFrame, nations: dict[str, tuple[str, ...]]) -> pd.DataFrame:
+    """Countries whose parts report separately (method ``sum_nations`` v1).
+
+    For each surveillance system and week the parts are added up only when every part reported that figure; otherwise
+    the week stays missing. The result is site-derived and its record reference lists every part. Nothing is added when
+    the source has rows for the country itself, so nothing is counted twice.
+    """
+    out = []
+    for iso3, parts in nations.items():
+        if (df["iso3"] == iso3).any():
+            continue
+        src = df[df["iso3"].isin(parts)]
+        keys = [c for c in TIDY_COLUMNS if c not in ("iso3", "value", "raw_record_ref", "fetch_id", "origin_type")]
+        g = src.groupby(keys, as_index=False, dropna=False).agg(
+            value=("value", "sum"), n=("iso3", "nunique"), rows=("iso3", "size"), fetch_id=("fetch_id", "first"),
+            raw_record_ref=("raw_record_ref", lambda s: " + ".join(sorted(s))))
+        g = g[(g["n"] == len(parts)) & (g["rows"] == len(parts))].assign(iso3=iso3, origin_type="site-derived")
+        out.append(g[TIDY_COLUMNS])
+    return pd.concat([df, *out], ignore_index=True) if out else df
 
 
 # ----------------------------------------------------------------------------- WHO COVID-19
@@ -331,8 +356,14 @@ def parse_opendengue(ds: dict, content: bytes, fetch_id: str, ref: dict) -> pd.D
         rows.append((r.ISO_A0, start.isoformat(), pt, "cases", v, cdef, f"OpenDengue: {detail}", "compiled_public_reports",
                      f"UUID={r.UUID};ISO_A0={r.ISO_A0};calendar_start_date={r.calendar_start_date}"))
     out = _rows(ds, fetch_id, rows)
-    # A source may list the same country, period and definition from two compilations: keep the first, flag later.
-    return out.drop_duplicates(subset=["iso3", "period", "period_type", "metric", "case_definition", "case_definition_detail"])
+    # A source may list the same country, period and definition from two compilations: the first is kept, and
+    # different values are counted so that a person is told (see ``parse_dataset``).
+    same = ["iso3", "period", "period_type", "metric", "case_definition", "case_definition_detail"]
+    clash = out.groupby(same)["value"].nunique()
+    out.attrs["conflicts"] = int((clash > 1).sum())
+    kept = out.drop_duplicates(subset=same)
+    kept.attrs["conflicts"] = out.attrs["conflicts"]
+    return kept
 
 
 PARSERS: dict[str, Callable] = {
@@ -368,6 +399,16 @@ def fetch_dataset(ds: dict, registry: dict) -> list[Fetch]:
 def parse_dataset(ds: dict, fetches: list[Fetch], ref: dict) -> pd.DataFrame:
     parser = PARSERS[ds["connector"]]
     parts = [parser(ds, f.content if f.content is not None else open(f.raw_path, "rb").read(), f.fetch_id, ref) for f in fetches]
+    conflicts = sum(p.attrs.pop("conflicts", 0) for p in parts)
     df = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=TIDY_COLUMNS)
-    df = df[df["iso3"].isin(ref["iso3_set"])]
-    return df.reset_index(drop=True)
+    nations = FLUNET_NATIONS if ds["connector"] == "flunet" else {}
+    df = sum_nations(df, nations)
+    known = df["iso3"].isin(ref["iso3_set"])
+    # Rows under a code that is not a country are left out, but never without a word: that is how the influenza
+    # figures of the United Kingdom were missing for months.
+    parts_used = {c for v in nations.values() for c in v} | set(ds.get("left_out_codes", []))
+    left_out = df.loc[~known & ~df["iso3"].isin(parts_used) & ~df["iso3"].astype(str).str.startswith("OWID_"), "iso3"].value_counts()
+    df = df[known].reset_index(drop=True)
+    df.attrs["left_out"] = {str(k): int(v) for k, v in left_out.items()}
+    df.attrs["conflicts"] = conflicts
+    return df

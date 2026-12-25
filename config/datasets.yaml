@@ -14,7 +14,7 @@ datasets:
     date_basis: source_period
     date_basis_field: "ISO_WEEKSTARTDATE (ISO week)"
     lag_default_periods: 2
-    parser_version: 2   # blank detections beside processed samples are read as zero
+    parser_version: 3   # the four nations of the United Kingdom are added up
     source_id: who_flunet
     connector: flunet
     disease: influenza
@@ -22,9 +22,11 @@ datasets:
     url: "https://xmart-api-public.who.int/FLUMART/VIW_FNT?$format=json&$filter=ISO_YEAR%20ge%20{start_year}&$select=COUNTRY_CODE,ISO_WEEKSTARTDATE,ORIGIN_SOURCE,SPEC_PROCESSED_NB,INF_A,INF_B,INF_ALL,INF_NEGATIVE"
     start_year: 2019
     deep_link: "https://xmart-api-public.who.int/FLUMART/VIW_FNT?$format=json&$filter=COUNTRY_CODE%20eq%20'{iso3}'%20and%20ISO_YEAR%20ge%202019"
+    deep_link_places:   # FluNet lists the United Kingdom by nation
+      GBR: "https://xmart-api-public.who.int/FLUMART/VIW_FNT?$format=json&$filter=(COUNTRY_CODE%20eq%20'X09'%20or%20COUNTRY_CODE%20eq%20'X10'%20or%20COUNTRY_CODE%20eq%20'X11'%20or%20COUNTRY_CODE%20eq%20'X12')%20and%20ISO_YEAR%20ge%202019"
     link_kind: deep
     period_type: W
-    surveillance_system_note: "Laboratory detections reported through GISRS; sentinel, non-sentinel and undefined systems are kept as separate series."
+    surveillance_system_note: "Laboratory detections reported through GISRS; sentinel, non-sentinel and undefined systems are kept as separate series. The United Kingdom is the sum of England, Wales, Northern Ireland and Scotland, for weeks in which all four reported."
     case_definition_note: "Laboratory-confirmed influenza virus detections (not a count of people ill)."
     chain:
       - {op: select_columns, method_version: "1", params: {columns: [INF_ALL, SPEC_PROCESSED_NB]}}
@@ -56,6 +58,7 @@ datasets:
     allow_negative: true   # sources publish negative values as retrospective corrections; kept and flagged
     lag_default_periods: {W: 4, M: 1}
     source_id: who_mpox
+    expected_cadence: monthly   # WHO refreshes the global figures once a month
     parser_version: 2   # monthly totals are added beside the weekly ones
     connector: who_mpox
     disease: mpox
@@ -78,6 +81,7 @@ datasets:
     date_basis_field: "date"
     allow_negative: true   # sources publish negative values as retrospective corrections; kept and flagged
     lag_default_periods: 4
+    expected_cadence: weekly   # daily figures while it was kept up; not updated since February 2025
     source_id: owid
     connector: owid_mpox
     disease: mpox
@@ -119,6 +123,7 @@ datasets:
     connector: who_wiise
     disease: measles
     wiise_disease: MEASLES
+    left_out_codes: [BON, SAB, STA]   # Bonaire, Saba and Sint Eustatius, listed one by one in a few old rows
     raw_ext: json
     url: "https://xmart-api-public.who.int/WIISE/MT_AD_INC_LONG?$format=json&$filter=DISEASE%20eq%20'MEASLES'%20and%20GROUP%20eq%20'COUNTRIES'&$select=CODE,YEAR,DISEASE,CASES"
     deep_link: "https://immunizationdata.who.int/global/wiise-detail-page/measles-reported-cases-and-incidence?CODE={iso3}"
@@ -136,6 +141,7 @@ datasets:
     connector: who_wiise
     disease: polio
     wiise_disease: POLIO
+    left_out_codes: [BON, SAB, STA]   # Bonaire, Saba and Sint Eustatius, listed one by one in a few old rows
     raw_ext: json
     url: "https://xmart-api-public.who.int/WIISE/MT_AD_INC_LONG?$format=json&$filter=DISEASE%20eq%20'POLIO'%20and%20GROUP%20eq%20'COUNTRIES'&$select=CODE,YEAR,DISEASE,CASES"
     deep_link: "https://immunizationdata.who.int/global/wiise-detail-page/poliomyelitis-reported-cases-and-incidence?CODE={iso3}"
@@ -183,6 +189,7 @@ datasets:
   - id: owid_polio_wild
     date_basis: calendar_year
     date_basis_field: "year"
+    part_of_disease: true   # one kind of poliovirus: not compared with all-polio totals
     source_id: owid
     connector: owid_grapher
     disease: polio
@@ -201,6 +208,7 @@ datasets:
   - id: owid_polio_cvdpv1
     date_basis: calendar_year
     date_basis_field: "year"
+    part_of_disease: true   # one kind of poliovirus: not compared with all-polio totals
     source_id: owid
     connector: owid_grapher
     disease: polio
@@ -219,6 +227,7 @@ datasets:
   - id: owid_polio_cvdpv2
     date_basis: calendar_year
     date_basis_field: "year"
+    part_of_disease: true   # one kind of poliovirus: not compared with all-polio totals
     source_id: owid
     connector: owid_grapher
     disease: polio
@@ -237,6 +246,7 @@ datasets:
   - id: owid_polio_cvdpv3
     date_basis: calendar_year
     date_basis_field: "year"
+    part_of_disease: true   # one kind of poliovirus: not compared with all-polio totals
     source_id: owid
     connector: owid_grapher
     disease: polio

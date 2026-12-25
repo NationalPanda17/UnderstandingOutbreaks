@@ -117,12 +117,15 @@ def write_bulk(ctx, out: Path, meta: pd.DataFrame, lags: dict, defaults: dict, f
     for disease, g in df.groupby("disease"):
         g = g.sort_values(["iso3", "period", "skey"])
         skeys = g["skey"]
-        incf = skeys.map(lambda k: lags[f"{m.loc[k]['dataset_id']}|{m.loc[k]['period_type']}"]["incomplete_from"])
+        # worked out once per series, not once per row (there are more than 600,000 rows)
+        info = {k: m.loc[k] for k in skeys.unique()}
+        incf = skeys.map({k: lags[f"{r['dataset_id']}|{r['period_type']}"]["incomplete_from"] for k, r in info.items()})
         population = g["iso3"].map(pop)
         rate = np.where(rate_ok.get(disease, False) & g["metric"].isin(["cases", "deaths"]).to_numpy() & population.notna().to_numpy(),
                         g["value"].to_numpy() / population.to_numpy(dtype=float) * 1e5, np.nan)
         dl = {ds: ctx.datasets[ds]["deep_link"] for ds in g["dataset_id"].unique()}
-        src_url = [dl[d].replace("{iso3}", i).replace("{iso2}", iso2.get(i, "")) for d, i in zip(g["dataset_id"], g["iso3"])]
+        own = {ds: ctx.datasets[ds].get("deep_link_places") or {} for ds in dl}
+        src_url = [own[d].get(i, dl[d]).replace("{iso3}", i).replace("{iso2}", iso2.get(i, "")) for d, i in zip(g["dataset_id"], g["iso3"])]
         o = pd.DataFrame({
             "record_id": g["series_id"] + "@" + g["period"], "series_id": g["series_id"], "disease": disease, "iso3": g["iso3"],
             "place_name": g["iso3"].map(names), "period_start": pd.to_datetime(g["period"]).dt.date, "period_type": g["period_type"],
@@ -136,8 +139,8 @@ def write_bulk(ctx, out: Path, meta: pd.DataFrame, lags: dict, defaults: dict, f
             "retrieved_at": g["fetch_id"].map(lambda f: fetch.get(f, {}).get("retrieved_at")),
             "snapshot_id": ctx.snapshot_id,
             "license": g["dataset_id"].map(lambda d: ctx.registry[ctx.datasets[d]["source_id"]]["license"]),
-            "chain_id": skeys.map(lambda k: m.loc[k]["chain_id"]),
-            "transformations": skeys.map(lambda k: json.dumps(m.loc[k]["chain"], separators=(",", ":"))),
+            "chain_id": skeys.map({k: r["chain_id"] for k, r in info.items()}),
+            "transformations": skeys.map({k: json.dumps(r["chain"], separators=(",", ":")) for k, r in info.items()}),
             "quality_flags": [";".join(x for x in (("likely-incomplete" if inc else ""), ("negative-correction-in-source" if v < 0 else "")) if x)
                               for inc, v in zip((g["period"] >= incf).to_numpy(), g["value"].to_numpy())],
         })

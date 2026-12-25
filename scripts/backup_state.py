@@ -24,7 +24,7 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-FILES = ["revisions.parquet", "snapshots.json", "event_ids.json", "event_history.json", "event_reports.json", "dataset_status.json", "run_log.json"]
+FILES = ["revisions.parquet", "snapshots.json", "event_ids.json", "event_history.json", "event_reports.json", "dataset_status.json", "run_log.json", "flags_seen.json"]
 REQUIRED = {"revisions.parquet", "snapshots.json", "event_ids.json", "event_history.json"}
 KEEP = {"weekly": 8, "monthly": 12}
 NAME_RX = {"weekly": re.compile(r"\d{4}-W\d{2}"), "monthly": re.compile(r"\d{4}-\d{2}")}

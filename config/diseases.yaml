@@ -48,6 +48,7 @@ diseases:
     mesh: D008457
     data_type: both
     seasonal: false
+    seasonal_check: true   # reports rise in the same months of many years: flags also compare with those months
     cadence: monthly
     datasets: [who_measles_monthly, who_wiise_measles, owid_measles]
     default_series: {dataset: who_measles_monthly, metric: cases, case_definition: notified, surveillance_system: case_based_surveillance}
