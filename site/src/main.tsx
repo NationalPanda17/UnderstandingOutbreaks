@@ -10,12 +10,12 @@ import { AppCtx } from './components/SourceChip';
 import { TourHost } from './components/Tour';
 import { DiseasePage, Diseases } from './pages/DiseasePages';
 import { Explorer } from './pages/Explorer';
-import { About, Changelog, Changes, Cite, GlossaryPage, Methodology, Quality, ReportersGuide, Researchers, SourceStatus, Sources } from './pages/InfoPages';
+import { About, Changes, Cite, GlossaryPage, Methodology, Quality, ReportersGuide, Researchers, SourceStatus, Sources } from './pages/InfoPages';
 import { MapPage } from './pages/MapPage';
 import { Outbreak, Outbreaks, StoryKit } from './pages/OutbreakPages';
 import { Overview } from './pages/Overview';
 import { Place } from './pages/Place';
-import { Accessibility, Briefing, CorrectionsPolicy, EditorialStandards, NotFound, Privacy } from './pages/Policies';
+import { Accessibility, Briefing, EditorialStandards, NotFound, Privacy } from './pages/Policies';
 import { Watchlists } from './pages/Watchlists';
 
 function Lazy({ load, parts }: { load: () => Promise<{ default: any }>; parts: string[] }) {
@@ -39,7 +39,8 @@ function Page({ parts }: { parts: string[] }) {
     case 'explorer': return <Explorer />;
     case 'changes': return <Changes />;
     case 'data-quality': return <Quality />;
-    case 'changelog': return <Changelog />;
+    // two pages that no longer exist: their addresses lead to the page that says how to report an error
+    case 'changelog': case 'corrections': return <About />;
     case 'methodology': return <Methodology />;
     case 'about': return <About />;
     case 'glossary': return <GlossaryPage />;
@@ -51,7 +52,6 @@ function Page({ parts }: { parts: string[] }) {
     case 'status': return <SourceStatus />;
     case 'privacy': return <Privacy />;
     case 'accessibility': return <Accessibility />;
-    case 'corrections': return <CorrectionsPolicy />;
     case 'editorial-standards': return <EditorialStandards />;
     case 'briefing': return <Briefing key={'br' + (b ?? '')} week={b} />;
     case 'compare': return <Lazy key="cmp" load={() => import('./workbench/ComparePlain')} parts={parts.slice(1)} />;

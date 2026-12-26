@@ -1,4 +1,4 @@
-/** Informational pages: what changed, data quality, changelog, methodology, about, glossary, reporter's guide, sources, cite, researchers. */
+/** Informational pages: what changed, data quality, methodology, about, glossary, reporter's guide, sources, cite, researchers. */
 import { useEffect, useState } from 'preact/hooks';
 import { SITE, absoluteUrl, dataUrl, href } from '../lib/app';
 import { getJSON, getOptional, type EventIdx, type Flag } from '../lib/data';
@@ -54,7 +54,6 @@ export function Changes() {
           <ul class="list small">{movers.map((m) => { const meta = core.seriesByKey[m.skey]; return <li key={m.disease + m.iso3}><a href={href(route, 'place/' + m.iso3, { d: m.disease })}>{placeName(core, m.iso3)}</a> · {diseaseName(core, m.disease)}<div class="muted">{t('changes.moverLine', { period: periodLabel(m.period, meta?.period_type ?? 'W'), value: num(m.value), prev: periodLabel(m.prev_period, meta?.period_type ?? 'W'), pct: num(m.change_pct, { signDisplay: 'always', maximumFractionDigits: 0 }) })}</div></li>; })}</ul></section>
         <section class="card"><h2>{t('changes.flags', { n: new Set((d.new_flags as Flag[]).map((f) => f.series_id)).size })}</h2><p class="sub">{t('flags.neutral')} {t('flags.caveat')}</p><FlagList flags={d.new_flags} limit={12} /></section>
         <section class="card"><h2>{t('changes.status', { n: d.status_changes.length })}</h2>{!d.status_changes.length && <p class="muted">{t('changes.none')}</p>}<ul class="list small">{d.status_changes.map((s: any) => <li key={s.event_id}><a href={href(route, 'outbreak/' + s.event_id)}>{s.event_id}</a>: {t('status.' + s.from)} → {t('status.' + s.to)}</li>)}</ul></section>
-        <section class="card"><h2>{t('changes.corrections', { n: d.corrections.length })}</h2>{!d.corrections.length && <p class="muted">{t('changes.none')}</p>}<ul class="list small">{d.corrections.map((c: any) => <li key={c.date + c.title}><b>{date(c.date)}</b> · {c.title}<div class="muted">{c.body}</div></li>)}</ul><p class="small"><a href={href(route, 'changelog')}>{t('nav.changelog')}</a></p></section>
       </div>
     </>
   );
@@ -99,19 +98,6 @@ export function Quality() {
   );
 }
 
-export function Changelog() {
-  const cl = useAsync(() => getJSON<any>('changelog.json'), []);
-  if (!cl.data) return <Loading />;
-  return (
-    <>
-      <h1>{t('changelog.title')}</h1>
-      <p class="lead">{t('changelog.lead')}</p>
-      {!cl.data.entries.length && <p class="muted">{t('changes.none')}</p>}
-      <ul class="list">{cl.data.entries.map((e: any) => <li key={e.date + e.title}><div class="row"><b>{date(e.date, 'long')}: {e.title}</b><span class="badge">{t('changetype.' + e.type)}</span></div><div class="small" style={{ whiteSpace: 'pre-wrap' }}>{e.body}</div><div class="small muted"><code>{e.file}</code></div></li>)}</ul>
-    </>
-  );
-}
-
 const METHOD_SECTIONS = ['scope', 'provenance', 'normalization', 'defaults', 'aggregation', 'revisions', 'lag', 'reconcile', 'flags', 'events', 'geocoding', 'ranking', 'transforms', 'simulation', 'quality', 'limits', 'compare'];
 export function Methodology() {
   const { route } = useApp();
@@ -131,7 +117,7 @@ export function Methodology() {
       {flags.data && <><h3>{t('methodology.paramsCounts')}</h3><pre>{JSON.stringify({ method: flags.data.method, params: flags.data.params }, null, 2)}</pre></>}
       {flu.data && <><h3>{t('methodology.paramsFlu')}</h3><pre data-testid="params-flu">{JSON.stringify({ method: flu.data.method, basis: flu.data.basis, params: flu.data.params }, null, 2)}</pre></>}
       {ev.data?.methods && <><h3>{t('methodology.paramsEvents')}</h3><pre>{JSON.stringify(ev.data.methods, null, 2)}</pre></>}
-      <p><a href={href(route, 'changelog')}>{t('methodology.changelog')}</a> · <a href={href(route, 'learn/not-predictions')}>{t('learn.notPredictions')}</a></p>
+      <p><a href={href(route, 'learn/not-predictions')}>{t('learn.notPredictions')}</a></p>
     </div>
     </div>
   );

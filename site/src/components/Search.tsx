@@ -10,8 +10,8 @@ import { diseaseName } from './Layout';
 import { useApp } from './SourceChip';
 
 const PAGES: [string, string][] = [['', 'nav.overview'], ['outbreaks', 'nav.outbreaks'], ['map', 'nav.map'], ['diseases', 'nav.diseases'], ['learn', 'nav.learn'],
-  ['researchers', 'nav.researchers'], ['about', 'nav.about'], ['methodology', 'nav.methodology'], ['sources', 'nav.sources'], ['data-quality', 'nav.quality'], ['changelog', 'nav.changelog'],
-  ['glossary', 'nav.glossary'], ['reporters-guide', 'nav.reporters'], ['cite', 'nav.cite'], ['watchlists', 'nav.watchlists'], ['briefing', 'title.briefing'], ['changes', 'nav.changes'], ['status', 'status.title'], ['privacy', 'title.privacy'], ['accessibility', 'title.accessibility'], ['corrections', 'title.corrections'], ['editorial-standards', 'title.editorial-standards'], ['workbench', 'workbench.title'], ['explorer', 'search.page.explorer']];
+  ['researchers', 'nav.researchers'], ['about', 'nav.about'], ['methodology', 'nav.methodology'], ['sources', 'nav.sources'], ['data-quality', 'nav.quality'],
+  ['glossary', 'nav.glossary'], ['reporters-guide', 'nav.reporters'], ['cite', 'nav.cite'], ['watchlists', 'nav.watchlists'], ['briefing', 'title.briefing'], ['changes', 'nav.changes'], ['status', 'status.title'], ['privacy', 'title.privacy'], ['accessibility', 'title.accessibility'], ['editorial-standards', 'title.editorial-standards'], ['workbench', 'workbench.title'], ['explorer', 'search.page.explorer']];
 
 /** Everyday short names that no source uses. */
 const SHORT: Record<string, string[]> = { COD: ['DRC', 'Democratic Republic of the Congo', 'République démocratique du Congo', 'República Democrática del Congo', 'Demokratische Republik Kongo'], COG: ['Republic of the Congo', 'République du Congo', 'República del Congo', 'Republik Kongo'], GBR: ['UK', 'Britain'], USA: ['US', 'United States of America'], ARE: ['UAE'] };

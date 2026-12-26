@@ -92,7 +92,7 @@
   "about.audiences.title": "A quién va dirigido",
   "about.audiences.p1": "A personas que siguen la actividad de las enfermedades, a periodistas que necesitan cifras exactas con sus fuentes y a investigadores que necesitan datos citables y versionados. El modo Simple explica; el modo Analista muestra las mismas cifras con más detalle.",
   "about.trust.title": "Cómo se incorpora la confianza",
-  "about.trust.p1": "Cada elemento muestra su fuente y la fecha de los datos. Los datos que faltan se ven como faltantes. Los periodos recientes se marcan como incompletos. Las discrepancias entre fuentes se muestran, no se ocultan. Las correcciones se registran públicamente.",
+  "about.trust.p1": "Cada elemento muestra su fuente y la fecha de los datos. Los datos que faltan se ven como faltantes. Los periodos recientes se marcan como incompletos. Las discrepancias entre fuentes se muestran, no se ocultan.",
   "about.open.title": "Licencias",
   "about.open.p1": "Los textos se publican con licencia CC BY 4.0. Los datos conservan la licencia de cada fuente, que se incluye en cada exportación junto con una cita sugerida.",
   "about.privacy.title": "Privacidad",

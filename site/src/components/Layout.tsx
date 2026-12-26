@@ -175,7 +175,6 @@ export function Layout({ children }: { children: any }) {
               <li><a href={href(route, 'methodology')}>{t('nav.methodology')}</a></li>
               <li><a href={href(route, 'sources')}>{t('nav.sources')}</a></li>
               <li><a href={href(route, 'data-quality')}>{t('nav.quality')}</a></li>
-              <li><a href={href(route, 'changelog')}>{t('nav.changelog')}</a></li>
             </ul>
             <ul>
               <li><a href={href(route, 'glossary')}>{t('nav.glossary')}</a></li>
@@ -188,7 +187,6 @@ export function Layout({ children }: { children: any }) {
             <ul>
               <li><a href={href(route, 'privacy')}>{t('title.privacy')}</a></li>
               <li><a href={href(route, 'accessibility')}>{t('title.accessibility')}</a></li>
-              <li><a href={href(route, 'corrections')}>{t('title.corrections')}</a></li>
               <li><a href={href(route, 'editorial-standards')}>{t('title.editorial-standards')}</a></li>
               <li><a href={href(route, 'status')}>{t('status.title')}</a></li>
               <li><a href={href(route, 'about') + '#contact'}>{t('contact.report')}</a></li>

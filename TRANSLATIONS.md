@@ -22,10 +22,10 @@ Drop a translated copy of `en.json` into `site/src/i18n/locales/` and add one li
 
 | Locale | Language | Status | Strings | Reviewed | Awaiting review |
 |---|---|---|---|---|---|
-| en | English | source | 2164 | – | – |
-| es | Español | machine-drafted | 2164 | 0 | 2164 |
-| fr | Français | machine-drafted | 2164 | 0 | 2164 |
-| de | Deutsch | machine-drafted | 2164 | 0 | 2164 |
+| en | English | source | 2140 | – | – |
+| es | Español | machine-drafted | 2140 | 0 | 2140 |
+| fr | Français | machine-drafted | 2140 | 0 | 2140 |
+| de | Deutsch | machine-drafted | 2140 | 0 | 2140 |
 
 ## Español (es): strings by review status
 
@@ -151,17 +151,17 @@ Drop a translated copy of `en.json` into `site/src/i18n/locales/` and add one li
 
 ### Methodology, about, citation and quality text
 
-72 strings: 0 reviewed, 72 machine-drafted and awaiting review.
+71 strings: 0 reviewed, 71 machine-drafted and awaiting review.
 
 <details><summary>Keys awaiting review</summary>
 
-`cite.lead`, `cite.version`, `cite.noDoi`, `cite.sourcesTitle`, `methodology.lead`, `methodology.toc`, `methodology.params`, `methodology.paramsNote`, `methodology.changelog`, `about.title`, `cite.how.p1`, `cite.how.p2`, `quality.notes.p1`, `quality.notes.p2`, `methodology.provenance.title`, `methodology.provenance.p1`, `methodology.provenance.p2`, `methodology.normalization.title`, `methodology.normalization.p1`, `methodology.normalization.p2`, `methodology.defaults.title`, `methodology.defaults.p1`, `methodology.defaults.p2`, `methodology.aggregation.title`, `methodology.aggregation.p1`, `methodology.revisions.title`, `methodology.revisions.p1`, `methodology.revisions.p2`, `methodology.lag.title`, `methodology.lag.p1`, `methodology.lag.p2`, `methodology.reconcile.title`, `methodology.reconcile.p1`, `methodology.flags.title`, `methodology.flags.p1`, `methodology.flags.p2`, `methodology.flags.p3`, `methodology.events.title`, `methodology.events.p1`, `methodology.events.p2`, `methodology.geocoding.title`, `methodology.geocoding.p1`, `methodology.geocoding.p2`, `methodology.ranking.title`, `methodology.ranking.p1`, `methodology.transforms.title`, `methodology.transforms.p1`, `methodology.simulation.title`, `methodology.simulation.p1`, `methodology.simulation.p2`, `methodology.quality.title`, `methodology.quality.p1`, `methodology.limits.title`, `methodology.limits.p1`, `methodology.compare.title`, `methodology.compare.p1`, `about.what.title`, `about.what.p1`, `about.audiences.title`, `about.audiences.p1`, `about.trust.title`, `about.trust.p1`, `about.open.title`, `about.open.p1`, `about.privacy.title`, `about.privacy.p1`, `about.languages.title`, `about.languages.p1`, `about.privacy.p2`, `methodology.paramsCounts`, `methodology.paramsFlu`, `methodology.paramsEvents`
+`cite.lead`, `cite.version`, `cite.noDoi`, `cite.sourcesTitle`, `methodology.lead`, `methodology.toc`, `methodology.params`, `methodology.paramsNote`, `about.title`, `cite.how.p1`, `cite.how.p2`, `quality.notes.p1`, `quality.notes.p2`, `methodology.provenance.title`, `methodology.provenance.p1`, `methodology.provenance.p2`, `methodology.normalization.title`, `methodology.normalization.p1`, `methodology.normalization.p2`, `methodology.defaults.title`, `methodology.defaults.p1`, `methodology.defaults.p2`, `methodology.aggregation.title`, `methodology.aggregation.p1`, `methodology.revisions.title`, `methodology.revisions.p1`, `methodology.revisions.p2`, `methodology.lag.title`, `methodology.lag.p1`, `methodology.lag.p2`, `methodology.reconcile.title`, `methodology.reconcile.p1`, `methodology.flags.title`, `methodology.flags.p1`, `methodology.flags.p2`, `methodology.flags.p3`, `methodology.events.title`, `methodology.events.p1`, `methodology.events.p2`, `methodology.geocoding.title`, `methodology.geocoding.p1`, `methodology.geocoding.p2`, `methodology.ranking.title`, `methodology.ranking.p1`, `methodology.transforms.title`, `methodology.transforms.p1`, `methodology.simulation.title`, `methodology.simulation.p1`, `methodology.simulation.p2`, `methodology.quality.title`, `methodology.quality.p1`, `methodology.limits.title`, `methodology.limits.p1`, `methodology.compare.title`, `methodology.compare.p1`, `about.what.title`, `about.what.p1`, `about.audiences.title`, `about.audiences.p1`, `about.trust.title`, `about.trust.p1`, `about.open.title`, `about.open.p1`, `about.privacy.title`, `about.privacy.p1`, `about.languages.title`, `about.languages.p1`, `about.privacy.p2`, `methodology.paramsCounts`, `methodology.paramsFlu`, `methodology.paramsEvents`
 
 </details>
 
 ### Interface strings (lower priority)
 
-1520 strings: 0 reviewed, 1520 machine-drafted and awaiting review.
+1497 strings: 0 reviewed, 1497 machine-drafted and awaiting review.
 
 Keys awaiting review: all keys in `es.json` not listed in a priority group above.
 
@@ -290,17 +290,17 @@ Keys awaiting review: all keys in `es.json` not listed in a priority group above
 
 ### Methodology, about, citation and quality text
 
-72 strings: 0 reviewed, 72 machine-drafted and awaiting review.
+71 strings: 0 reviewed, 71 machine-drafted and awaiting review.
 
 <details><summary>Keys awaiting review</summary>
 
-`cite.lead`, `cite.version`, `cite.noDoi`, `cite.sourcesTitle`, `methodology.lead`, `methodology.toc`, `methodology.params`, `methodology.paramsNote`, `methodology.changelog`, `about.title`, `cite.how.p1`, `cite.how.p2`, `quality.notes.p1`, `quality.notes.p2`, `methodology.provenance.title`, `methodology.provenance.p1`, `methodology.provenance.p2`, `methodology.normalization.title`, `methodology.normalization.p1`, `methodology.normalization.p2`, `methodology.defaults.title`, `methodology.defaults.p1`, `methodology.defaults.p2`, `methodology.aggregation.title`, `methodology.aggregation.p1`, `methodology.revisions.title`, `methodology.revisions.p1`, `methodology.revisions.p2`, `methodology.lag.title`, `methodology.lag.p1`, `methodology.lag.p2`, `methodology.reconcile.title`, `methodology.reconcile.p1`, `methodology.flags.title`, `methodology.flags.p1`, `methodology.flags.p2`, `methodology.flags.p3`, `methodology.events.title`, `methodology.events.p1`, `methodology.events.p2`, `methodology.geocoding.title`, `methodology.geocoding.p1`, `methodology.geocoding.p2`, `methodology.ranking.title`, `methodology.ranking.p1`, `methodology.transforms.title`, `methodology.transforms.p1`, `methodology.simulation.title`, `methodology.simulation.p1`, `methodology.simulation.p2`, `methodology.quality.title`, `methodology.quality.p1`, `methodology.limits.title`, `methodology.limits.p1`, `methodology.compare.title`, `methodology.compare.p1`, `about.what.title`, `about.what.p1`, `about.audiences.title`, `about.audiences.p1`, `about.trust.title`, `about.trust.p1`, `about.open.title`, `about.open.p1`, `about.privacy.title`, `about.privacy.p1`, `about.languages.title`, `about.languages.p1`, `about.privacy.p2`, `methodology.paramsCounts`, `methodology.paramsFlu`, `methodology.paramsEvents`
+`cite.lead`, `cite.version`, `cite.noDoi`, `cite.sourcesTitle`, `methodology.lead`, `methodology.toc`, `methodology.params`, `methodology.paramsNote`, `about.title`, `cite.how.p1`, `cite.how.p2`, `quality.notes.p1`, `quality.notes.p2`, `methodology.provenance.title`, `methodology.provenance.p1`, `methodology.provenance.p2`, `methodology.normalization.title`, `methodology.normalization.p1`, `methodology.normalization.p2`, `methodology.defaults.title`, `methodology.defaults.p1`, `methodology.defaults.p2`, `methodology.aggregation.title`, `methodology.aggregation.p1`, `methodology.revisions.title`, `methodology.revisions.p1`, `methodology.revisions.p2`, `methodology.lag.title`, `methodology.lag.p1`, `methodology.lag.p2`, `methodology.reconcile.title`, `methodology.reconcile.p1`, `methodology.flags.title`, `methodology.flags.p1`, `methodology.flags.p2`, `methodology.flags.p3`, `methodology.events.title`, `methodology.events.p1`, `methodology.events.p2`, `methodology.geocoding.title`, `methodology.geocoding.p1`, `methodology.geocoding.p2`, `methodology.ranking.title`, `methodology.ranking.p1`, `methodology.transforms.title`, `methodology.transforms.p1`, `methodology.simulation.title`, `methodology.simulation.p1`, `methodology.simulation.p2`, `methodology.quality.title`, `methodology.quality.p1`, `methodology.limits.title`, `methodology.limits.p1`, `methodology.compare.title`, `methodology.compare.p1`, `about.what.title`, `about.what.p1`, `about.audiences.title`, `about.audiences.p1`, `about.trust.title`, `about.trust.p1`, `about.open.title`, `about.open.p1`, `about.privacy.title`, `about.privacy.p1`, `about.languages.title`, `about.languages.p1`, `about.privacy.p2`, `methodology.paramsCounts`, `methodology.paramsFlu`, `methodology.paramsEvents`
 
 </details>
 
 ### Interface strings (lower priority)
 
-1520 strings: 0 reviewed, 1520 machine-drafted and awaiting review.
+1497 strings: 0 reviewed, 1497 machine-drafted and awaiting review.
 
 Keys awaiting review: all keys in `fr.json` not listed in a priority group above.
 
@@ -429,17 +429,17 @@ Keys awaiting review: all keys in `fr.json` not listed in a priority group above
 
 ### Methodology, about, citation and quality text
 
-72 strings: 0 reviewed, 72 machine-drafted and awaiting review.
+71 strings: 0 reviewed, 71 machine-drafted and awaiting review.
 
 <details><summary>Keys awaiting review</summary>
 
-`cite.lead`, `cite.version`, `cite.noDoi`, `cite.sourcesTitle`, `methodology.lead`, `methodology.toc`, `methodology.params`, `methodology.paramsNote`, `methodology.changelog`, `about.title`, `cite.how.p1`, `cite.how.p2`, `quality.notes.p1`, `quality.notes.p2`, `methodology.provenance.title`, `methodology.provenance.p1`, `methodology.provenance.p2`, `methodology.normalization.title`, `methodology.normalization.p1`, `methodology.normalization.p2`, `methodology.defaults.title`, `methodology.defaults.p1`, `methodology.defaults.p2`, `methodology.aggregation.title`, `methodology.aggregation.p1`, `methodology.revisions.title`, `methodology.revisions.p1`, `methodology.revisions.p2`, `methodology.lag.title`, `methodology.lag.p1`, `methodology.lag.p2`, `methodology.reconcile.title`, `methodology.reconcile.p1`, `methodology.flags.title`, `methodology.flags.p1`, `methodology.flags.p2`, `methodology.flags.p3`, `methodology.events.title`, `methodology.events.p1`, `methodology.events.p2`, `methodology.geocoding.title`, `methodology.geocoding.p1`, `methodology.geocoding.p2`, `methodology.ranking.title`, `methodology.ranking.p1`, `methodology.transforms.title`, `methodology.transforms.p1`, `methodology.simulation.title`, `methodology.simulation.p1`, `methodology.simulation.p2`, `methodology.quality.title`, `methodology.quality.p1`, `methodology.limits.title`, `methodology.limits.p1`, `methodology.compare.title`, `methodology.compare.p1`, `about.what.title`, `about.what.p1`, `about.audiences.title`, `about.audiences.p1`, `about.trust.title`, `about.trust.p1`, `about.open.title`, `about.open.p1`, `about.privacy.title`, `about.privacy.p1`, `about.languages.title`, `about.languages.p1`, `about.privacy.p2`, `methodology.paramsCounts`, `methodology.paramsFlu`, `methodology.paramsEvents`
+`cite.lead`, `cite.version`, `cite.noDoi`, `cite.sourcesTitle`, `methodology.lead`, `methodology.toc`, `methodology.params`, `methodology.paramsNote`, `about.title`, `cite.how.p1`, `cite.how.p2`, `quality.notes.p1`, `quality.notes.p2`, `methodology.provenance.title`, `methodology.provenance.p1`, `methodology.provenance.p2`, `methodology.normalization.title`, `methodology.normalization.p1`, `methodology.normalization.p2`, `methodology.defaults.title`, `methodology.defaults.p1`, `methodology.defaults.p2`, `methodology.aggregation.title`, `methodology.aggregation.p1`, `methodology.revisions.title`, `methodology.revisions.p1`, `methodology.revisions.p2`, `methodology.lag.title`, `methodology.lag.p1`, `methodology.lag.p2`, `methodology.reconcile.title`, `methodology.reconcile.p1`, `methodology.flags.title`, `methodology.flags.p1`, `methodology.flags.p2`, `methodology.flags.p3`, `methodology.events.title`, `methodology.events.p1`, `methodology.events.p2`, `methodology.geocoding.title`, `methodology.geocoding.p1`, `methodology.geocoding.p2`, `methodology.ranking.title`, `methodology.ranking.p1`, `methodology.transforms.title`, `methodology.transforms.p1`, `methodology.simulation.title`, `methodology.simulation.p1`, `methodology.simulation.p2`, `methodology.quality.title`, `methodology.quality.p1`, `methodology.limits.title`, `methodology.limits.p1`, `methodology.compare.title`, `methodology.compare.p1`, `about.what.title`, `about.what.p1`, `about.audiences.title`, `about.audiences.p1`, `about.trust.title`, `about.trust.p1`, `about.open.title`, `about.open.p1`, `about.privacy.title`, `about.privacy.p1`, `about.languages.title`, `about.languages.p1`, `about.privacy.p2`, `methodology.paramsCounts`, `methodology.paramsFlu`, `methodology.paramsEvents`
 
 </details>
 
 ### Interface strings (lower priority)
 
-1520 strings: 0 reviewed, 1520 machine-drafted and awaiting review.
+1497 strings: 0 reviewed, 1497 machine-drafted and awaiting review.
 
 Keys awaiting review: all keys in `de.json` not listed in a priority group above.
 

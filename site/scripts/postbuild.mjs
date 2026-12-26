@@ -10,7 +10,9 @@ const locales = site.locales.map((l) => l.code);
 // Pages has no 404.html here on purpose: without one, Cloudflare Pages serves /index.html for any path that is not a
 // file (single-page-app mode). Known pages are real files written below (with their own title and link preview);
 // every other address under a locale still opens the app, which shows its own "page not found".
-const redirects = [`/ /${site.defaultLocale}/ 302`, '/embed/* /embed 200']; // no .html: Cloudflare Pages redirects .html targets to the pretty URL and drops the path;
+// The changelog and the corrections policy were removed on 25 December 2026; links to them lead to the About page.
+const gone = ['en', 'es', 'fr', 'de'].flatMap((l) => ['changelog', 'corrections'].map((p) => `/${l}/${p} /${l}/about 301`));
+const redirects = [`/ /${site.defaultLocale}/ 302`, ...gone, '/embed/* /embed 200']; // no .html: Cloudflare Pages redirects .html targets to the pretty URL and drops the path;
 writeFileSync(join(dist, '_redirects'), redirects.join('\n') + '\n');
 
 // ---- headers. Rules never overlap, so the embed routes can allow framing while everything else forbids it.
@@ -178,13 +180,13 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
     ['reporters-guide', en['title.reporters-guide'], 'How to read and quote reported disease figures without being misled by lag, definitions or missing data.'],
     ['glossary', en['title.glossary'], 'Plain definitions of the terms used in disease reporting.'], ['researchers', en['title.researchers'], 'Bulk downloads, the data dictionary, notebooks and the analysis workbench.'],
     ['cite', en['title.cite'], lead('cite.lead')], ['watchlists', en['title.watchlists'], 'Follow chosen diseases and countries, with feeds. Nothing leaves your browser.'],
-    ['status', en['status.title'], 'What was checked and when for every dataset, and the history of updates.'], ['changelog', en['title.changelog'], 'Dated record of corrections and changes to this site.'],
+    ['status', en['status.title'], 'What was checked and when for every dataset, and the history of updates.'],
     ['privacy', en['title.privacy'], lead('policy.privacy.lead')], ['accessibility', en['title.accessibility'], lead('policy.accessibility.lead')],
-    ['corrections', en['title.corrections'], lead('policy.corrections.lead')], ['editorial-standards', en['title.editorial-standards'], lead('policy.editorial-standards.lead')],
+    ['editorial-standards', en['title.editorial-standards'], lead('policy.editorial-standards.lead')],
     ['learn', en['title.learn'], 'Interactive lessons and illustrative simulations about how outbreaks grow and how reporting works. Not forecasts.'],
     ['spread', en['title.spread'], 'A notice-by-notice map of where official reports placed an outbreak over time.'],
   ];
-  const POLICY = new Set(['privacy', 'accessibility', 'corrections', 'editorial-standards']);
+  const POLICY = new Set(['privacy', 'accessibility', 'editorial-standards']);
   const latestWeek = existsSync(join(data, 'weekly', 'latest.json')) ? J('weekly/latest.json') : null;
   for (const [p, title, d] of STATIC) write(p, title, d, { lastmod: built, body: POLICY.has(p) ? policyBody(p) : TEXT[p] ? TEXT[p]() : p === 'briefing' && latestWeek ? weekBody(latestWeek) : p === 'outbreaks' ? ul(recent(allEvents.filter((e) => e.rank?.active), 20).map(evLine)) : p === 'diseases' ? ul(diseasesAll.map((d) => a('disease/' + d.id, d.name))) : '' });
   const diseases = J('diseases.json').diseases; const dname = Object.fromEntries(diseases.map((d) => [d.id, d.name]));

@@ -10,8 +10,7 @@
   "glossary.automated-reading.def": "Eine Zahl, die das Programm dieser Website aus dem Text einer amtlichen Meldung gelesen hat, etwa „12 bestätigte Fälle“. Sie wird mit dem Wortlaut der Meldung und einem Link gezeigt und als automatisch gekennzeichnet, bis ein Mensch sie mit der Meldung verglichen hat.",
   "withdrawn.title": "Diese Ausbruchsseite wurde zurückgezogen",
   "withdrawn.lead": "Unter dieser Adresse stand eine Ausbruchsseite, die nicht mehr veröffentlicht wird. Zuletzt erschien sie mit den Daten vom {date}.",
-  "withdrawn.why": "Seiten werden zurückgezogen, wenn sich herausstellt, dass die zugrunde liegenden Meldungen nicht auf die Website gehören, etwa eine Archivmeldung, die eine Quelle unter neuem Datum erneut herausgegeben hat. Jede Zurückziehung wird im Korrekturprotokoll festgehalten.",
-  "withdrawn.log": "Korrekturprotokoll lesen",
+  "withdrawn.why": "Seiten werden zurückgezogen, wenn sich herausstellt, dass die zugrunde liegenden Meldungen nicht auf die Website gehören, etwa eine Archivmeldung, die eine Quelle unter neuem Datum erneut herausgegeben hat.",
   "withdrawn.all": "Aktuelle Ausbrüche ansehen",
   "offline.banner": "Sie sind offline. Diese Seite und ihre Zahlen wurden bei einem früheren Besuch auf diesem Gerät gespeichert und sind möglicherweise nicht aktuell.",
   "policy.privacy.device.p3": "Damit bereits besuchte Seiten ohne Verbindung geöffnet werden können, behält Ihr Browser eine Kopie davon und von ihren Datendateien auf Ihrem Gerät. Die Kopie wird nirgendwohin gesendet; wenn Sie die Daten der Website im Browser löschen, wird sie entfernt.",
@@ -56,5 +55,6 @@
   "placesum.rangeUpTo.W": "In den 52 Wochen bis zur letzten Meldung war die höchste gemeldete Woche {hiPeriod} ({hi}) und die niedrigste {loPeriod} ({lo}).",
   "placesum.rangeUpTo.M": "In den 12 Monaten bis zur letzten Meldung war der höchste gemeldete Monat {hiPeriod} ({hi}) und der niedrigste {loPeriod} ({lo}).",
   "placesum.rangeUpTo.Y": "In den 10 Jahren bis zur letzten Meldung war das höchste gemeldete Jahr {hiPeriod} ({hi}) und das niedrigste {loPeriod} ({lo}).",
-  "chart.unitPer100k": "{unit} pro 100.000 Menschen"
+  "chart.unitPer100k": "{unit} pro 100.000 Menschen",
+  "overview.activeMore": "Weitere kürzlich gemeldete Ausbrüche"
 }

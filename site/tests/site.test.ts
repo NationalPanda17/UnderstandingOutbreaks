@@ -732,3 +732,17 @@ describe('charts: found by the visualization review of 25 December 2026', () => 
     expect(gapsInside([null, null])).toBe(0);
   });
 });
+
+describe('home page columns', () => {
+  it('lists as many outbreaks under the map as fit, and never goes back and forth', async () => {
+    const { rowsToFill } = await import('../src/pages/Overview');
+    expect(rowsToFill(6, 520, 170, 6, 20)).toBe(9);      // three more fit
+    expect(rowsToFill(9, 10, 170, 6, 20)).toBe(9);       // done
+    expect(rowsToFill(9, -169, 170, 6, 20)).toBe(9);     // less than one row too long: stay
+    expect(rowsToFill(9, -400, 170, 6, 20)).toBe(7);
+    expect(rowsToFill(6, -4000, 170, 6, 20)).toBe(6);
+    expect(rowsToFill(6, 9999, 170, 6, 14)).toBe(14);
+    expect(rowsToFill(6, 500, 0, 6, 20)).toBe(6);
+    expect(rowsToFill(6, 500, 170, 3, -2)).toBe(1);     // measured before the list arrived: never empties it
+  });
+});

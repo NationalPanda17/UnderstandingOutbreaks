@@ -242,7 +242,7 @@ export function StoryKit({ id }: { id: string }) {
   );
 }
 
-/** An address that once showed an outbreak page and no longer does. It says so and points to the corrections log,
+/** An address that once showed an outbreak page and no longer does. It says so
  *  instead of answering "page not found" as if the page had never existed. Any other address gets the usual page. */
 function Withdrawn({ id }: { id: string }) {
   const { route } = useApp();
@@ -255,7 +255,7 @@ function Withdrawn({ id }: { id: string }) {
       <h1>{t('withdrawn.title')}</h1>
       <p class="lead">{t('withdrawn.lead', { date: snapLabel(hit.last_snapshot) })}</p>
       <p>{t('withdrawn.why')}</p>
-      <p><a href={href(route, 'changelog')}>{t('withdrawn.log')}</a> · <a href={href(route, 'outbreaks')}>{t('withdrawn.all')}</a></p>
+      <p><a href={href(route, 'outbreaks')}>{t('withdrawn.all')}</a></p>
     </div>
   );
 }

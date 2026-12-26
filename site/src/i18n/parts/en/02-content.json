@@ -92,7 +92,7 @@
   "about.audiences.title": "Who it is for",
   "about.audiences.p1": "People following disease activity, journalists who need accurate numbers with sources, and researchers who need citable, versioned data. Simple mode explains; Analyst mode shows the same numbers with more detail.",
   "about.trust.title": "How trust is built in",
-  "about.trust.p1": "Every item shows its source and “data as of” date. Missing data looks missing. Recent periods are marked as incomplete. Disagreements between sources are shown, not hidden. Corrections are logged publicly.",
+  "about.trust.p1": "Every item shows its source and “data as of” date. Missing data looks missing. Recent periods are marked as incomplete. Disagreements between sources are shown, not hidden.",
   "about.open.title": "Licenses",
   "about.open.p1": "Written content is under CC BY 4.0. Data keeps each source’s own license, which is carried into every export with a suggested citation.",
   "about.privacy.title": "Privacy",
