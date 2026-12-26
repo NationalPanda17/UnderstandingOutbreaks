@@ -8,6 +8,7 @@ import { comparableKeys, measureInSentence, measureLabel, placeName, seriesLabel
 import type { SeriesData } from '../lib/transforms';
 import { ChartCard } from '../components/ChartCard';
 import { Regions } from '../components/Regions';
+import { loadRecent } from '../components/Recent';
 import { loadReporting, reportingText } from '../components/ReportingHealth';
 import { FeedLink } from '../components/FeedLink';
 import { ContextLinks } from '../components/ContextLinks';
@@ -105,6 +106,9 @@ export function Place({ iso3 }: { iso3: string }) {
     return { keys, def, defMeta, filtered, chosen, main, comparable };
   }, [ts, d, analyst, picked.join('~'), fDef, fSrc, from, to]);
 
+  const recent = useAsync(() => (disease && d?.has_recent ? loadRecent(disease) : Promise.resolve(null)), [disease]);
+  const recentKey = recent.data?.places[iso3]?.skey;
+
   if (!place) return <NotFound />;
   const name = placeName(core, iso3);
   const myEvents = (events.data?.events ?? []).filter((e) => e.countries.includes(iso3)).sort((a, b) => (a.last_report < b.last_report ? 1 : -1));
@@ -170,6 +174,12 @@ export function Place({ iso3 }: { iso3: string }) {
             onBrush={analyst ? (a, b) => setParams({ from: a, to: b }) : undefined}
             onRestrictComparable={() => setParams({ s: null, def: null, src: null })} />
 
+          {recentKey && recentKey !== model.def && toSeries(core, ts, recentKey, name) && (
+            <ChartCard id="place-recent" title={t('recent.placeTitle', { disease: diseaseName(core, disease), name })} disease={disease} series={[toSeries(core, ts, recentKey, name)!]}
+              prov={seriesProv(core, t('recent.placeTitle', { disease: diseaseName(core, disease), name }), [{ skey: recentKey, iso3 }], route.snapshot)}
+              yLabel={t('metric.cases')} means={t('recent.means')} embed={{ kind: 'chart', params: { d: disease, c: iso3, s: recentKey } }} />
+          )}
+          {recentKey && disease === 'cholera' && <div class="notice" role="note">{t('recent.awdNote')}</div>}
           <Regions disease={disease} iso3={iso3} />
 
           {(myFlags.length > 0 || analyst) && (

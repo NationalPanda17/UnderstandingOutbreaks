@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import re
 import shutil
 import os
 import sys
@@ -20,7 +21,7 @@ import traceback
 import pandas as pd
 
 from . import checks, connectors, events as ev, publish, reference, signals, subnational, timeseries as ts
-from .core import (CADENCE_DAYS, CONFIG, DATA_OUT, R2_OUT, STATE, Fetch, PipelineError, SchemaChange, iso, load_datasets,
+from .core import (http_get, CADENCE_DAYS, CONFIG, DATA_OUT, R2_OUT, STATE, Fetch, PipelineError, SchemaChange, iso, load_datasets,
                    load_diseases, load_registry, load_site, load_yaml, read_json, record_issue, utcnow, write_json)
 
 CHECK_EVERY_DAYS = {"daily": 1, "weekly": 1, "monthly": 7, "yearly": 30}
@@ -93,12 +94,43 @@ def _tell_about_doubts(ds: dict, df: pd.DataFrame, prev: pd.DataFrame | None, to
     if df.attrs.get("left_out"):
         doubts.append("rows left out because their code is not a country: " + ", ".join(f"{k} ({v})" for k, v in list(df.attrs["left_out"].items())[:30]))
     doubts += df.attrs.get("late_parts") or []
+    doubts += df.attrs.get("totals") or []
     if df.attrs.get("conflicts"):
         doubts.append(f"{df.attrs['conflicts']} places and periods are listed twice with different figures; the first is shown")
     if doubts:
         print("[uo]   to look at,", ds["id"] + ":", " | ".join(doubts), file=sys.stderr, flush=True)
         record_issue("source-doubt", f"Please look at {ds['id']}", "The update went on and the new data is published. These points are unusual:\n\n- "
                      + "\n- ".join(doubts), source_id=ds["source_id"], dedupe_key=f"source-doubt-{ds['id']}")
+
+
+def address_changed(ds: dict, stored: list[Fetch] | None) -> bool:
+    """A numbered release was changed in the configuration: read the new file now, not when the next check is due."""
+    return bool(ds.get("release") and stored and stored[0].url != ds["url"])
+
+
+def newer_release(names: list[str], current: str) -> str | None:
+    """The highest release folder above the one in use (V1.4, V1.4.1, V2.0), or None."""
+    key = lambda n: tuple(int(x) for x in n[1:].split("."))  # noqa: E731
+    found = [n for n in names if re.fullmatch(r"V\d+(\.\d+)*", n) and key(n) > key(current)]
+    return max(found, key=key, default=None)
+
+
+def tell_about_newer_releases(datasets: list[dict], log) -> None:
+    """A source that publishes numbered releases stays on the one a person checked; a newer one opens an issue.
+
+    A release can change old figures, so it is never taken over by itself. Not being able to look is not a failure."""
+    for ds in datasets:
+        if not ds.get("release_listing"):
+            continue
+        try:
+            new = newer_release([x["name"] for x in json.loads(http_get(ds["release_listing"])[0])], ds["release"])
+        except Exception as e:  # noqa: BLE001
+            log(f"  {ds['id']}: could not look for a newer release ({type(e).__name__})")
+            continue
+        if new:
+            record_issue("new-release", f"A newer release of {ds['id']} is available",
+                         f"This site uses {ds['release']}; {new} has been published. Releases can change earlier figures, so compare the two before "
+                         "changing `url` and `release` in `config/datasets.yaml`.", source_id=ds["source_id"], dedupe_key=f"new-release-{ds['id']}")
 
 
 def run(offline: bool = False, now: dt.datetime | None = None) -> dict:
@@ -143,7 +175,7 @@ def run(offline: bool = False, now: dt.datetime | None = None) -> dict:
             due = True
             if st.get("last_checked") and not offline:
                 age = (now - dt.datetime.fromisoformat(st["last_checked"].replace("Z", "+00:00"))).total_seconds() / 86400
-                due = age >= CHECK_EVERY_DAYS[source["cadence"]] - 0.2
+                due = age >= CHECK_EVERY_DAYS[source["cadence"]] - 0.2 or address_changed(ds, _load_fetches(dsid))
             fetches = _load_fetches(dsid) if (offline or not due) else None
             if fetches is None:
                 log("fetching", dsid)
@@ -156,6 +188,10 @@ def run(offline: bool = False, now: dt.datetime | None = None) -> dict:
             else:
                 df = connectors.parse_dataset(ds, fetches, ref)
                 problems = ts.validate_dataset(ds, df, prev, today)
+                differs, too_far = checks.against_published_totals(df, dsid, load_yaml(CONFIG / "published_totals.yaml"))
+                problems += [f"differs from a total the source printed: {x}" for x in too_far]
+                if differs:
+                    df.attrs["totals"] = [f"differs from a total the source printed: {x}" for x in differs]
                 if problems:
                     raise PipelineError("validation failed: " + "; ".join(problems))
                 _tell_about_doubts(ds, df, prev, today)
@@ -187,6 +223,8 @@ def run(offline: bool = False, now: dt.datetime | None = None) -> dict:
                 for f in (_load_fetches(dsid) or []):
                     all_fetches.setdefault(f.fetch_id, f.public())
 
+    if not offline:
+        tell_about_newer_releases(datasets, log)
     if not frames:
         raise PipelineError("no dataset available (first run with every source failing)")
     df = pd.concat(frames, ignore_index=True)

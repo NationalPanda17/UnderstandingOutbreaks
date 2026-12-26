@@ -2,8 +2,9 @@
 
 ## Data
 
-- **Polio, cholera and dengue are annual only.** No reliable open weekly series was found. They say nothing about the
-  current year; current activity appears only through event notices.
+- **Polio is annual only**, and the headline figures for cholera and dengue are yearly. Newer weekly or monthly counts for
+  cholera and dengue are shown beside the headline (`recent_reports` v1). They cover fewer countries, and the weekly
+  cholera figures include acute watery diarrhoea. OpenDengue's 2026 figures for most of the Americas stop in January.
 - **Dengue mixes definitions** across countries and years. The yearly series is for a country's own history, not for
   ranking countries.
 - **No sub-national time series.** The country page states this rather than showing a drill-down.

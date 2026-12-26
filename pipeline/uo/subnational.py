@@ -57,7 +57,7 @@ def _fetch(ds: dict, registry: dict, offline: bool, now: dt.datetime, load, save
     old = (load(ds["id"]) or [None])[0]
     if old is not None:
         age = (now - dt.datetime.fromisoformat(old.retrieved_at.replace("Z", "+00:00"))).days
-        if offline or age < int(ds.get("refresh_days", 30)):
+        if offline or (age < int(ds.get("refresh_days", 30)) and old.url == ds["url"]):
             return old
     if offline:
         return None

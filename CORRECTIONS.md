@@ -3,6 +3,15 @@
 Hand-edited log of corrected errors on the site. Each entry starts with `## YYYY-MM-DD — title`. An optional
 `<!-- type: correction|mapping|pipeline -->` line sets the label shown on the public changelog page.
 
+## 2026-12-26 — Earlier dengue figures changed with a new OpenDengue release
+<!-- type: correction -->
+
+OpenDengue V1.4 changed 210 yearly dengue figures that this site showed from V1.3.1. The largest: Bolivia's figures for 2015,
+2016 and 2017 had been twice too high (2016: 64,772, now 32,386), Costa Rica 2013 was 81,942 and is now 49,993, and Belize
+2019 was 13,410 and is now 3,642. For 32 country-years, among them the Philippines 2014 and 2019, the new release has weekly
+figures that do not cover the whole year in place of a yearly figure, so no yearly value is shown. Earlier values stay in the
+revision history.
+
 ## 2026-12-25 — Influenza in the United Kingdom was missing
 <!-- type: correction -->
 WHO's influenza file lists the United Kingdom as England, Wales, Northern Ireland and Scotland, under codes of its own.

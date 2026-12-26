@@ -3,6 +3,14 @@
 Versioned log of method changes. Each entry starts with `## YYYY-MM-DD — title`. Method versions appear in every trace
 panel and export, so a change here must come with a version bump in the code.
 
+## 2026-12-26 — Newer dengue and cholera data; checks against printed totals
+<!-- type: methodology -->
+
+OpenDengue moved from V1.3.1 to V1.4, which adds 2025 and part of 2026. `recent_reports` v1 shows the newest weekly or monthly
+counts beside the yearly headline for dengue and cholera. The weekly cholera source also counts acute watery diarrhoea, so it
+is a separate series. Totals printed by a source are compared with this site's sums on every update. A newer OpenDengue
+release now opens an issue; it is never taken over automatically, because releases change earlier figures.
+
 ## 2026-12-25 — United Kingdom influenza, counts in notices, comparisons and flags
 
 - `sum_nations` v1 (new): a country that a source lists only in parts is the sum of its parts, for each surveillance

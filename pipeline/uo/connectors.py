@@ -376,17 +376,72 @@ def parse_opendengue(ds: dict, content: bytes, fetch_id: str, ref: dict) -> pd.D
     return kept
 
 
+def parse_who_cholera_awd(ds: dict, content: bytes, fetch_id: str, ref: dict) -> pd.DataFrame:
+    """Weekly cholera and AWD cases and deaths from the table behind WHO's dashboard.
+
+    ``date_wk`` is the first day of the week. Nearly all are Mondays; a Sunday is the day before the week it belongs to
+    and any other day lies inside its week (both agree with the source's week number). Blank figures are left out.
+    """
+    doc = json.loads(content)
+    rows = [f.get("attributes") or {} for f in doc.get("features") or []] if isinstance(doc, dict) else []
+    if not rows:
+        raise SchemaChange("WHO cholera and AWD: no rows", expected=["features"], found=sorted(doc) if isinstance(doc, dict) else [])
+    require_columns(sorted(set().union(*rows)), ["iso_3_code", "date_wk", "cases", "deaths"], "WHO cholera and AWD")
+    out = []
+    for r in rows:
+        if not r.get("iso_3_code") or r.get("date_wk") is None:
+            continue
+        day = dt.datetime.fromtimestamp(r["date_wk"] / 1000, dt.timezone.utc).date()
+        start = day + dt.timedelta(days=1) if day.weekday() == 6 else week_start(day)
+        for metric in ("cases", "deaths"):
+            v = _num(r[metric]) if metric in r else None
+            if v is not None:
+                out.append((r["iso_3_code"], start.isoformat(), "W", metric, v, "notified", "suspected and confirmed cholera, or acute watery diarrhoea where a country reports that",
+                            "national_notification", f"iso_3_code={r['iso_3_code']};date_wk={day.isoformat()}"))
+    df = _rows(ds, fetch_id, out)
+    same = ["iso3", "period", "metric"]
+    conflicts = int((df.groupby(same)["value"].nunique() > 1).sum())
+    df = df.drop_duplicates(subset=same).reset_index(drop=True)
+    df.attrs["conflicts"] = conflicts
+    return df
+
+
 PARSERS: dict[str, Callable] = {
     "flunet": parse_flunet, "who_covid": parse_who_covid, "who_mpox": parse_who_mpox, "owid_mpox": parse_owid_mpox,
     "who_measles": parse_who_measles, "who_wiise": parse_who_wiise, "who_gho": parse_who_gho,
     "owid_grapher": parse_owid_grapher, "opendengue": parse_opendengue,
+    "who_cholera_awd": parse_who_cholera_awd,
 }
 
 
 # ----------------------------------------------------------------------------- fetching
 
+def fetch_arcgis_table(url: str, page_size: int, get: Callable = http_get) -> bytes:
+    """A whole ArcGIS table as one JSON document, ordered by place and date so that an unchanged table gives an unchanged file.
+
+    The service numbers its rows anew at each upload, so the row number is left out. The number of rows received must equal the
+    number the service says it has: a table replaced while it is being read must not be published in part."""
+    def ask(q: str) -> dict:
+        doc = json.loads(get(f"{url}?where=1%3D1&f=json&{q}")[0])
+        if "error" in doc:
+            raise SchemaChange(f"ArcGIS service answered with an error: {str(doc['error'])[:200]}")
+        return doc
+    total, rows = ask("returnCountOnly=true").get("count"), []
+    while True:
+        got = ask(f"outFields=*&orderByFields=ObjectId&resultRecordCount={page_size}&resultOffset={len(rows)}").get("features") or []
+        rows += [{k: v for k, v in f["attributes"].items() if k != "ObjectId"} for f in got]
+        if not got or len(rows) > 200_000 or (total is not None and len(rows) >= total):
+            break
+    if total is None or len(rows) != total:
+        raise SchemaChange(f"ArcGIS table: {len(rows)} rows received, {total} expected")
+    rows.sort(key=lambda r: (str(r.get("iso_3_code")), r.get("date_wk") or 0, json.dumps(r, sort_keys=True)))
+    return json.dumps({"features": [{"attributes": r} for r in rows]}, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+
+
 def fetch_dataset(ds: dict, registry: dict) -> list[Fetch]:
     """Fetch every page of a dataset and archive each raw response. OData responses are followed by nextLink."""
+    if ds.get("page_size"):
+        return [archive_raw(ds, registry, ds["url"], fetch_arcgis_table(ds["url"], ds["page_size"]), {}, link_kind=ds.get("link_kind", "deep"))]
     url = ds["url"].format(**{k: v for k, v in ds.items() if isinstance(v, (str, int))})
     fetches: list[Fetch] = []
     page = 0

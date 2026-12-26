@@ -25,15 +25,18 @@ for human review.**
 | Polio (second source) | `owid_polio` | Our World in Data grapher (WHO and GPEI) | yearly | 2023 | from 1980 | full file each run |
 | Cholera | `owid_cholera` | Our World in Data grapher (WHO annual cholera reports) | yearly | 2024 | long history | full file each run |
 | Cholera (second source) | `who_gho_cholera` | WHO GHO OData `CHOLERA_0000000001` | yearly | **2016** | to 2016 | stale; reconciliation only |
-| Dengue | `opendengue_national` | OpenDengue national extract V1.3.1 (GitHub) | week / month / year as compiled | 2024 (complete years) | long history | pinned release; a new release is a config change |
+| Cholera and AWD | `who_cholera_weekly` | WHO Global Cholera and AWD Dashboard (ArcGIS table) | weekly | week of 2026-12-07 | from 2023 | full table each run |
+| Dengue | `opendengue_national` | OpenDengue national extract V1.4 (GitHub) | week / month / year as compiled | 2025 (complete years), months of 2026 | long history | pinned release; a new release is a config change |
 
 ### Decisions and demotions
 
-- **Polio, cholera and dengue have no reliable open weekly or monthly global series.** WHO's POLIS API needs a token;
-  the GPEI case-count page has no machine-readable table; WHO GHO cholera stops in 2016; WHO's dengue dashboard has no
-  public data endpoint (`DATA_/RELAY_DENGUE_GLOBAL` is not exposed). These three therefore have **annual** series
-  only and rely on **event notices** (Phase 2 handling) for anything current. Their pages say so, and the annual
-  series carry no signal flags.
+- **Weekly cholera and monthly dengue (found 2026-12-26).** An earlier note here said no open weekly or monthly series
+  existed. WHO's Global Cholera and AWD Dashboard is backed by a public table (`cholera_adm0_week`), and OpenDengue V1.4
+  carries WHO's monthly dengue counts. Polio still has annual series only: WHO's POLIS API needs a token and the GPEI
+  case-count page has no machine-readable table.
+- **The weekly cholera table was checked against WHO's own totals.** For 1 January to 30 August 2026 its sums by date equal
+  the figure WHO printed for 18 of 28 countries, and its world total is 2% higher (280,385 against 275,284; later revisions).
+  Sums by the table's week number do not agree, so the date is used. `config/published_totals.yaml` repeats this check.
 - **Dengue definitions differ by country and year.** OpenDengue's standardised definition is kept on every record
   and never summed across. The site derives one yearly value per country (`dengue_annual_mixed` v1) and labels it
   "mixed definitions"; it must not be used to rank countries, and the UI says so.

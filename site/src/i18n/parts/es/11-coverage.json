@@ -56,5 +56,17 @@
   "placesum.rangeUpTo.M": "En los 12 meses hasta su último informe, el mes con la cifra notificada más alta fue {hiPeriod} ({hi}) y el más bajo, {loPeriod} ({lo}).",
   "placesum.rangeUpTo.Y": "En los 10 años hasta su último informe, el año con la cifra notificada más alta fue {hiPeriod} ({hi}) y el más bajo, {loPeriod} ({lo}).",
   "chart.unitPer100k": "{unit} por cada 100.000 personas",
-  "overview.activeMore": "Más brotes notificados recientemente"
+  "overview.activeMore": "Más brotes notificados recientemente",
+  "chain.week_start_monday": "Cada semana se identificó por su lunes. Unas pocas semanas que la fuente fecha en otro día se trasladaron al lunes de esa misma semana.",
+  "recent.title": "{disease}: informes semanales recientes, todos los países que notifican",
+  "recent.placeTitle": "{disease} en {name}: informes recientes",
+  "recent.byCountry": "Últimos informes por país",
+  "recent.sub": "{n} países con un informe semanal o mensual en los últimos 12 meses, los más recientes primero. Los períodos son distintos, así que esta tabla no sirve para comparar países.",
+  "recent.weeks": "{n} semanas desde: {from}",
+  "recent.yearBefore": "Mismo período del año anterior",
+  "recent.means": "Un hueco significa que no hay informe, no cero casos. Los períodos recientes suelen revisarse.",
+  "recent.all": "Mostrar los {n} países",
+  "recent.fewer": "Mostrar menos",
+  "recent.titleAwd": "Cólera y diarrea acuosa aguda: informes semanales recientes, todos los países que notifican",
+  "recent.awdNote": "Las cifras semanales abarcan más que la cifra anual de cólera. Incluyen casos sospechosos, y algunos países, como Afganistán, notifican la diarrea acuosa aguda, que también tiene otras causas. No compare unas con otra."
 }

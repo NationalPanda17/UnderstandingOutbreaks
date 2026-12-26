@@ -295,6 +295,28 @@ datasets:
     chain: [{op: select_columns, method_version: "1", params: {}}]
     ref_template: "IndicatorCode=CHOLERA_0000000001;SpatialDim={iso3};TimeDim={year}"
     expected_min_rows: 1000
+  # Weekly cholera and acute watery diarrhoea (AWD), from the table behind WHO's public dashboard. It is wider than the
+  # yearly cholera series: Afghanistan, for example, reports AWD. So it is a series of its own and never the headline.
+  # The week is taken from date_wk, not from epiwk: in 2026 the week numbers run one behind the dates, and sums by date
+  # equal the country totals WHO printed (Weekly Epidemiological Record 101-39) while sums by week number do not.
+  - id: who_cholera_weekly
+    date_basis: source_period
+    date_basis_field: "date_wk (first day of the week)"
+    lag_default_periods: 4
+    source_id: who_cholera_awd
+    connector: who_cholera_awd
+    disease: cholera
+    raw_ext: json
+    url: "https://services.arcgis.com/5T5nSi527N4F7luB/arcgis/rest/services/cholera_adm0_week/FeatureServer/0/query"
+    page_size: 1000
+    deep_link: "https://who-global-cholera-and-awd-dashboard-1-who.hub.arcgis.com/pages/data-download"
+    link_kind: dataset-level link
+    period_type: W
+    surveillance_system_note: "Counts reported to WHO by national authorities and shown on WHO's Global Cholera and Acute Watery Diarrhoea Dashboard, from 2023. A week without a row is a week without a report, not zero cases."
+    case_definition_note: "Suspected and confirmed cholera together. Afghanistan and some other places report acute watery diarrhoea, which has other causes too, so these figures are higher than cholera alone and countries are not comparable."
+    chain: [{op: select_columns, method_version: "1", params: {columns: [cases, deaths]}}, {op: week_start_monday, method_version: "1", params: {field: date_wk}}]
+    ref_template: "iso_3_code={iso3};date_wk={period}"
+    expected_min_rows: 4000
   - id: opendengue_national
     date_basis: source_period
     date_basis_field: "calendar_start_date, calendar_end_date"
@@ -302,8 +324,9 @@ datasets:
     connector: opendengue
     disease: dengue
     raw_ext: zip
-    url: "https://raw.githubusercontent.com/OpenDengue/master-repo/main/data/releases/V1.3.1/National_extract_V1_3_1.zip"
-    release: "V1.3.1"
+    url: "https://raw.githubusercontent.com/OpenDengue/master-repo/main/data/releases/V1.4/National_extract_V1_4.zip"
+    release: "V1.4"
+    release_listing: "https://api.github.com/repos/OpenDengue/master-repo/contents/data/releases"
     deep_link: "https://opendengue.org/data.html"
     link_kind: dataset-level link
     period_type: Y
@@ -374,8 +397,8 @@ subnational:
     source_id: opendengue
     disease: dengue
     raw_ext: zip
-    url: "https://raw.githubusercontent.com/OpenDengue/master-repo/main/data/releases/V1.3.1/Spatial_extract_V1_3_1.zip"
-    release: "V1.3.1"
+    url: "https://raw.githubusercontent.com/OpenDengue/master-repo/main/data/releases/V1.4/Spatial_extract_V1_4.zip"
+    release: "V1.4"
     deep_link: "https://opendengue.org/data.html"
     link_kind: dataset-level link
     refresh_days: 30
