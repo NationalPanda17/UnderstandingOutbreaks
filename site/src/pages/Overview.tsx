@@ -7,7 +7,7 @@ import { date, num, periodInSentence, periodLabel, smart, t } from '../lib/i18n'
 import { provBlock, type Prov } from '../lib/prov';
 import { mapMetricLabel, placeName, measureLabel, measureInSentence } from '../lib/series';
 import { Sparkline } from '../components/Chart';
-import { EventRow, EventWhat, OverIn, StatusBadge, eventPlaces } from '../components/Events';
+import { EventRow, EventWhat, OverIn, StatusBadge, Unplaced, eventPlaces } from '../components/Events';
 import { AgeBadge, Breakdown, DiseaseBadge, ErrorBox, HowToRead, Loading, diseaseName, useAsync } from '../components/Layout';
 import { Search } from '../components/Search';
 import { CiteButton, globalStatement } from '../components/Cite';
@@ -71,7 +71,7 @@ export const HOME_DISEASE = 'influenza';
 /** The events the home summary leads with. The list order is kept, except that an event that names its
  *  countries comes before one that only says "several countries", and an unclassified one comes last: the first
  *  screen should say where. The stated count is shown beside an event whenever its notice gives one. */
-export function summaryEvents<T extends Pick<EventIdx, 'countries' | 'cases' | 'counts_suppressed' | 'disease'>>(active: T[], n = 3): T[] {
+export function summaryEvents<T extends Pick<EventIdx, 'countries' | 'cases' | 'disease'>>(active: T[], n = 3): T[] {
   const tier = (e: T) => (e.disease === 'other' ? 2 : !e.countries.length ? 1 : 0);
   return active.map((e, i) => ({ e, i })).sort((a, b) => tier(a.e) - tier(b.e) || a.i - b.i).slice(0, n).map((x) => x.e);
 }
@@ -134,6 +134,8 @@ export function Overview() {
     if (ov.data) for (const [iso3, r] of Object.entries(ov.data.latest)) if (inRegion(iso3)) out[iso3] = r.metric_value;
     return out;
   }, [ov.data, region]);
+  const few = useMemo(() => Object.fromEntries(Object.entries(ov.data?.latest ?? {}).filter(([, r]) => r.few_samples && r.metric_value !== null).map(([k]) => [k, true])), [ov.data]);
+  const notes = useMemo(() => { const n: Record<string, string> = {}; for (const [k, r] of Object.entries(ov.data?.latest ?? {})) if (r.specimens !== null && r.specimens !== undefined) n[k] = t('flu.samples', { n: num(r.specimens) }) + (r.few_samples ? ' (' + t('flu.fewSamples') + ')' : ''); else if (r.zero_unconfirmed) n[k] = t('zeros.badge'); return n; }, [ov.data, route.locale]);
   const breaks = useMemo(() => fixedBreaks(core.diseaseById[disease]?.map_metric), [disease]);
   const ranked = useMemo(() => Object.entries(values).filter(([, v]) => v !== null).sort((a, b) => (b[1] as number) - (a[1] as number)), [values]);
   const names = useMemo(() => { const n: Record<string, string> = {}; for (const k of Object.keys(core.places)) n[k] = placeName(core, k); for (const s of Object.values(core.sources)) n['src:' + s.id] = s.short_name; return n; }, [core, route.locale]);
@@ -197,7 +199,7 @@ export function Overview() {
     }
     if (!mapApi.current) return;
     const size = mapApi.current.size();
-    await exportImage(kind, { imageHref: mapApi.current.image(), width: size.width, height: size.height, key: mapKey(breaks, { points: points.length > 0 }) }, imageMeta(core, prov, title, legend), title, provBlock(core, prov), caption(core, prov, title, legend),
+    await exportImage(kind, { imageHref: mapApi.current.image(), width: size.width, height: size.height, key: mapKey(breaks, { few: Object.keys(few).length > 0, points: points.length > 0 }) }, imageMeta(core, prov, title, legend), title, provBlock(core, prov), caption(core, prov, title, legend),
       `${title}. ${ranked.slice(0, 5).map(([k, v]) => `${names[k]}: ${smart(v as number)}`).join('; ')}.`);
   };
 
@@ -300,7 +302,7 @@ export function Overview() {
           {ov.loading && <Loading />}
           {ov.data && !table && !interactive && stat && (
             <div style={{ position: 'relative' }}>
-              <stat.StaticMap svgRef={svgRef} values={values} breaks={breaks} names={names} valueLabel={metricLabel} context={mapContext} height={470} title={t('map.aria', { title })}
+              <stat.StaticMap svgRef={svgRef} few={few} notes={notes} values={values} breaks={breaks} names={names} valueLabel={metricLabel} context={mapContext} height={470} title={t('map.aria', { title })}
                 points={points} onPoint={(id: string) => navigate(href(route, 'outbreak/' + id))} onPlace={(iso3: string) => navigate(href(route, 'outbreaks', { c: iso3 }))} onSelect={(iso3: string) => setPicked(iso3)} />
               {popover}
               <div class="btnrow mapswap"><button type="button" class="btn small" onClick={goInteractive} data-testid="map-interactive">{t('overview.panZoom')}</button><button type="button" class="btn small" onClick={() => setTable(true)}>{t('action.viewData')}</button></div>
@@ -308,12 +310,13 @@ export function Overview() {
           )}
           {ov.data && !table && !interactive && !stat && <Loading />}
           {ov.data && !table && interactive && (
-            <div style={{ position: 'relative' }}>{popover}<LazyMap context={mapContext} values={values} breaks={breaks} names={names} valueLabel={metricLabel} sourceLabel={prov ? prov.sourceIds.map((s) => core.sources[s]?.short_name).join(', ') : ''}
+            <div style={{ position: 'relative' }}>{popover}<LazyMap context={mapContext} few={few} notes={notes} values={values} breaks={breaks} names={names} valueLabel={metricLabel} sourceLabel={prov ? prov.sourceIds.map((s) => core.sources[s]?.short_name).join(', ') : ''}
               points={points} pointMode="markers" onPoint={(id) => navigate(href(route, 'outbreak/' + id))}
               onSelect={(iso3) => setPicked(iso3)} ariaLabel={t('map.aria', { title })} apiRef={mapApi} /></div>
           )}
-          {ov.data && !table && <MapLegend breaks={breaks} title={metricLabel} />}
+          {ov.data && !table && <MapLegend breaks={breaks} title={metricLabel} few={Object.keys(few).length > 0} />}
           {ov.data && !table && <p class="small"><label><input type="checkbox" checked={showEvents} onChange={(e) => setParams({ ev: (e.target as HTMLInputElement).checked ? null : '0' })} /> {t('overview.showEvents')}</label></p>}
+          {ov.data && !table && showEvents && <Unplaced events={active} />}
           {ov.data && table && (
             <div class="tablewrap" tabIndex={0}><table class="data">
               <thead><tr><th scope="col">{t('table.place')}</th><th scope="col" class="n">{metricLabel}</th><th scope="col" class="n">{t('table.count')}</th><th scope="col">{t('table.lastPeriod')}</th></tr></thead>

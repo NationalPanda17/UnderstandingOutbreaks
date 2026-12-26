@@ -35,7 +35,7 @@
   "place.noSeriesFor": "Il n’existe pas de série de chiffres déclarés pour {disease} ({name}).",
   "place.noticesFor": "Avis officiels sur {disease} citant {name}",
   "place.noNoticesFor": "Aucun avis officiel sur {disease} lu par ce site ne cite {name}. Cela ne veut pas dire qu’il n’y a pas de cas.",
-  "citep.leadView": "Prêt à coller : le titre de cette vue, sa source, la date des données et un lien qui affiche toujours cette même version.",
+  "citep.leadView": "Prêt à coller : le titre de cette vue, sa source, la date des données et un lien.",
   "plain.processed": "Ce site a traité les valeurs publiées, par exemple en additionnant les valeurs quotidiennes par semaine. Le suivi complet énumère chaque étape.",
   "footer.independent": "Ce site n’est pas un site officiel de l’OMS ni d’un gouvernement.",
   "chart.oneSeries": "Cette vue affiche une série à la fois :",

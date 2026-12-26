@@ -139,6 +139,7 @@ body.embed .wrap { padding: 8px 10px; }
 @media print { header.site, footer.site, .persist, .btnrow, .tools { display: none !important; } .card { box-shadow: none; break-inside: avoid; } }
 [dir="rtl"] .panel { box-shadow: 4px 0 24px rgba(0, 0, 0, .15); }
 [dir="rtl"] .overlay { justify-content: flex-start; }
+.maplegend .sw.few { background-image: repeating-linear-gradient(135deg, transparent 0 3px, #fff 3px 4.6px); }
 .maplegend .sw.pending { background: radial-gradient(circle at 25% 25%, #b89b3c 0 1.1px, transparent 1.4px) 0 0 / 6px 6px, radial-gradient(circle at 75% 75%, #b89b3c 0 1.1px, transparent 1.4px) 0 0 / 6px 6px, #fbf6e6; }
 .mapgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
 .mapgrid figure { margin: 0; }
@@ -519,6 +520,11 @@ html { scroll-padding-top: 76px; }
   .seg button[aria-pressed="true"], .search li.on { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .maplegend .sw { forced-color-adjust: none; } nav.main > a[aria-current="page"], .moremenu > button.on { text-decoration: underline; }
 }
+/* outbreak page: where a figure applies, whose words, and what a mark means */
+.tablewrap.full { max-height: none; }
+.readouts b.scope, .facts b.scope, b.scope { display: inline; font-size: inherit; line-height: inherit; font-weight: 600; margin: 0; color: var(--ink); }
+.dotlegend { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; } .dotlegend span { white-space: nowrap; } .dotlegend svg { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; }
+.whosays { margin: 0; } .whosays > div + div { margin-top: 12px; } .whosays dt { font-weight: 600; } .whosays dt .muted { font-weight: 400; } .whosays dd { margin: 2px 0 0; }
 /* paper is white, whatever the screen */
 @media print {
   :root, :root[data-theme="dark"], :root:not([data-theme="light"]) { --accent: #1a3a7a; --accent-ink: #0b4c9e; --ink: #1b1b1b; --ink-2: #4b4f54; --ink-3: #63676d; --line: #d3d6da; --line-2: #e8eaec; --rule: #1b1b1b; --bg: #fff; --card: #fff; --paper: #fff; --wash: #fff; --note: #fff9dc; --note-line: #e3cf7a; color-scheme: light; }

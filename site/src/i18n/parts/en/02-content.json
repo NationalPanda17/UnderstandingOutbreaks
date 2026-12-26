@@ -37,7 +37,7 @@
   "disease.meningitis": "Meningitis",
   "disease.diphtheria": "Diphtheria",
   "cite.how.p1": "Cite the original source for any number you use, and this site as the place you obtained it. Every trace panel and export contains a suggested citation with the snapshot id, so that readers can see exactly the data you saw.",
-  "cite.how.p2": "Snapshots are immutable. A link with a snapshot parameter reproduces the view, its sources and its numbers as they were published on that date.",
+  "cite.how.p2": "A link with a snapshot parameter shows country, chart and outbreak pages as this site published them on that date. Disease pages, maps and lists always show the latest data and say so. For a permanent record, keep the downloaded file with its snapshot id.",
   "quality.notes.p1": "Completeness is the share of countries that have ever reported to a source that are present in its most recent complete periods. Revision rate is the share of published values that later changed. Both need several snapshots before they mean much.",
   "quality.notes.p2": "A source is marked “not updated recently” when its latest period is older than twice its expected cadence plus two weeks. When a source fails validation, the last good data stays live and a maintainer is notified.",
   "methodology.scope.title": "What this site is and is not",

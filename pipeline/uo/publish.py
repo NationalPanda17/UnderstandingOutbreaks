@@ -547,11 +547,11 @@ def publish_all(ctx: Context, log) -> dict:
         log(f"    from the same places, now and one period before: {prev and (prev['value'], prev['other_value'], prev['n'])}; no rate because weeks are missing: {no_rate}")
         edge = lg["data_edge"]
         gp = [ts.period_add(edge, ptype, -i) for i in range(GRID_PERIODS[ptype])][::-1]
-        grid = {}
+        grid, grid_few = {}, {}
         for iso3 in piv.columns:
             col = piv[iso3]
             row = []
-            for p in gp:
+            for i, p in enumerate(gp):
                 v = col.get(p, np.nan)
                 if isinstance(v, float) and np.isnan(v):
                     row.append(None)
@@ -559,6 +559,8 @@ def publish_all(ctx: Context, log) -> dict:
                     s = spec[iso3].get(p, np.nan) if spec is not None and iso3 in spec.columns else np.nan
                     k = pdet[iso3].get(p, np.nan) if pdet is not None and iso3 in pdet.columns else np.nan
                     row.append(round(100.0 * k / s, 2) if not np.isnan(s) and not np.isnan(k) and s >= 20 else None)
+                    if row[-1] is not None and s < 100:
+                        grid_few.setdefault(iso3, []).append(i)      # shown hatched: the share can swing by many points
                 else:
                     row.append(round(v / pop[iso3] * 1e5, 4) if pop.get(iso3) else None)
             if any(x is not None for x in row):
@@ -630,7 +632,7 @@ def publish_all(ctx: Context, log) -> dict:
             "method": {"name": "window_rate", "version": "2", "window_periods": w,
                        "population": "World Bank most recent year" if not pct else None},
             "anchor": anchor, "incomplete_from": incf, "data_edge": edge, "latest": latest,
-            "grid": {"periods": gp, "values": grid},
+            "grid": {"periods": gp, "values": grid, **({"few": grid_few} if grid_few else {})},
             "global": glob_out, "global_panel": panel,
         })
         # signal flags on the default series

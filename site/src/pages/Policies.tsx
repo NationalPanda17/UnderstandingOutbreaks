@@ -58,7 +58,7 @@ export function NotFound() {
 interface Week {
   week: string; from: string; to: string; generated_at: string; snapshot_id: string; source_ids: string[];
   new_events: EventIdx[]; updated_events: EventIdx[]; status_changes: { event_id: string; from: string; to: string }[];
-  movers: Mover[];
+  movers: Mover[]; movers_total?: number; movers_rule?: { min_value: number; min_change_pct: number; min_fall?: number };
   new_flags: { series_id: string }[];
 }
 export function weekTitle(week: string): { n: number; year: string } { const [y, w] = week.split('-W'); return { n: parseInt(w, 10), year: y }; }
@@ -110,6 +110,7 @@ export function Briefing({ week }: { week?: string }) {
           <li key={m.disease + m.iso3}><a href={href(route, 'place/' + m.iso3, { d: m.disease })}><b>{placeName(core, m.iso3)}</b>, {diseaseName(core, m.disease)}</a>: {t('briefing.mover', { value: num(m.value), measure: measureInSentence(meta.metric, meta.case_definition), period: periodLabel(m.period, meta.period_type), prev: num(m.prev_value as number), prevPeriod: periodLabel(m.prev_period, meta.period_type) })}</li>
         ); })}</ul>
       ) : <Empty>{t(d.movers.some((m: any) => core.seriesByKey[m.skey]?.period_type === 'Y') ? 'briefing.moversWithdrawn' : 'briefing.noneMovers')}</Empty>}
+      {d.movers_total !== undefined && d.movers_total !== null && d.movers_rule && <p class="small muted" data-testid="movers-rule">{t('movers.rule', { shown: Math.min(movers.length, 8), total: num(d.movers_total), pct: d.movers_rule.min_change_pct, min: d.movers_rule.min_value, fall: d.movers_rule.min_fall ?? d.movers_rule.min_value })}</p>}
       <HowToRead><p>{t('changes.moversCaveat')}</p><p>{t('briefing.moversNote')}</p></HowToRead>
 
       <h2>{t('briefing.alsoTitle')}</h2>

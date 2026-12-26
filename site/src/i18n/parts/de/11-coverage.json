@@ -35,7 +35,7 @@
   "place.noSeriesFor": "Für {disease} in {name} gibt es keine Reihe gemeldeter Zahlen.",
   "place.noticesFor": "Amtliche Mitteilungen zu {disease}, die {name} nennen",
   "place.noNoticesFor": "Keine von dieser Website gelesene amtliche Mitteilung zu {disease} nennt {name}. Das heißt nicht, dass es keine Fälle gibt.",
-  "citep.leadView": "Zum Einfügen bereit: der Titel dieser Ansicht, ihre Quelle, das Datum der Daten und ein Link, der immer genau diese Version zeigt.",
+  "citep.leadView": "Zum Einfügen bereit: der Titel dieser Ansicht, ihre Quelle, das Datum der Daten und ein Link.",
   "plain.processed": "Diese Website hat die veröffentlichten Werte verarbeitet, zum Beispiel Tageswerte zu Wochen summiert. Der vollständige Nachweis nennt jeden Schritt.",
   "footer.independent": "Dies ist keine offizielle Website der WHO oder einer Regierung.",
   "chart.oneSeries": "Diese Ansicht zeigt jeweils eine Reihe:",

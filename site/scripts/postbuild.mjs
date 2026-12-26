@@ -5,15 +5,19 @@ const root = new URL('..', import.meta.url).pathname;
 const dist = join(root, 'dist');
 const site = JSON.parse(readFileSync(join(root, '..', 'config', 'site.json'), 'utf8'));
 const locales = site.locales.map((l) => l.code);
+const contactable = () => Boolean(site.identity?.contact || site.identity?.errorReportUrl || site.repoUrl);
 
 // ---- routing: every locale path serves the app shell; /embed/* serves the embed shell
 // Pages has no 404.html here on purpose: without one, Cloudflare Pages serves /index.html for any path that is not a
 // file (single-page-app mode). Known pages are real files written below (with their own title and link preview);
 // every other address under a locale still opens the app, which shows its own "page not found".
-// The changelog and the corrections policy were removed on 25 December 2026; links to them lead to the About page.
-const gone = ['en', 'es', 'fr', 'de'].flatMap((l) => ['changelog', 'corrections'].map((p) => `/${l}/${p} /${l}/about 301`));
+// The changelog page was removed on 25 December 2026; links to it lead to the About page.
+const gone = ['en', 'es', 'fr', 'de'].map((l) => `/${l}/changelog /${l}/about 301`);
 const redirects = [`/ /${site.defaultLocale}/ 302`, ...gone, '/embed/* /embed 200']; // no .html: Cloudflare Pages redirects .html targets to the pretty URL and drops the path;
 writeFileSync(join(dist, '_redirects'), redirects.join('\n') + '\n');
+// A data file that does not exist must be an error, not the web page with status 200. Pages answers a missing path with the
+// nearest 404.html above it and status 404; this one covers /data/* only. Its body is JSON for whoever prints it.
+if (existsSync(join(dist, 'data'))) writeFileSync(join(dist, 'data', '404.html'), '{"error": "not found", "message": "No such data file. See /data/v1/manifest.json for what exists."}\n');
 
 // ---- headers. Rules never overlap, so the embed routes can allow framing while everything else forbids it.
 const r2 = /^https?:\/\//.test(site.r2BaseUrl) ? new URL(site.r2BaseUrl).origin : '';
@@ -123,11 +127,13 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
   const regions0 = new Intl.DisplayNames(['en'], { type: 'region' });
   const PLAIN0 = { CD: 'DR Congo', CG: 'Republic of the Congo', MM: 'Myanmar', HK: 'Hong Kong', MO: 'Macao' };   // same as src/lib/i18n.ts
   const cname = (iso3) => { const p = placesDoc[iso3]; if (!p) return iso3; try { return PLAIN0[p.iso2] ?? regions0.of(p.iso2) ?? p.name; } catch { return p.name; } };
+  // an outbreak is named by the countries where it continues, when a person recorded them (same rule as components/Events.tsx)
+  const evWhere = (e) => { const on = e.status === 'ongoing' ? Object.entries(e.country_status ?? {}).filter(([, v]) => v.status === 'ongoing').map(([c]) => c) : []; return on.length ? on : e.countries; };
   const evPlaces = (cs) => (cs.length ? cs.slice(0, 4).map(cname).join(', ') + (cs.length > 4 ? ` +${cs.length - 4}` : '') : 'several countries');
   // one unchanged sentence of a notice that says what was reported, or the figure it states (same rule as components/Events.tsx)
   const evWhat = (e) => (e.what ? ` <a href="${esc(e.what.url)}" rel="noopener noreferrer">${esc(sourceNames[e.what.source_id] ?? 'Official notice')}, ${longDate(e.what.published)}</a>: “${esc(e.what.quote)}”`
-    : e.cases ? ` The notice of ${longDate(e.cases.as_of)} states “${esc(e.cases.quote)}”.${e.counts_suppressed ? ' ' + esc(en['event.countsHidden.' + e.counts_suppressed]) : ''}` : '');
-  const evLine = (e) => `${a('outbreak/' + e.event_id, `${dnameAll[e.disease] ?? 'Outbreak'}, ${evPlaces(e.countries)}`)}.${evWhat(e)} (${e.n_reports} official notice${e.n_reports === 1 ? '' : 's'} so far, the latest on ${longDate(e.last_report)}.)`;
+    : e.cases ? ` The notice of ${longDate(e.cases.as_of)} states “${esc(e.cases.quote)}”.` : '');
+  const evLine = (e) => `${a('outbreak/' + e.event_id, `${dnameAll[e.disease] ?? 'Outbreak'}, ${evPlaces(evWhere(e))}`)}.${evWhat(e)} (${e.n_reports} official notice${e.n_reports === 1 ? '' : 's'} so far, the latest on ${longDate(e.last_report)}.)`;
   const recent = (list, n = 8) => list.slice().sort((x, y) => (x.last_report < y.last_report ? 1 : -1)).slice(0, n);
   const homeBody = () => { const act = allEvents.filter((e) => e.rank?.active).sort((x, y) => y.rank.score - x.rank.score); const named = [...act.filter((e) => e.countries.length && e.disease !== 'other'), ...act.filter((e) => !e.countries.length)].slice(0, 5);
     const ds = Object.keys(overviews).sort((x, y) => 'WMY'.indexOf(overviews[x].period_type) - 'WMY'.indexOf(overviews[y].period_type)).slice(0, 3);
@@ -145,7 +151,7 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
     return out; };
   const eventBody = (e) => { const f = join(data, 'events', `${e.event_id}.json`); if (!existsSync(f)) return ''; const full = JSON.parse(readFileSync(f, 'utf8')); const src = JSON.parse(readFileSync(join(data, 'sources.json'), 'utf8')).sources;
     const sname = (id) => src.find((x) => x.id === id)?.short_name ?? id;
-    let out = `${e.what ? `<p>${evWhat(e)}</p>` : ''}<p>${e.cases ? `The latest notice with a count states “${esc(e.cases.quote)}” (read automatically from the notice; check the original).${e.counts_suppressed ? ' ' + esc(en['event.countsHidden.' + e.counts_suppressed]) : ''}` : 'No single case count is quoted for this event.'}</p><h2>Official notices, newest first</h2>`;
+    let out = `${e.what ? `<p>${evWhat(e)}</p>` : ''}<p>${e.cases ? `The latest notice with a count states “${esc(e.cases.quote)}” (checked by a person; open the original before you use it).` : Object.keys(e.counts_withheld ?? {}).length ? 'A figure in the notices is not yet checked by a person, so no number is shown.' : 'No case count is shown for this event.'}</p><h2>Official notices, newest first</h2>`;
     out += ul(full.reports.slice().reverse().slice(0, 40).map((r) => `<b>${longDate(r.published)}</b> · ${esc(sname(r.source_id))}: <a href="${esc(r.url)}" rel="noopener noreferrer">${esc(r.title)}</a>`));
     return out; };
   // ---- pages that are mostly words: the same text as the app, in the same order, readable without scripts.
@@ -155,6 +161,7 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
   const ids = (s) => [...s.matchAll(/'([\w-]+)'/g)].map((m) => m[1]);
   const paras = (b) => { let out = ''; for (let i = 1; en[`${b}.p${i}`]; i++) out += `<p>${esc(en[`${b}.p${i}`])}</p>`; const lis = []; for (let i = 1; en[`${b}.li${i}`]; i++) lis.push(esc(en[`${b}.li${i}`])); return out + ul(lis); };
   const sections = (b, list) => list.map((s) => `<h2>${esc(en[`${b}.${s}.title`])}</h2>${paras(`${b}.${s}`)}`).join('');
+  if (!contactable()) console.warn('[postbuild] WARNING: config/site.json names no way to report an error (identity.contact, identity.errorReportUrl or repoUrl). The "Report an error" links are hidden.');
   const contact = site.identity.contact;
   const TEXT = {
     about: () => `<p>${esc(en['footer.positioning'])} ${esc(en['footer.independent'])}</p>` + sections('about', ids(listIn(/base="about" ids=\{\[([^\]]+)\]/, 'About sections'))) + `<h2>${esc(en['contact.title'])}</h2><p>${contact ? `${esc(en['contact.email'])} <a href="mailto:${esc(contact)}">${esc(contact)}</a>` : esc(en['contact.none'])}</p>`,
@@ -162,6 +169,7 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
     glossary: () => `<dl>${ids(listIn(/GLOSSARY = \[([^\]]+)\]/, 'Glossary terms')).map((g) => `<dt><b>${esc(en[`glossary.${g}.term`])}</b></dt><dd>${esc(en[`glossary.${g}.def`])}</dd>`).join('')}</dl>`,
     'reporters-guide': () => sections('guide', [...listIn(/const GUIDE[^=]*= \[([\s\S]*?)\n\];/, 'Guide sections').matchAll(/^ {2}\['([\w-]+)'/gm)].map((m) => m[1])),
     sources: () => ul(sourceList.map((s) => `<b>${esc(s.name)}</b> (${esc(s.publisher)}). ${/^https?:/.test(s.landing_url) ? `<a href="${esc(s.landing_url)}" rel="noopener noreferrer">${esc(en['trace.openOriginal'])}</a>. ` : ''}${esc(en['trace.license'])}: ${esc(s.license)}.`)),
+    corrections: () => (existsSync(join(data, 'changelog.json')) ? J('changelog.json').entries.filter((x) => x.type === 'correction').sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : 0)).map((x) => `<h2>${esc(x.title)}</h2><p>${longDate(x.date)}</p><p>${esc(x.body.replace(/[`*]/g, ''))}</p>`).join('') : ''),
     'data-quality': () => paras('quality.notes') + `<table class="data"><thead><tr><th scope="col">${esc(en['nav.sources'])}</th><th scope="col">Counted</th><th scope="col">${esc(en['quality.shown'])}</th></tr></thead><tbody>${qualityRows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`)).join('')}</tr>`).join('')}</tbody></table>`,
   };
   const qualityRows = Object.values(overviews).map((o) => [`${dnameAll[o.disease]}: ${o.source_ids.filter((s) => s !== 'worldbank').map((s) => sourceNames[s] ?? s).join(', ')}`, measure(o.skey), period(o.anchor, o.period_type, false)]);
@@ -179,7 +187,7 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
     ['sources', en['title.sources'], 'Every official source this site reads, with its licence and how to cite it.'], ['data-quality', en['title.data-quality'], 'How complete, how fresh and how often revised each dataset is.'],
     ['reporters-guide', en['title.reporters-guide'], 'How to read and quote reported disease figures without being misled by lag, definitions or missing data.'],
     ['glossary', en['title.glossary'], 'Plain definitions of the terms used in disease reporting.'], ['researchers', en['title.researchers'], 'Bulk downloads, the data dictionary, notebooks and the analysis workbench.'],
-    ['cite', en['title.cite'], lead('cite.lead')], ['watchlists', en['title.watchlists'], 'Follow chosen diseases and countries, with feeds. Nothing leaves your browser.'],
+    ['corrections', en['title.corrections'], lead('corrections.lead')], ['cite', en['title.cite'], lead('cite.lead')], ['watchlists', en['title.watchlists'], 'Follow chosen diseases and countries, with feeds. Nothing leaves your browser.'],
     ['status', en['status.title'], 'What was checked and when for every dataset, and the history of updates.'],
     ['privacy', en['title.privacy'], lead('policy.privacy.lead')], ['accessibility', en['title.accessibility'], lead('policy.accessibility.lead')],
     ['editorial-standards', en['title.editorial-standards'], lead('policy.editorial-standards.lead')],
@@ -199,7 +207,7 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
   for (const [iso3, n] of Object.entries(pname)) write(`place/${iso3}`, n, `${n}: officially reported infectious disease figures, how up to date its reporting is, and official outbreak notices that name it.`, { lastmod: built, body: placeBody(iso3) });
   const where = (cs) => (cs.length ? cs.slice(0, 4).map((c) => pname[c] ?? c).join(', ') + (cs.length > 4 ? ` +${cs.length - 4}` : '') : 'several countries');
   for (const e of J('events/index.json').events) {
-    const title = `${dname[e.disease] ?? 'Outbreak'}, ${where(e.countries)}`;
+    const title = `${dname[e.disease] ?? 'Outbreak'}, ${where(evWhere(e))}`;
     write(`outbreak/${e.event_id}`, title, `${title}: ${e.n_reports} official notice${e.n_reports === 1 ? '' : 's'} between ${longDate(e.first_report)} and ${longDate(e.last_report)}, with the source of each.`, { article: true, lastmod: e.last_report, body: eventBody(e) });
   }
   if (existsSync(join(data, 'weekly', 'index.json'))) for (const w of J('weekly/index.json').weeks) {

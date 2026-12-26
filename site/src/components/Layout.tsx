@@ -1,7 +1,7 @@
 /** Site chrome: header with language switcher and Simple / Analyst toggle, persistent data notice, footer disclaimers. */
 import { useEffect, useState } from 'preact/hooks';
 import { Search } from './Search';
-import { OFFERED, SITE, href, navigate, setParams, storage, type Route } from '../lib/app';
+import { OFFERED, SITE, absoluteUrl, href, navigate, pinSupport, reportUrl, setParams, storage, type Route } from '../lib/app';
 import type { Core, Disease } from '../lib/data';
 import { date, num, periodLabel, snapLabel, t } from '../lib/i18n';
 import { MARK_OPEN, MARK_PATH } from '../lib/theme';
@@ -153,15 +153,15 @@ export function Layout({ children }: { children: any }) {
           {offline && <div class="notice" role="status" data-testid="offline-banner">{t('offline.banner')}</div>}
           {pinned && (
             <div class="notice pin" role="status" data-testid="pinned-banner">
-              {t('pin.banner', { date: date(pinned.created_at, 'long'), id: snapLabel(pinned.id) })}{' '}
+              {t({ rebuilds: 'pin.banner', event: 'pin.event', latest: 'pin.latestOnly' }[pinSupport(route.parts)], { date: date(pinned.created_at, 'long'), id: snapLabel(pinned.id) })}{' '}
               <a href={href(route, route.parts.join('/'), { snapshot: null }, { keepAll: true })}>{t('pin.latest')}</a>
-              <div class="small muted">{t('pin.vintage')}</div>
+              {pinSupport(route.parts) !== 'latest' && <div class="small muted">{t('pin.vintage')}</div>}
             </div>
           )}
           {!OFFERED.includes(route.locale) && <div class="notice warn" role="note" data-testid="draft-locale">{t('lang.draftNotice')} <a href={href(route, route.parts.join('/'), {}, { locale: SITE.defaultLocale, keepAll: true })} lang="en">Read this page in English</a></div>}
           {unknownPin && <div class="notice warn" role="alert">{t('pin.unknown', { id: route.snapshot! })}</div>}
           {first !== 'learn' && <div class="detailbar"><DetailToggle /></div>}
-          {route.mode === 'analyst' && first !== 'learn' && <SnapshotPicker />}
+          {route.mode === 'analyst' && first !== 'learn' && pinSupport(route.parts) !== 'latest' && <SnapshotPicker />}
           {children}
         </div>
       </main>
@@ -189,7 +189,8 @@ export function Layout({ children }: { children: any }) {
               <li><a href={href(route, 'accessibility')}>{t('title.accessibility')}</a></li>
               <li><a href={href(route, 'editorial-standards')}>{t('title.editorial-standards')}</a></li>
               <li><a href={href(route, 'status')}>{t('status.title')}</a></li>
-              <li><a href={href(route, 'about') + '#contact'}>{t('contact.report')}</a></li>
+              <li><a href={href(route, 'corrections')}>{t('title.corrections')}</a></li>
+              {reportUrl(absoluteUrl(href(route, route.parts.join('/'))), latest) && <li><a href={reportUrl(absoluteUrl(href(route, route.parts.join('/'))), latest)} rel="noopener noreferrer">{t('contact.report')}</a></li>}
             </ul>
             <ul>
               <li>{t('footer.licenseContent')}</li>

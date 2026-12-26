@@ -37,7 +37,7 @@
   "disease.meningitis": "Méningite",
   "disease.diphtheria": "Diphtérie",
   "cite.how.p1": "Citez la source d’origine de tout chiffre que vous utilisez, et ce site comme le lieu où vous l’avez obtenu. Chaque panneau de traçabilité et chaque export contient une citation suggérée avec l’identifiant de l’instantané, afin que les lecteurs puissent voir exactement les données que vous avez vues.",
-  "cite.how.p2": "Les instantanés sont immuables. Un lien comportant le paramètre snapshot reproduit la vue, ses sources et ses chiffres tels qu’ils ont été publiés à cette date.",
+  "cite.how.p2": "Un lien avec un paramètre d’instantané montre les pages de pays, de graphiques et de flambées telles que publiées à cette date. Les pages de maladies, les cartes et les listes montrent toujours les dernières données et l’indiquent. Pour une trace durable, conservez le fichier téléchargé avec son identifiant.",
   "quality.notes.p1": "La complétude est la part des pays ayant déjà transmis des données à une source qui sont présents dans ses périodes complètes les plus récentes. Le taux de révision est la part des valeurs publiées qui ont changé par la suite. Les deux nécessitent plusieurs instantanés pour être significatifs.",
   "quality.notes.p2": "Une source est marquée « non mise à jour récemment » lorsque sa dernière période est plus ancienne que deux fois sa périodicité attendue plus deux semaines. Lorsqu’une source échoue à la validation, les dernières données valides restent en ligne et les responsables sont prévenus.",
   "methodology.scope.title": "Ce que ce site est et n’est pas",

@@ -37,7 +37,7 @@
   "disease.meningitis": "Meningitis",
   "disease.diphtheria": "Diphtherie",
   "cite.how.p1": "Zitieren Sie für jede verwendete Zahl die Originalquelle und diese Website als den Ort, an dem Sie sie erhalten haben. Jedes Nachverfolgungsfenster und jeder Export enthält einen Zitiervorschlag mit der Datenstand-Kennung, damit Leserinnen und Leser genau die Daten sehen können, die Sie gesehen haben.",
-  "cite.how.p2": "Datenstände sind unveränderlich. Ein Link mit dem Parameter snapshot gibt die Ansicht, ihre Quellen und ihre Zahlen so wieder, wie sie an diesem Tag veröffentlicht wurden.",
+  "cite.how.p2": "Ein Link mit Snapshot-Parameter zeigt Länder-, Diagramm- und Ausbruchsseiten so, wie sie an diesem Tag veröffentlicht waren. Krankheitsseiten, Karten und Listen zeigen immer die neuesten Daten und sagen das. Bewahren Sie für einen dauerhaften Nachweis die heruntergeladene Datei mit ihrer Snapshot-ID auf.",
   "quality.notes.p1": "Vollständigkeit ist der Anteil der Länder, die jemals an eine Quelle gemeldet haben und in deren jüngsten vollständigen Zeiträumen vertreten sind. Die Revisionsrate ist der Anteil der veröffentlichten Werte, die sich später geändert haben. Beide werden erst mit mehreren Datenständen aussagekräftig.",
   "quality.notes.p2": "Eine Quelle gilt als „zuletzt nicht aktualisiert“, wenn ihr letzter Zeitraum älter ist als das Doppelte ihres erwarteten Rhythmus plus zwei Wochen. Besteht eine Quelle die Prüfung nicht, bleiben die letzten gültigen Daten online, und die Verantwortlichen werden benachrichtigt.",
   "methodology.scope.title": "Was diese Website ist und was nicht",

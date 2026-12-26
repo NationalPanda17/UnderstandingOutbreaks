@@ -1,10 +1,10 @@
 /** Informational pages: what changed, data quality, methodology, about, glossary, reporter's guide, sources, cite, researchers. */
 import { useEffect, useState } from 'preact/hooks';
-import { SITE, absoluteUrl, dataUrl, href } from '../lib/app';
-import { getJSON, getOptional, type EventIdx, type Flag } from '../lib/data';
+import { SITE, absoluteUrl, dataUrl, href, reportUrl } from '../lib/app';
+import { getJSON, getOptional, type EventIdx, type Flag, type PType } from '../lib/data';
 import { copyText } from '../lib/exporters';
-import { date, hasKey, num, periodLabel, t } from '../lib/i18n';
-import { placeName, shownMovers, type Mover } from '../lib/series';
+import { date, hasKey, num, periodLabel, smart, t } from '../lib/i18n';
+import { measureLabel, placeName, shownMovers, type Mover } from '../lib/series';
 import { EventRow } from '../components/Events';
 import { Empty, ErrorBox, Ext, Loading, diseaseName, useAsync } from '../components/Layout';
 import { SourceChip, useApp } from '../components/SourceChip';
@@ -80,9 +80,9 @@ export function Quality() {
                   {d.state !== 'ok' && <span class="badge stale">{t('quality.quarantined')}</span>}{d.known_gaps.map((g: string) => <div class="small muted" key={g}>{g}</div>)}</th>
                 <td>{date(d.last_success)}{d.error && <div class="small">{d.error}</div>}</td>
                 <td>{t('cadence.' + d.expected_cadence)}</td>
-                <td>{d.latest_period ? (d.period_type ? periodLabel(d.latest_period, d.period_type) : date(d.latest_period)) : '–'}<div class="small muted">{d.freshness_days !== null && t('quality.daysOld', { n: d.freshness_days })}</div>{d.stale && <span class="badge stale">{t('badge.stale')}</span>}</td>
+                <td>{(d.freshness_period ?? d.latest_period) ? (d.period_type ? periodLabel(d.freshness_period ?? d.latest_period, d.period_type) : date(d.latest_period)) : '–'}<div class="small muted">{d.freshness_days !== null && t('quality.daysOld', { n: d.freshness_days })}</div>{d.stale && <span class="badge stale">{t('badge.stale')}</span>}</td>
                 <td>{d.latest_shown && d.period_type ? periodLabel(d.latest_shown, d.period_type) : '–'}</td>
-                <td class="n">{d.completeness === null ? '–' : num(d.completeness, { style: 'percent', maximumFractionDigits: 0 })}</td>
+                <td class="n">{d.completeness === null ? '–' : num(d.completeness, { style: 'percent', maximumFractionDigits: 0 })}{d.completeness_series && core.seriesByKey[d.completeness_series] && <div class="small muted">{measureLabel(core.seriesByKey[d.completeness_series].metric, core.seriesByKey[d.completeness_series].case_definition)}</div>}</td>
                 <td class="n">{d.revision_rate === null ? <span class="muted small">{t('quality.notYet')}</span> : num(d.revision_rate, { style: 'percent', maximumFractionDigits: 1 })}</td>
                 <td>{d.lag ? <>{t('quality.lagPeriods', { n: d.lag.lag_periods })}<div class="small muted">{t('lag.basis.' + d.lag.basis)}</div></> : '–'}</td>
                 <td>{t('linkstatus.' + (d.link_check?.status ?? 'not-checked'))}</td>
@@ -100,10 +100,12 @@ export function Quality() {
 
 const METHOD_SECTIONS = ['scope', 'provenance', 'normalization', 'defaults', 'aggregation', 'revisions', 'lag', 'reconcile', 'flags', 'events', 'geocoding', 'ranking', 'transforms', 'simulation', 'quality', 'limits', 'compare'];
 export function Methodology() {
-  const { route } = useApp();
+  const { core, route } = useApp();
   const flags = useAsync(() => getOptional<any>('flags/recent.json'), []);
   const flu = useAsync(() => getOptional<any>('flags/influenza.json'), []);
   const ev = useAsync(() => getOptional<any>('events/index.json'), []);
+  const quality = useAsync(() => getOptional<any>('quality.json'), []);
+  const rates = Object.entries((quality.data?.flag_rates ?? {}) as Record<string, { period_type: PType; from: string; to: string; place_periods: number; flagged: number; per_100: number }>);
   return (
     <div class="withtoc">
     <nav class="toc" aria-label={t('methodology.toc')}><b>{t('methodology.toc')}</b><ul>{METHOD_SECTIONS.map((s) => <li key={s}><a href={'#' + s}>{t(`methodology.${s}.title`)}</a></li>)}<li><a href="#parameters">{t('methodology.params')}</a></li></ul></nav>
@@ -112,6 +114,7 @@ export function Methodology() {
       <Positioning />
       <p class="lead">{t('methodology.lead')}</p>
       <Sections base="methodology" ids={METHOD_SECTIONS} />
+      {rates.length > 0 && <section data-testid="flag-rates"><h3 id="flag-rates">{t('flagrate.title')}</h3><p>{t('flagrate.note')}</p><ul>{rates.map(([id, r]) => <li key={id}>{t('flagrate.row', { name: diseaseName(core, id), rate: smart(r.per_100), n: num(r.flagged), total: num(r.place_periods), from: periodLabel(r.from, r.period_type), to: periodLabel(r.to, r.period_type) })}</li>)}</ul></section>}
       <h2 id="parameters">{t('methodology.params')}</h2>
       <p>{t('methodology.paramsNote')}</p>
       {flags.data && <><h3>{t('methodology.paramsCounts')}</h3><pre>{JSON.stringify({ method: flags.data.method, params: flags.data.params }, null, 2)}</pre></>}
@@ -127,18 +130,40 @@ export function Methodology() {
 function Contact() {
   const id = SITE.identity as { maintainer: string; maintainers?: string[]; contact?: string; errorReportUrl?: string };
   const names = (id.maintainers ?? []).filter(Boolean);
-  const repo = (SITE as { repoUrl?: string }).repoUrl ?? '';
-  const report = id.errorReportUrl || (repo ? repo.replace(/\/$/, '') + '/issues/new' : '') || (id.contact ? 'mailto:' + id.contact : '');
+  const { core, route } = useApp();
+  const report = reportUrl(absoluteUrl(href(route, 'about')), core.manifest.snapshot_id);
   return (
     <section id="contact">
       <h2>{t('contact.title')}</h2>
       <p>{names.length ? t('contact.maintainedBy', { names: names.join(', ') }) : t('contact.maintainedByDefault', { name: id.maintainer })}</p>
       {id.contact ? <p>{t('contact.email')} <a href={'mailto:' + id.contact}>{id.contact}</a></p> : <p>{t('contact.none')}</p>}
       {report && <p><a class="btn" href={report} target={report.startsWith('mailto:') ? undefined : '_blank'} rel="noopener noreferrer" data-testid="report-error">{t('contact.report')}</a></p>}
-      <p class="small muted">{t('contact.corrections')}</p>
+      <p class="small muted">{t('contact.corrections')} <a href={href(route, 'corrections')}>{t('title.corrections')}</a></p>
     </section>
   );
 }
+
+interface Entry { date: string; title: string; type: string; body: string }
+
+/** Every error found in what the site published, newest first, from CORRECTIONS.md. */
+export function Corrections() {
+  const { core, route } = useApp();
+  const log = useAsync(() => getOptional<{ entries: Entry[] }>('changelog.json'), []);
+  const report = reportUrl(absoluteUrl(href(route, 'corrections')), core.manifest.snapshot_id);
+  if (log.loading) return <Loading />;
+  const list = (log.data?.entries ?? []).filter((x) => x.type === 'correction').sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  return (
+    <div class="prose" data-testid="corrections">
+      <h1>{t('title.corrections')}</h1>
+      <p class="lead">{t('corrections.lead')}{route.locale !== 'en' && <> {t('corrections.english')}</>}</p>
+      {report && <p><a class="btn" href={report} rel="noopener noreferrer" data-testid="report-error">{t('contact.report')}</a></p>}
+      {list.map((x) => <section key={x.date + x.title} lang="en"><h2>{x.title}</h2><p class="small muted"><time dateTime={x.date}>{date(x.date, 'long')}</time></p>{x.body.split(/\n\s*\n/).map((p, i) => (/^- /.test(p.trim()) ? <ul key={i}>{p.trim().replace(/^- /, '').split(/\n- /).map((l) => <li key={l}>{plain(l)}</li>)}</ul> : <p key={i}>{plain(p)}</p>))}</section>)}
+    </div>
+  );
+}
+
+/** Entry text without its few Markdown marks. */
+const plain = (x: string) => x.replace(/\n/g, ' ').replace(/`([^`]+)`/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1 ($2)').trim();
 
 export function About() {
   const { route } = useApp();
@@ -153,7 +178,7 @@ export function About() {
   );
 }
 
-export const GLOSSARY = ['case-definition', 'confirmed', 'laboratory-confirmed', 'probable', 'suspected', 'notified', 'provisional', 'cumulative', 'automated-reading', 'incidence', 'per-capita', 'reporting-lag', 'incomplete', 'revision', 'snapshot', 'undercounting', 'surveillance', 'sentinel', 'percent-positive', 'epi-curve', 'rolling-average', 'log-scale', 'signal-flag', 'baseline', 'origin-type', 'lineage', 'r0', 'herd-immunity', 'simulation'];
+export const GLOSSARY = ['case-definition', 'confirmed', 'laboratory-confirmed', 'probable', 'suspected', 'notified', 'provisional', 'cumulative', 'automated-reading', 'crude-cfr', 'incidence', 'per-capita', 'reporting-lag', 'incomplete', 'revision', 'snapshot', 'undercounting', 'surveillance', 'sentinel', 'percent-positive', 'epi-curve', 'rolling-average', 'log-scale', 'signal-flag', 'baseline', 'origin-type', 'lineage', 'r0', 'herd-immunity', 'simulation'];
 export function GlossaryPage() {
   return (
     <div class="prose">
@@ -266,10 +291,12 @@ export function Researchers() {
         <tbody>
           {m.bulk.timeseries.map((b: any) => <tr key={b.disease}><th scope="row">{t('researchers.ts', { disease: diseaseName(core, b.disease) })}</th><td class="n">{num(b.rows)}</td><td><a href={`${SITE.dataPath}/${b.parquet}`}>data.parquet</a> <span class="small muted">({num(b.bytes / 1024, { maximumFractionDigits: 0 })} KB)</span></td><td><a href={`${SITE.dataPath}/${b.csv}`}>data.csv.gz</a></td><td class="small">{b.source_ids.map((s: string) => core.sources[s]?.short_name).join(', ')} · <a href={`${SITE.dataPath}/bulk/timeseries/disease=${b.disease}/provenance.json`}>provenance.json</a></td></tr>)}
           {m.bulk.events?.parquet && <tr><th scope="row">{t('researchers.events')}</th><td class="n">{num(m.bulk.events.rows)}</td><td><a href={`${SITE.dataPath}/${m.bulk.events.parquet}`}>events.parquet</a></td><td><a href={`${SITE.dataPath}/${m.bulk.events.csv}`}>events.csv.gz</a> · <a href={`${SITE.dataPath}/${m.bulk.events.geojson}`}>GeoJSON</a></td><td class="small">WHO DON, CDC</td></tr>}
+          {([['event_locations', 'researchers.eventLocations'], ['event_counts', 'researchers.eventCounts'], ['events_by_location', 'researchers.eventsOld']] as const).map(([k, label]) => m.bulk[k]?.parquet && <tr key={k}><th scope="row">{t(label)}</th><td class="n">{num(m.bulk[k].rows)}</td><td><a href={`${SITE.dataPath}/${m.bulk[k].parquet}`}>{m.bulk[k].parquet.split('/').pop()}</a></td><td><a href={`${SITE.dataPath}/${m.bulk[k].csv}`}>{m.bulk[k].csv.split('/').pop()}</a></td><td class="small">WHO DON, CDC</td></tr>)}
           {m.bulk.flags?.parquet && <tr><th scope="row">{t('researchers.flags')}</th><td class="n">{num(m.bulk.flags.rows)}</td><td><a href={`${SITE.dataPath}/${m.bulk.flags.parquet}`}>flags.parquet</a></td><td><a href={`${SITE.dataPath}/${m.bulk.flags.csv}`}>flags.csv.gz</a></td><td class="small">{t('origin.site-derived')}</td></tr>}
           {m.bulk.revisions.map((b: any) => <tr key={'r' + b.disease}><th scope="row">{t('researchers.rev', { disease: diseaseName(core, b.disease) })}</th><td class="n">{num(b.rows)}</td><td><a href={`${SITE.dataPath}/${b.parquet}`}>revisions.parquet</a></td><td>–</td><td class="small">{t('origin.site-derived')}</td></tr>)}
         </tbody>
       </table></div>
+      <p class="small">{t('researchers.eventsHow')}</p>
       <p class="small">{t('researchers.dictionary')} <a href={`${SITE.dataPath}/catalog/dictionary.json`}>dictionary.json</a> · <a href={`${SITE.dataPath}/catalog/datapackage.json`}>datapackage.json</a> · <a href={`${SITE.dataPath}/catalog/dcat.jsonld`}>dcat.jsonld</a></p>
       <h2>{t('researchers.api')}</h2>
       <p>{t('researchers.apiNote')}</p>

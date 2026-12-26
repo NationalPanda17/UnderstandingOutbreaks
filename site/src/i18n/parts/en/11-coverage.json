@@ -35,7 +35,7 @@
   "place.noSeriesFor": "There is no series of reported numbers for {disease} in {name}.",
   "place.noticesFor": "Official notices on {disease} that name {name}",
   "place.noNoticesFor": "No official notice on {disease} read by this site names {name}. That does not mean there are no cases.",
-  "citep.leadView": "Ready to paste: the title of this view, its source, the date of the data and a link that always shows this exact version.",
+  "citep.leadView": "Ready to paste: the title of this view, its source, the date of the data and a link.",
   "plain.processed": "This site processed the published values, for example by adding daily values into weeks. The full trace lists each step.",
   "footer.independent": "This is not an official WHO or government website.",
   "chart.oneSeries": "This view shows one series at a time:",

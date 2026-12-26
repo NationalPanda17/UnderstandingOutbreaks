@@ -113,12 +113,12 @@ function EventExplorer() {
   const all = idx.data?.events ?? [];
   const rows = all.filter((e) => (!fd || e.disease === fd) && (!fs || e.status === fs) && (!fsrc || e.source_ids.includes(fsrc)) && (!from || e.last_report >= from) && (!to || e.first_report <= to));
   const prov: Prov = { title: t('explorer.eventsTitle'), origin: 'site-derived', sourceIds: Array.from(new Set([...rows.flatMap((e) => e.source_ids), 'geonames', 'naturalearth'])), asOf: all.map((e) => e.last_report).sort().pop() ?? null, asOfKind: 'published', snapshotId: route.snapshot ?? core.manifest.snapshot_id, method: { name: 'group_by_disease_place_gap', version: '1' } };
-  const flat = () => rows.flatMap((e) => (e.locations.length ? e.locations : [{ iso3: '', precision: '', lon: null, lat: null, name: '' }]).map((l) => ({
+  const flat = () => rows.map((e) => ({
     event_id: e.event_id, disease: e.disease, name_in_source: e.name_in_source, countries: e.countries.join(';'), first_report: e.first_report, last_report: e.last_report, status: e.status, status_basis: e.status_basis,
-    cases: e.cases?.value ?? null, cases_definition: e.cases?.case_definition ?? '', cases_as_of: e.cases?.as_of ?? '', deaths: e.deaths?.value ?? null, n_reports: e.n_reports,
-    location_name: l.name, location_precision: l.precision, lon: l.lon, lat: l.lat, location_method: 'gazetteer_match v1', rank_score: e.rank.score, rank_method: 'active_rank v1',
-    source_id: e.source_ids.join(';'), source_url: e.latest_url, origin_type: 'site-derived', snapshot_id: prov.snapshotId })));
-  const geojson = () => JSON.stringify({ type: 'FeatureCollection', provenance: provBlock(core, prov), features: flat().filter((r) => r.lon !== null).map((r) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [r.lon, r.lat] }, properties: { ...r, lon: undefined, lat: undefined } })) }, null, 1);
+    cases: e.cases?.value ?? null, cases_definition: e.cases?.case_definition ?? '', cases_scope: (e.cases?.scope ?? []).join(';'), cases_data_as_of: e.cases?.data_as_of ?? '', cases_notice_date: e.cases?.as_of ?? '', deaths: e.deaths?.value ?? null, n_reports: e.n_reports,
+    counts_status: e.cases || e.deaths ? 'checked by a person' : Object.keys(e.counts_withheld ?? {}).length ? 'not yet checked' : 'none read', places: e.locations.map((l) => l.name).join(';'), rank_score: e.rank.score, rank_method: `${e.rank.method} v${e.rank.method_version}`,
+    source_id: e.source_ids.join(';'), source_url: e.latest_url, origin_type: 'site-derived', snapshot_id: prov.snapshotId }));
+  const geojson = () => JSON.stringify({ type: 'FeatureCollection', provenance: provBlock(core, prov), features: rows.flatMap((e) => (e.locations.length ? e.locations : [{ iso3: '', precision: '', lon: null, lat: null, name: '' }]).map((l) => ({ type: 'Feature', geometry: l.lon === null || l.lat === null ? null : { type: 'Point', coordinates: [l.lon, l.lat] }, properties: { event_id: e.event_id, disease: e.disease, first_report: e.first_report, last_report: e.last_report, status: e.status, location_name: l.name, location_iso3: l.iso3, location_precision: l.precision, source_id: e.source_ids.join(';'), source_url: e.latest_url } }))) }, null, 1);
   return (
     <section class="card">
       <header><h2>{t('explorer.eventsTitle')} ({rows.length})</h2><SourceChip prov={prov} /></header>

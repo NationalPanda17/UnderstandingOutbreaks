@@ -133,3 +133,20 @@ export function absoluteUrl(pathAndQuery: string): string {
 export function dataUrl(path: string): string {
   return `${site.dataPath}/${path}`;
 }
+
+/** Address to report an error, with the page and the data version filled in. Empty until config/site.json names one. */
+export function reportUrl(page: string, snapshot: string, id = SITE.identity as { contact?: string; errorReportUrl?: string }, repo = (SITE as { repoUrl?: string }).repoUrl ?? ''): string {
+  const title = `Error on ${page}`; const body = `Page: ${page}\nData version: ${snapshot}\n\nWhat is wrong, and where is the right figure?\n`;
+  const q = (o: Record<string, string>) => Object.entries(o).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+  if (id.errorReportUrl) return id.errorReportUrl + (id.errorReportUrl.includes('?') ? '&' : '?') + q(/\/issues\/new/.test(id.errorReportUrl) ? { title, body } : { page, snapshot });
+  if (repo) return repo.replace(/\/$/, '') + '/issues/new?' + q({ title, body });
+  return id.contact ? `mailto:${id.contact}?` + q({ subject: title, body }) : '';
+}
+
+/** Which pages can be rebuilt as they were at an earlier snapshot. Every other page shows the latest data and says so. */
+export type PinSupport = 'rebuilds' | 'event' | 'latest';
+export function pinSupport(parts: string[]): PinSupport {
+  const [a, b] = parts;
+  if (a === 'outbreak' && b) return 'event';
+  return ['place', 'explorer', 'workbench', 'embed'].includes(a ?? '') ? 'rebuilds' : 'latest';
+}

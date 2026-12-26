@@ -35,7 +35,7 @@
   "place.noSeriesFor": "No hay una serie de cifras notificadas de {disease} en {name}.",
   "place.noticesFor": "Avisos oficiales sobre {disease} que nombran {name}",
   "place.noNoticesFor": "Ningún aviso oficial sobre {disease} leído por este sitio nombra {name}. Eso no significa que no haya casos.",
-  "citep.leadView": "Listo para pegar: el título de esta vista, su fuente, la fecha de los datos y un enlace que siempre muestra esta misma versión.",
+  "citep.leadView": "Listo para pegar: el título de esta vista, su fuente, la fecha de los datos y un enlace.",
   "plain.processed": "Este sitio procesó los valores publicados, por ejemplo sumando valores diarios por semanas. El rastreo completo enumera cada paso.",
   "footer.independent": "Este no es un sitio web oficial de la OMS ni de ningún gobierno.",
   "chart.oneSeries": "Esta vista muestra una serie cada vez:",

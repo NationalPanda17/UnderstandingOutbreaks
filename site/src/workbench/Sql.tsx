@@ -90,7 +90,7 @@ export function Sql() {
   };
 
   const usedDiseases = Array.from(new Set(Array.from(sql.matchAll(/disease=([a-z0-9_]+)/g)).map((m) => m[1])));
-  const sourceIds = Array.from(new Set(usedDiseases.flatMap((d) => (core.manifest.bulk.timeseries.find((b: any) => b.disease === d)?.source_ids ?? []) as string[]).concat(/events\.parquet/.test(sql) ? ['who_don', 'cdc_travel', 'geonames'] : [], /flags\.parquet|revisions/.test(sql) ? ['uo_site'] : [])));
+  const sourceIds = Array.from(new Set(usedDiseases.flatMap((d) => (core.manifest.bulk.timeseries.find((b: any) => b.disease === d)?.source_ids ?? []) as string[]).concat(/\/events\/[a-z_]+\.parquet/.test(sql) ? ['who_don', 'cdc_travel', 'geonames'] : [], /flags\.parquet|revisions/.test(sql) ? ['uo_site'] : [])));
   const prov: Prov = { title: t('sql.resultTitle'), origin: 'site-derived', sourceIds: sourceIds.length ? sourceIds : ['uo_site'], asOf: core.manifest.generated_at.slice(0, 10), snapshotId: spec.snapshot ?? core.manifest.snapshot_id, method: { name: 'user_sql_query', version: '1', params: { sql: result?.sql ?? sql } } };
   const exportResult = async (fmt: 'csv' | 'json' | 'parquet') => {
     if (!result) return;
@@ -112,6 +112,7 @@ export function Sql() {
     { key: 'sample.series', sql: buildSQL({ ...spec, dataset: 'timeseries', disease: 'covid19', columns: ['iso3', 'period_start', 'value', 'rate_per_100k', 'source_id', 'source_url'], filters: [{ column: 'iso3', op: '=', value: 'BRA' }, { column: 'metric', op: '=', value: 'cases' }], groupBy: [], aggregate: null, comparableOnly: true, excludeIncomplete: true, snapshot: null, limit: 500 }, base) },
     { key: 'sample.revised', sql: `SELECT series_id, period, count(*) AS versions, min(value) AS lowest, max(value) AS highest\nFROM read_parquet('${datasetPath(base, 'revisions', 'covid19')}')\nGROUP BY series_id, period\nHAVING count(*) > 1\nORDER BY versions DESC\nLIMIT 100;` },
     { key: 'sample.events', sql: `SELECT disease, count(DISTINCT event_id) AS events, max(last_report) AS latest_notice\nFROM read_parquet('${datasetPath(base, 'events', '*')}')\nGROUP BY disease\nORDER BY events DESC\nLIMIT 50;` },
+    { key: 'sample.eventCounts', sql: `SELECT published, data_as_of, location_iso3, case_definition, measure, value, quote\nFROM read_parquet('${base}/bulk/events/event_counts.parquet')\nWHERE event_id = 'ebola-cod-202605-69a17d'\nORDER BY measure, published;` },
     { key: 'sample.flags', sql: `SELECT disease, iso3, period, value, threshold, method, method_version\nFROM read_parquet('${datasetPath(base, 'flags', '*')}')\nWHERE status = 'flagged'\nORDER BY period DESC\nLIMIT 100;` },
   ];
 

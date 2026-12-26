@@ -31,8 +31,8 @@ function fixWinding(f: any): void {
 }
 
 type Project = (lonlat: [number, number]) => [number, number] | null;
-const shapeCache = new Map<string, { list: Shape[]; project: Project }>();
-function shapes(fc: any, box: Box, w: number, h: number): { list: Shape[]; project: Project } {
+const shapeCache = new Map<string, { list: Shape[]; project: Project; path: (f: any) => string | null }>();
+function shapes(fc: any, box: Box, w: number, h: number): { list: Shape[]; project: Project; path: (f: any) => string | null } {
   const key = `${box.join(',')}|${w}|${h}`;
   const hit = shapeCache.get(key); if (hit) return hit;
   const world = box[0] <= -179 && box[2] >= 179;
@@ -44,9 +44,16 @@ function shapes(fc: any, box: Box, w: number, h: number): { list: Shape[]; proje
   const path = geoPath(proj).digits(1);
   const out: Shape[] = [];
   for (const f of fc.features) { const d = path(f); if (d) { const [cx, cy] = path.centroid(f); out.push({ iso3: f.properties.iso3, name: f.properties.name, d, cx, cy, area: path.area(f) }); } }
-  const res = { list: out, project: (ll: [number, number]) => proj(ll) as [number, number] | null };
+  const res = { path: (f: any) => path(f), list: out, project: (ll: [number, number]) => proj(ll) as [number, number] | null };
   shapeCache.set(key, res);
   return res;
+}
+
+/** Outlines of areas Natural Earth lists as disputed. The map works without them. */
+let disputed: Promise<any> | null = null;
+export function loadDisputed(): Promise<any> {
+  disputed ??= fetch(dataUrl('disputed.geojson'), { credentials: 'omit' }).then((r) => (r.ok ? r.json() : { features: [] })).then((x) => { x.features.forEach(fixWinding); return x; }).catch(() => { disputed = null; return { features: [] }; });
+  return disputed;
 }
 
 export interface StaticMapProps {
@@ -55,6 +62,8 @@ export interface StaticMapProps {
   ramp?: string[];
   missing?: Record<string, Missing>;
   missingLabel?: Record<string, string>;
+  few?: Record<string, boolean>;
+  notes?: Record<string, string>;
   names?: Record<string, string>;
   valueLabel?: string;
   context?: string;
@@ -96,7 +105,9 @@ export function StaticMap(props: StaticMapProps) {
   useEffect(() => { let live = true; loadBoundaries().then((x) => { if (live) setFc(x); }).catch(() => setErr(true)); return () => { live = false; }; }, []);
   const w = props.width ?? 960; const h = props.height ?? 500;
   const box = (REGION_VIEWS[props.region ?? 'world'] ?? REGION_VIEWS.world).box;
-  const { list, project } = useMemo(() => (fc ? shapes(fc, box, w, h) : { list: [] as Shape[], project: (() => null) as Project }), [fc, box, w, h]);
+  const { list, project, path } = useMemo(() => (fc ? shapes(fc, box, w, h) : { list: [] as Shape[], project: (() => null) as Project, path: (() => null) as (f: any) => string | null }), [fc, box, w, h]);
+  const [dis, setDis] = useState<any>(null);
+  useEffect(() => { if (props.compact) return; let live = true; loadDisputed().then((x) => { if (live) setDis(x); }); return () => { live = false; }; }, []);
   const ramp = props.ramp ?? RAMP;
   const [focus, setFocus] = useState<number | null>(null);
   // Keyboard use: the map is one tab stop. Arrow keys move between countries, a letter jumps to the next country
@@ -106,14 +117,14 @@ export function StaticMap(props: StaticMapProps) {
   // Notices that name only a country all sit at its centre. One dot with their number stands for them.
   const dots = useMemo(() => {
     const by = new Map<string, NonNullable<StaticMapProps['points']>>();
-    for (const p of props.points ?? []) { const k = `${p.lon.toFixed(1)},${p.lat.toFixed(1)}`; by.set(k, [...(by.get(k) ?? []), p]); }
+    for (const p of props.points ?? []) { const k = `${p.lon.toFixed(1)},${p.lat.toFixed(1)}`; by.set(k, by.get(k)?.some((x) => x.id === p.id) ? by.get(k)! : [...(by.get(k) ?? []), p]); }
     return Array.from(by.values()).map((all) => ({ ...all[0], all }));
   }, [props.points]);
   const [cur, setCur] = useState<number | null>(null);
   const [inMap, setInMap] = useState(false);
   const local = useRef<SVGSVGElement | null>(null);
   const nameOf = (s: Shape) => props.names?.[s.iso3] ?? s.name;
-  const describe = (s: Shape) => { const v = props.values[s.iso3]; return `${nameOf(s)}: ${v === null || v === undefined ? (props.missingLabel?.[s.iso3] ?? t('chart.noData')) : `${props.valueLabel ? props.valueLabel + ': ' : ''}${smart(v as number)}`}`; };
+  const describe = (s: Shape) => { const v = props.values[s.iso3]; return `${nameOf(s)}: ${v === null || v === undefined ? (props.missingLabel?.[s.iso3] ?? t('chart.noData')) : `${props.valueLabel ? props.valueLabel + ': ' : ''}${smart(v as number)}`}${v !== null && v !== undefined && props.notes?.[s.iso3] ? '; ' + props.notes[s.iso3] : ''}`; };
   const onKey = (e: KeyboardEvent) => {
     if (!nav.length || e.target !== local.current) return;
     setInMap(true);
@@ -132,11 +143,12 @@ export function StaticMap(props: StaticMapProps) {
   const here = keyed && inMap && cur !== null ? nav[cur] ?? null : null;
   return (
     <>
-    <svg ref={(el: SVGSVGElement | null) => { local.current = el; if (props.svgRef) props.svgRef.current = el; }} viewBox={`0 0 ${w} ${h}`} width="100%" data-key={props.compact ? undefined : JSON.stringify(mapKey(props.breaks, { ramp: props.ramp, pending: Object.values(props.missing ?? {}).includes('pending'), points: !!props.points?.length }))} class={'staticmap' + (props.compact ? ' compact' : '')} style={{ display: 'block', background: '#f1f3f5' }}
+    <svg ref={(el: SVGSVGElement | null) => { local.current = el; if (props.svgRef) props.svgRef.current = el; }} viewBox={`0 0 ${w} ${h}`} width="100%" data-key={props.compact ? undefined : JSON.stringify(mapKey(props.breaks, { few: !!props.few && Object.keys(props.few).length > 0, ramp: props.ramp, pending: Object.values(props.missing ?? {}).includes('pending'), points: !!props.points?.length }))} class={'staticmap' + (props.compact ? ' compact' : '')} style={{ display: 'block', background: '#e9eef0' }}
       {...(keyed ? { tabindex: 0, role: 'application', 'aria-roledescription': t('map.kbd.role'), 'aria-label': `${props.title.replace(/[.\s]+$/, '')}. ${t('map.kbd.hint')}`, onKeyDown: onKey, onFocus: (e: FocusEvent) => { if (e.target === local.current) setInMap(true); }, onBlur: (e: FocusEvent) => { if (e.target === local.current) setInMap(false); }, 'data-testid': 'static-map' } : { role: 'img', 'aria-label': props.title })}>
       <defs>
         <pattern id="sm-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f4f4f4" /><rect width="2.2" height="6" fill="#d2d2d2" /></pattern>
         <pattern id="sm-dots" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#fbf6e6" /><circle cx="1.5" cy="1.5" r="0.9" fill="#b89b3c" /><circle cx="4.5" cy="4.5" r="0.9" fill="#b89b3c" /></pattern>
+        <pattern id="sm-few" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="6" fill="#fff" /></pattern>
       </defs>
       {list.map((s, i) => {
         const v = props.values[s.iso3];
@@ -146,10 +158,12 @@ export function StaticMap(props: StaticMapProps) {
         return (
           <path key={s.iso3 + i} d={s.d} fill={fill} stroke="#8fa1a5" stroke-width={props.compact ? 0.3 : 0.6} vector-effect="non-scaling-stroke"
             style={props.onSelect ? { cursor: 'pointer' } : undefined} onClick={props.onSelect ? () => props.onSelect!(s.iso3) : undefined}>
-            {!props.compact && <title>{name}{props.context ? ' · ' + props.context : ''}: {c === null ? (props.missingLabel?.[s.iso3] ?? t('chart.noData')) : `${props.valueLabel ? props.valueLabel + ': ' : ''}${smart(v as number)}`}</title>}
+            {!props.compact && <title>{name}{props.context ? ' · ' + props.context : ''}: {c === null ? (props.missingLabel?.[s.iso3] ?? t('chart.noData')) : `${props.valueLabel ? props.valueLabel + ': ' : ''}${smart(v as number)}${props.notes?.[s.iso3] ? '; ' + props.notes[s.iso3] : ''}`}</title>}
           </path>
         );
       })}
+      {props.few && list.filter((s) => props.few![s.iso3] && props.values[s.iso3] !== null && props.values[s.iso3] !== undefined).map((s, i) => <path key={'few' + s.iso3 + i} d={s.d} fill="url(#sm-few)" pointer-events="none" data-few={s.iso3} />)}
+      {(dis?.features ?? []).map((f: any, i: number) => { const d = path(f); return d ? <path key={'dis' + i} d={d} fill="none" stroke="#3b4346" stroke-width="0.9" stroke-dasharray="3 2" vector-effect="non-scaling-stroke" pointer-events="none" data-disputed /> : null; })}
       {dots.map(({ all, ...p }, i) => {
         const xy = project([p.lon, p.lat]); if (!xy || xy[0] < 0 || xy[0] > w || xy[1] < 0 || xy[1] > h) return null;
         const many = all.length > 1;
@@ -198,7 +212,7 @@ export function RegionMap({ iso3, values, breaks, labels, title, height = 440, s
   if (err) return <div class="notice warn" role="alert">{t('map.failed')}</div>;
   if (!fc) return <div role="status" class="small muted">{t('state.loadingMap')}</div>;
   return (
-    <svg ref={svgRef as any} data-key={JSON.stringify(mapKey(breaks))} viewBox={`0 0 ${w} ${height}`} width="100%" role="img" aria-label={title} class="staticmap" style={{ display: 'block', background: '#f1f3f5', maxHeight: '70vh' }}>
+    <svg ref={svgRef as any} data-key={JSON.stringify(mapKey(breaks))} viewBox={`0 0 ${w} ${height}`} width="100%" role="img" aria-label={title} class="staticmap" style={{ display: 'block', background: '#e9eef0', maxHeight: '70vh' }}>
       <defs><pattern id="rm-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f4f4f4" /><rect width="2.2" height="6" fill="#d2d2d2" /></pattern></defs>
       {list.map((s: { id: string; name: string; d: string }) => {
         const c = colorFor(values[s.id], breaks, RAMP);
@@ -210,7 +224,7 @@ export function RegionMap({ iso3, values, breaks, labels, title, height = 440, s
   );
 }
 
-export interface Panel { key: string; title: string; note?: string; values: Record<string, number | null | undefined>; missing?: Record<string, Missing>; breaks?: number[] }
+export interface Panel { key: string; title: string; note?: string; values: Record<string, number | null | undefined>; missing?: Record<string, Missing>; breaks?: number[]; few?: Record<string, boolean> }
 
 /** Small multiples: the same map repeated, one panel per period or per disease, for comparison at a glance. */
 export function MapGrid({ panels, breaks, ramp, region, onPanel }: { panels: Panel[]; breaks: number[]; ramp?: string[]; region?: string; onPanel?: (key: string) => void }) {
@@ -219,7 +233,7 @@ export function MapGrid({ panels, breaks, ramp, region, onPanel }: { panels: Pan
       {panels.map((p) => (
         <figure key={p.key}>
           <figcaption>{onPanel ? <button type="button" class="linklike" onClick={() => onPanel(p.key)}>{p.title}</button> : p.title}{p.note && <span class="muted"> · {p.note}</span>}</figcaption>
-          <StaticMap compact values={p.values} missing={p.missing} breaks={p.breaks ?? breaks} ramp={ramp} region={region} width={320} height={region && region !== 'world' ? 230 : 170} title={p.title} />
+          <StaticMap compact values={p.values} missing={p.missing} few={p.few} breaks={p.breaks ?? breaks} ramp={ramp} region={region} width={320} height={region && region !== 'world' ? 230 : 170} title={p.title} />
         </figure>
       ))}
     </div>
@@ -273,7 +287,7 @@ export function FitMap(props: FitMapProps) {
   if (!drawn) return <div role="status" class="small muted">{t('state.loadingMap')}</div>;
   const inside = (xy: [number, number] | null) => xy && xy[0] >= 0 && xy[0] <= w && xy[1] >= 0 && xy[1] <= h;
   return (
-    <svg ref={props.svgRef as any} viewBox={`0 0 ${w} ${h}`} width="100%" role="img" aria-label={props.title} class="staticmap" style={{ display: 'block', background: '#f1f3f5' }}>
+    <svg ref={props.svgRef as any} viewBox={`0 0 ${w} ${h}`} width="100%" role="img" aria-label={props.title} class="staticmap" style={{ display: 'block', background: '#e9eef0' }}>
       <defs><pattern id="fm-adj" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#fafafa" /><rect width="1.6" height="7" fill="#9aa7aa" /></pattern></defs>
       {drawn.list.map((s, i) => (
         <path key={s.iso3 + i} d={s.d} fill={props.fills[s.iso3] ?? '#fafafa'} stroke="#8fa1a5" stroke-width="0.6" vector-effect="non-scaling-stroke"
