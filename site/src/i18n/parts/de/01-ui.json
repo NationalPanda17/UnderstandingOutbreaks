@@ -385,7 +385,7 @@
   "disease.reconcile": "Die Quellen überschneiden sich in {overlaps} Land-Zeitraum-Kombinationen und weichen in {n} voneinander ab.",
   "disease.ids": "Kennungen",
   "disease.idBlank": "leer gelassen (keine eindeutige Zuordnung)",
-  "disease.idsNote": "Kennungen werden nur eingetragen, wenn die Zuordnung eindeutig ist, und sind zur Prüfung durch einen Menschen vorgemerkt.",
+  "disease.idsNote": "Kennungen werden nur eingetragen, wenn ein Eintrag zur Krankheit passt. Am 26. Dezember 2026 mit der MeSH-Datenbank und veröffentlichten ICD-11-Listen abgeglichen.",
   "outbreaks.title": "Gemeldete Ausbrüche",
   "outbreaks.lead": "Alle Ereignisse aus offiziellen Mitteilungen der Quellen, die diese Website auswertet, je Ereignis zu einer Chronik zusammengefasst.",
   "outbreaks.count": "{n, plural, one {# Ereignis} other {# Ereignisse}}",

@@ -241,11 +241,17 @@ flagged up to about 4 in 100 periods, so a single flag means little. "Recent" fl
 
 ## Geocoding and precision
 
-`gazetteer_match` v1, offline only. Countries come from the notice title (or a feed's country list), matched
-longest-name-first. A first-level region is added when its name appears next to an administrative word (Province,
-Region, State, …); a city of 100,000 or more when written as "city of X" or "X city". Region positions are the
-population-weighted centre of GeoNames cities in the region. Every location carries its precision (country, admin1,
-admin2, point); admin2 is not produced because no district gazetteer is bundled.
+`gazetteer_match` v2, offline only. Countries come from the notice title (or a feed's country list), matched
+longest-name-first. A region or district is added when the notice calls it one, alone or in a list ("Ituri and Tshopo provinces",
+"districts of A and B", "eight provinces: A, B and C"), and its name fits exactly one place of the countries concerned; a city of
+100,000 or more when written as "city of X" or "X city". Sentences about an earlier year, another outbreak, or where a disease
+could spread are not used, and neither is a state named only through its laboratory or health department. A region that shares its
+country's name needs the word after it, because "a region of Mexico" is any region. Region and district positions are the
+population-weighted centre of their GeoNames cities; a district without a listed city is not placed. Every location carries its
+precision (country, admin1, admin2, point).
+
+Case counts that a notice writes as a word ("seven laboratory-confirmed cases") are not shown. For active outbreaks without a count they
+are listed in a GitHub issue with a ready entry for `config/count_reviews.yaml`, and appear only after a person adds it.
 
 ## Subnational data (first-level regions)
 

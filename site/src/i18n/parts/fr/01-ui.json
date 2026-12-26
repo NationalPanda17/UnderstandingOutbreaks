@@ -385,7 +385,7 @@
   "disease.reconcile": "Les sources se recoupent sur {overlaps} couples pays-période et divergent sur {n}.",
   "disease.ids": "Identifiants",
   "disease.idBlank": "laissé vide (pas de correspondance univoque claire)",
-  "disease.idsNote": "Les identifiants ne sont renseignés que lorsque la correspondance est claire, et sont signalés pour vérification humaine.",
+  "disease.idsNote": "Les identifiants ne sont renseignés que lorsqu’une entrée correspond à la maladie. Vérifiés le 26 décembre 2026 avec la base MeSH et des listes publiées de la CIM-11.",
   "outbreaks.title": "Flambées signalées",
   "outbreaks.lead": "Tous les événements figurant dans les avis officiels des sources lues par ce site, regroupés en une chronologie par événement.",
   "outbreaks.count": "{n, plural, one {# événement} other {# événements}}",

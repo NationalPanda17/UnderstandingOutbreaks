@@ -356,6 +356,11 @@ reference:
     raw_ext: txt
     url: "https://download.geonames.org/export/dump/admin1CodesASCII.txt"
     deep_link: "https://download.geonames.org/export/dump/"
+  - id: geonames_admin2
+    source_id: geonames
+    raw_ext: txt
+    url: "https://download.geonames.org/export/dump/admin2Codes.txt"
+    deep_link: "https://download.geonames.org/export/dump/"
   - id: geonames_countryinfo
     source_id: geonames
     raw_ext: txt

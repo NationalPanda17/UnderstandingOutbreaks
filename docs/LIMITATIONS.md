@@ -19,10 +19,9 @@
 - **Event counts are extracted by pattern matching** and can pick a subtotal rather than the headline number. They are
   always shown with the quoted phrase and a link.
 - **Event grouping is rule-based.** Long-running events with gaps of more than 120 days between notices are split.
-- **District-level (admin2) locations are never produced.** City matches require explicit wording, so many notices
-  stay at country precision.
+- **Districts are placed only when the notice calls them districts**, their name fits one district of the country and GeoNames
+  lists a city of 15,000 people in them. Many notices stay at country or region precision.
 - **WHO license statements** could not be machine-verified; raw WHO files are therefore not redistributed.
-- **ICD-11 and MeSH identifiers** were entered from memory and need checking.
 
 ## Site
 
@@ -59,7 +58,7 @@
 - Further event sources once licenses and formats allow (ECDC CDTR as a linked-report feed; ReliefWeb with a
   registered app name).
 - WHO FluID syndromic series; sub-national sources where openly licensed.
-- A district gazetteer; verified contact matrices; a formal accessibility audit; human translation review.
+- Verified contact matrices; a formal accessibility audit; human translation review.
 
 ## Hosting
 

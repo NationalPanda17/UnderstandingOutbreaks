@@ -385,7 +385,7 @@
   "disease.reconcile": "Las fuentes se solapan en {overlaps} combinaciones de país y periodo y discrepan en {n}.",
   "disease.ids": "Identificadores",
   "disease.idBlank": "en blanco (sin correspondencia unívoca clara)",
-  "disease.idsNote": "Los identificadores solo se indican cuando la correspondencia es clara y están pendientes de revisión humana.",
+  "disease.idsNote": "Los identificadores solo se indican cuando una entrada corresponde a la enfermedad. Comprobados el 26 de diciembre de 2026 con la base de datos MeSH y con listas publicadas de la CIE-11.",
   "outbreaks.title": "Brotes notificados",
   "outbreaks.lead": "Todos los eventos de los avisos oficiales de las fuentes que lee este sitio, agrupados en una cronología por evento.",
   "outbreaks.count": "{n, plural, one {# evento} other {# eventos}}",

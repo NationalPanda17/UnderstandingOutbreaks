@@ -184,7 +184,6 @@ requests and never merges anything. A person reviews and fixes.
 - Review machine-drafted Spanish, French or German health wording (see `TRANSLATIONS.md`).
 - Verify one source's license statement and update `license_verification` in `config/sources.yaml`.
 - Add aliases for a disease name listed under "Other / unclassified".
-- Add a second-level (district) gazetteer so `admin2` precision can be produced.
 - Verify an ICD-11 or MeSH identifier in `config/diseases.yaml`.
 - Add a recorded-response test for a connector edge case.
 - Add a lesson or a scenario pack.

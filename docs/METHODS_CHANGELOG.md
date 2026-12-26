@@ -3,6 +3,14 @@
 Versioned log of method changes. Each entry starts with `## YYYY-MM-DD — title`. Method versions appear in every trace
 panel and export, so a change here must come with a version bump in the code.
 
+## 2026-12-26 — Outbreak places read from lists, districts added, background sentences ignored
+<!-- type: methodology -->
+
+`gazetteer_match` v2 reads lists of places ("Jagtial and Karimnagar districts", "eight provinces: Ituri, Tshopo and ..."), adds districts,
+and no longer uses sentences about earlier years, other outbreaks or where a disease could spread. A state named only through
+its laboratory or health department is not a place of the outbreak. A name that fits two places is not guessed. Case counts that a notice
+writes as a word are listed in a GitHub issue for a person to check and are not shown.
+
 ## 2026-12-26 — Weekly regional maps, spread over time and a cluster check
 <!-- type: methodology -->
 

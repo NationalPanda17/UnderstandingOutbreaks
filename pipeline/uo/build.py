@@ -160,7 +160,7 @@ def run(offline: bool = False, now: dt.datetime | None = None) -> dict:
     places = reference.build_places(countryinfo, population, boundaries)
     ref = reference.build_ref(places)
     gazetteer = reference.build_gazetteer(places, reference.parse_admin1(rb("geonames_admin1")),
-                                          reference.parse_cities(rb("geonames_cities15000")))
+                                          reference.parse_cities(rb("geonames_cities15000")), reference.parse_admin2(rb("geonames_admin2")))
     boundaries["features"] = [f for f in boundaries["features"] if f["id"] in places]
 
     # ---- time series: fetch, parse, validate; quarantine on failure
@@ -379,6 +379,7 @@ def build_events(registry, diseases_doc, places, gazetteer, offline, now, status
                      "These entries in `config/count_reviews.yaml` did not match an automated reading, so they changed "
                      "nothing. Please check them (never changed automatically):\n\n" + "\n".join(f"- {p}" for p in review_problems),
                      dedupe_key="count-reviews")
+    suggested = {r["report_id"]: r.pop("count_suggestion", None) for r in reports}
     if unmapped:
         record_issue("unmapped-disease", "Unmapped disease names in event reports",
                      "These names from official notices are not in `config/diseases.yaml` and are shown under "
@@ -402,6 +403,14 @@ def build_events(registry, diseases_doc, places, gazetteer, offline, now, status
         record_issue("event-check", "Outbreak notices that need a look",
                      "The place of these notices or events is unclear, or a review in `config/status_reviews.yaml` could not be applied. "
                      "Nothing was changed automatically:\n\n" + "\n".join(f"- {d}" for d in doubts + bad_reviews), dedupe_key="event-checks")
+    # Case counts that a notice writes as a word are listed for a person, never published by the program.
+    waiting = [(e, r, suggested[r["report_id"]]) for e in events if e["rank"]["active"] and not e["cases"] for r in e["reports"] if suggested.get(r["report_id"])]
+    if waiting:
+        record_issue("count-suggestion", "Case counts written as words, waiting for a check",
+                     "These notices state a small number of cases in words. The site shows no count for them. Open each notice, compare, and copy the entry into "
+                     "`config/count_reviews.yaml` if it is right (never added automatically):\n\n"
+                     + "\n\n".join(f"- [{r['title']}]({r['url']}) ({r['published']}): “{c['quote']}”\n\n```yaml\n- report_id: {r['report_id']}\n  field: cases\n  action: correct\n  value: {c['value']}\n"
+                                   f"  case_definition: {c['case_definition']}\n  quote: {json.dumps(c['quote'], ensure_ascii=False)}\n  reviewed: \"YYYY-MM-DD\"\n```" for e, r, c in waiting), dedupe_key="count-suggestions")
     changed = False
     stamp = now.strftime("%Y%m%dT%H%M%SZ")
     for e in events:

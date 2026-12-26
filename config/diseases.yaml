@@ -1,6 +1,7 @@
 # Disease vocabulary and per-disease configuration.
 # Adding a disease is a config change. data_type: timeseries | events | both.
-# icd11 / mesh: filled only where a clear one-to-one mapping exists; blank otherwise. All flagged for human review.
+# icd11 / mesh: filled only where a clear one-to-one mapping exists; blank otherwise. Checked on 2026-12-26: every MeSH id
+# against the label in the NLM's MeSH database (id.nlm.nih.gov), every ICD-11 code against published ICD-11 MMS lists.
 # aliases: lower-case names, spelling variants, and pathogen names that normalize to this disease.
 # lag_default_periods: used until enough snapshots exist to estimate reporting lag from observed revisions.
 vocabulary_version: 1
@@ -133,7 +134,7 @@ diseases:
      aliases: [diphtheria, corynebacterium diphtheriae]}
   - {id: plague, name: Plague, icd11: "", mesh: D010930, data_type: events, aliases: [plague, pneumonic plague, bubonic plague, yersinia pestis]}
   - {id: anthrax, name: Anthrax, icd11: "", mesh: D000881, data_type: events, aliases: [anthrax, bacillus anthracis]}
-  - {id: cchf, name: Crimean-Congo haemorrhagic fever, icd11: "", mesh: "", data_type: events,
+  - {id: cchf, name: Crimean-Congo haemorrhagic fever, icd11: "", mesh: D006479, data_type: events,
      aliases: [crimean-congo haemorrhagic fever, crimean-congo hemorrhagic fever, cchf, crimean congo haemorrhagic fever]}
   - {id: rift_valley_fever, name: Rift Valley fever, icd11: "", mesh: D012295, data_type: events, aliases: [rift valley fever, rvf]}
   - {id: west_nile, name: West Nile virus infection, icd11: "", mesh: D014901, data_type: events, aliases: [west nile, west nile virus, west nile fever, west nile virus infection]}
@@ -155,15 +156,15 @@ diseases:
   # Added from pipeline issue #1 (names seen in official notices). MeSH/ICD codes left blank pending human review.
   - {id: chandipura, name: Chandipura virus infection, icd11: "", mesh: "", data_type: events, aliases: [chandipura, chandipura virus, acute encephalitis syndrome due to chandipura virus]}
   - {id: chapare, name: Chapare haemorrhagic fever, icd11: "", mesh: "", data_type: events, aliases: [chapare haemorrhagic fever, chapare hemorrhagic fever, chapare virus]}
-  - {id: enterovirus, name: Enterovirus infection, icd11: "", mesh: "", data_type: events, aliases: [enterovirus infection, enterovirus, echovirus 11, enterovirus-echovirus 11 infection]}
-  - {id: hiv, name: HIV infection (outbreak reports only), icd11: "", mesh: "", data_type: events, aliases: [hiv, hiv cases, hiv infection]}
+  - {id: enterovirus, name: Enterovirus infection, icd11: "", mesh: D004769, data_type: events, aliases: [enterovirus infection, enterovirus, echovirus 11, enterovirus-echovirus 11 infection]}
+  - {id: hiv, name: HIV infection (outbreak reports only), icd11: "", mesh: D015658, data_type: events, aliases: [hiv, hiv cases, hiv infection]}
   - {id: group_a_strep, name: Group A streptococcal infection and scarlet fever, icd11: "", mesh: "", data_type: events, aliases: [scarlet fever, group a streptococcus, invasive group a streptococcus, invasive group a streptococcus infection, igas]}
   - {id: salmonellosis, name: Salmonellosis (non-typhoidal), icd11: "", mesh: "", data_type: events, aliases: [salmonellosis, salmonella typhimurium, non-typhoidal salmonella, salmonella enteritidis]}
-  - {id: paratyphoid, name: Paratyphoid fever, icd11: "", mesh: "", data_type: events, aliases: [paratyphoid, paratyphoid fever]}
-  - {id: psittacosis, name: Psittacosis, icd11: "", mesh: "", data_type: events, aliases: [psittacosis, chlamydia psittaci]}
-  - {id: rmsf, name: Rocky Mountain spotted fever, icd11: "", mesh: "", data_type: events, aliases: [rocky mountain spotted fever, rickettsia rickettsii]}
+  - {id: paratyphoid, name: Paratyphoid fever, icd11: "", mesh: D010284, data_type: events, aliases: [paratyphoid, paratyphoid fever]}
+  - {id: psittacosis, name: Psittacosis, icd11: "", mesh: D009956, data_type: events, aliases: [psittacosis, chlamydia psittaci]}
+  - {id: rmsf, name: Rocky Mountain spotted fever, icd11: "", mesh: D012373, data_type: events, aliases: [rocky mountain spotted fever, rickettsia rickettsii]}
   - {id: shamonda, name: Shamonda virus infection, icd11: "", mesh: "", data_type: events, aliases: [shamonda virus, shamonda]}
-  - {id: western_equine_encephalitis, name: Western equine encephalitis, icd11: "", mesh: "", data_type: events, aliases: [western equine encephalitis]}
+  - {id: western_equine_encephalitis, name: Western equine encephalitis, icd11: "", mesh: D020241, data_type: events, aliases: [western equine encephalitis]}
   - {id: klebsiella, name: Klebsiella pneumoniae infection (hypervirulent or resistant strains), icd11: "", mesh: "", data_type: events, aliases: [hypervirulent klebsiella pneumoniae, klebsiella pneumoniae]}
 # Notice names a person has reviewed and decided to leave under "Other / unclassified": syndromes with no named
 # disease, undiagnosed illness, mixed-pathogen summaries and non-infectious events. They are matched exactly (after

@@ -385,7 +385,7 @@
   "disease.reconcile": "Sources overlap in {overlaps} country-periods and disagree in {n}.",
   "disease.ids": "Identifiers",
   "disease.idBlank": "left blank (no clear one-to-one mapping)",
-  "disease.idsNote": "Identifiers are filled only where the mapping is clear, and are flagged for human review.",
+  "disease.idsNote": "Identifiers are filled only where one entry fits the disease. Checked on 26 December 2026 against the MeSH database and published ICD-11 lists.",
   "outbreaks.title": "Reported outbreaks",
   "outbreaks.lead": "Every event in official notices from the sources this site reads, grouped into one timeline per event.",
   "outbreaks.count": "{n, plural, one {# event} other {# events}}",
