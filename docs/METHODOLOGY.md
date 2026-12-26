@@ -225,6 +225,8 @@ flagged up to about 4 in 100 periods, so a single flag means little. "Recent" fl
   and death counts, with the sentence and the definition. A reading is published as a number only when a person has confirmed or
   corrected it in `config/count_reviews.yaml`. Until then the page gives the sentence. A reviewed figure states the countries it
   covers (`scope`) and the day it refers to (`data_as_of`).
+- **Cases newly reported** (`checked_total_difference` v1): the difference between two checked totals with the same definition, the same countries and a
+  stated day each. It counts reports, not onsets, and is not given where one of these differs.
 - **What WHO says** (`who_statement_review` v1): up to three sentences per outbreak, on risk, emergency status and travel, copied unchanged
   from WHO notices by a person into `config/who_statements.yaml`. The build stops when a sentence is not in its notice.
 - **State per country** (`country_status_review` v1): ongoing, waiting period, imported cases only, declared over, or not read, entered by

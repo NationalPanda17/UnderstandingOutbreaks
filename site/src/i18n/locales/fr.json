@@ -2256,5 +2256,13 @@
  "map.unplacedAnd": "Raison : l’avis ne nomme aucun lieu, ou en nomme un que ce site n’a pas pu reconnaître.",
  "flu.samples": "{n} échantillons testés",
  "map.few": "moins de 100 échantillons",
- "sample.eventCounts": "Chiffres vérifiés d’un événement dans le temps"
+ "sample.eventCounts": "Chiffres vérifiés d’un événement dans le temps",
+ "disease.values": "Valeurs déclarées : {metric}",
+ "newly.title": "Cas nouvellement déclarés entre les avis",
+ "newly.span": "D’un total vérifié au suivant",
+ "newly.n": "Nouveaux",
+ "newly.days": "Jours",
+ "newly.note": "Calculé par ce site : le total le plus récent moins le précédent, avec la même définition et les mêmes pays. Ce sont des cas nouvellement déclarés, pas des cas survenus pendant la période. Des corrections de la source peuvent rendre un chiffre trop élevé ou trop faible.",
+ "newly.fewer": "Moins qu’avant : la source a réduit son total",
+ "outbreak.sourceName": "Nom employé dans les avis : {name}"
 }

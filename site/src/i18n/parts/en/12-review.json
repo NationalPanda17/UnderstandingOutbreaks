@@ -66,5 +66,13 @@
   "map.unplacedAnd": "Why: the notice names no place, or names one this site could not match.",
   "flu.samples": "{n} samples tested",
   "map.few": "fewer than 100 samples",
-  "sample.eventCounts": "Checked figures of one event over time"
+  "sample.eventCounts": "Checked figures of one event over time",
+  "disease.values": "Reported values: {metric}",
+  "newly.title": "Cases newly reported between notices",
+  "newly.span": "From one checked total to the next",
+  "newly.n": "New",
+  "newly.days": "Days",
+  "newly.note": "Calculated by this site: the later total minus the earlier one, with the same definition and countries. These are cases newly reported, not cases that began in the period. Later corrections by the source can make a figure too high or too low.",
+  "newly.fewer": "Fewer than before: the source lowered its total",
+  "outbreak.sourceName": "The notices call it: {name}"
 }

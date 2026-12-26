@@ -2256,5 +2256,13 @@
  "map.unplacedAnd": "Motivo: el aviso no nombra ningún lugar, o nombra uno que este sitio no pudo identificar.",
  "flu.samples": "{n} muestras analizadas",
  "map.few": "menos de 100 muestras",
- "sample.eventCounts": "Cifras verificadas de un evento a lo largo del tiempo"
+ "sample.eventCounts": "Cifras verificadas de un evento a lo largo del tiempo",
+ "disease.values": "Valores notificados: {metric}",
+ "newly.title": "Casos notificados de nuevo entre avisos",
+ "newly.span": "De un total verificado al siguiente",
+ "newly.n": "Nuevos",
+ "newly.days": "Días",
+ "newly.note": "Calculado por este sitio: el total posterior menos el anterior, con la misma definición y los mismos países. Son casos notificados de nuevo, no casos que comenzaron en el período. Las correcciones posteriores de la fuente pueden hacer que una cifra sea demasiado alta o baja.",
+ "newly.fewer": "Menos que antes: la fuente redujo su total",
+ "outbreak.sourceName": "Nombre usado en los avisos: {name}"
 }

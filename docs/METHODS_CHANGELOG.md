@@ -40,7 +40,8 @@ outline. `gazetteer_match` v3 matches the longest place name first. Influenza pe
 ## 2026-12-26 — State per country and WHO statements, entered by a person
 <!-- type: methodology -->
 
-`country_status_review` v1 and `who_statement_review` v1 (new), described in the methodology.
+`country_status_review` v1 and `who_statement_review` v1 (new), described in the methodology. `checked_total_difference` v1 (new) lists the cases
+newly reported from one checked total to the next.
 
 ## 2026-12-26 — Outbreak places read from lists, districts added, background sentences ignored
 <!-- type: methodology -->

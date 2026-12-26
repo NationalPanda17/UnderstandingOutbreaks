@@ -2256,5 +2256,13 @@
  "map.unplacedAnd": "Grund: Die Meldung nennt keinen Ort oder einen Ort, den diese Website nicht zuordnen konnte.",
  "flu.samples": "{n} Proben getestet",
  "map.few": "weniger als 100 Proben",
- "sample.eventCounts": "Geprüfte Zahlen eines Ereignisses im Zeitverlauf"
+ "sample.eventCounts": "Geprüfte Zahlen eines Ereignisses im Zeitverlauf",
+ "disease.values": "Gemeldete Werte: {metric}",
+ "newly.title": "Zwischen den Meldungen neu gemeldete Fälle",
+ "newly.span": "Von einer geprüften Gesamtzahl zur nächsten",
+ "newly.n": "Neu",
+ "newly.days": "Tage",
+ "newly.note": "Von dieser Website berechnet: die spätere Gesamtzahl minus die frühere, mit derselben Definition und denselben Ländern. Es sind neu gemeldete Fälle, nicht Fälle, die in diesem Zeitraum begonnen haben. Spätere Korrekturen der Quelle können eine Zahl zu hoch oder zu niedrig machen.",
+ "newly.fewer": "Weniger als zuvor: Die Quelle hat ihre Gesamtzahl gesenkt",
+ "outbreak.sourceName": "Name in den Meldungen: {name}"
 }

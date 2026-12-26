@@ -163,6 +163,30 @@ export function NoticeDots({ reports, sources }: { reports: any[]; sources: Reco
   );
 }
 
+/** Differences between checked totals that count the same thing: same definition, same countries, and a stated day for each.
+ *  Where one of these changes or is missing, no difference is given. */
+export function newlyReported(reports: any[]): { from: string; to: string; n: number; days: number }[] {
+  const out: { from: string; to: string; n: number; days: number }[] = [];
+  const cs = reports.map((r) => r.counts?.cases).filter((c) => c?.review && c.data_as_of).sort((a, b) => (a.data_as_of < b.data_as_of ? -1 : 1));
+  for (let i = 1; i < cs.length; i++) {
+    const a = cs[i - 1]; const b = cs[i]; const days = Math.round((Date.parse(b.data_as_of) - Date.parse(a.data_as_of)) / 86400000);
+    if (days > 0 && a.case_definition === b.case_definition && (a.scope ?? []).join() === (b.scope ?? []).join()) out.push({ from: a.data_as_of, to: b.data_as_of, n: b.value - a.value, days });
+  }
+  return out;
+}
+
+function NewlyReported({ reports }: { reports: any[] }) {
+  const rows = newlyReported(reports);
+  if (!rows.length) return null;
+  return (
+    <details class="more" data-testid="newly-reported"><summary>{t('newly.title')}</summary>
+      <p class="small">{t('newly.note')}</p>
+      <div class="tablewrap full" tabIndex={0}><table class="data"><thead><tr><th scope="col">{t('newly.span')}</th><th scope="col" class="n">{t('newly.n')}</th><th scope="col" class="n">{t('newly.days')}</th></tr></thead>
+        <tbody>{rows.slice().reverse().map((r) => <tr key={r.to}><th scope="row">{date(r.from)} – {date(r.to)}</th><td class="n">{num(r.n)}{r.n < 0 && <div class="small muted">{t('newly.fewer')}</div>}</td><td class="n">{num(r.days)}</td></tr>)}</tbody></table></div>
+    </details>
+  );
+}
+
 /** What a notice states, in its own words: one sentence, or two when cases and deaths are in different ones. */
 function Stated({ r }: { r: any }) {
   const q = [r.counts?.cases, r.counts?.deaths].filter(Boolean).map((c: any) => (c.sentence ?? c.quote) as string);
@@ -339,6 +363,7 @@ export function Outbreak({ id }: { id: string }) {
   return (
     <>
       <div class="row"><h1>{title}</h1><WatchButton item={{ kind: 'event', event: id }} /></div>
+      {e.name_in_source && e.name_in_source.toLowerCase() !== diseaseName(core, e.disease).toLowerCase() && <p class="sub" data-testid="source-name">{t('outbreak.sourceName', { name: e.name_in_source })}</p>}
       {elsewhere.length > 0 && <p class="sub" data-testid="also-in">{t('event.alsoIn', { places: elsewhere.map((c) => placeName(core, c)).join(', ') })}</p>}
       {past && !past.row && <p class="notice" role="note">{t('pin.eventBefore', { id: snapLabel(route.snapshot!) })}</p>}
       <p><StatusBadge e={briefE} /> <span class="badge ev">{t('badge.event')}</span> <SourceChip prov={prov} /></p>
@@ -363,6 +388,7 @@ export function Outbreak({ id }: { id: string }) {
           <section class="card">
             <h2>{t('outbreak.timeline')}</h2>
             <NoticeDots reports={e.reports as any[]} sources={core.sources} />
+            <NewlyReported reports={e.reports} />
             <ol class="list">
               {(e.reports as any[]).slice().reverse().map((r) => (
                 <li key={r.report_id}>

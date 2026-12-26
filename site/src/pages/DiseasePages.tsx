@@ -141,7 +141,7 @@ export function DiseasePage({ id }: { id: string }) {
           <RecentReports disease={id} />
           <CountrySpread disease={id} />
           <section class="card">
-            <header><h2>{t('disease.top', { metric: mapMetricLabel(core, id, o.method.window_periods, o.period_type) })}</h2>
+            <header><h2>{t(byName ? 'disease.values' : 'disease.top', { metric: mapMetricLabel(core, id, o.method.window_periods, o.period_type) })}</h2>
               <SourceChip compact prov={{ title: t('disease.top', { metric: mapMetricLabel(core, id, o.method.window_periods, o.period_type) }), origin: 'site-derived', sourceIds: o.source_ids, asOf: meta.retrieved_at?.slice(0, 10) ?? null, snapshotId: route.snapshot ?? o.snapshot_id, series: [{ skey: o.skey }], method: { name: o.method.name, version: o.method.version, params: { window_periods: o.method.window_periods } } }} /></header>
             <p class="sub">{periodLabel(o.anchor, o.period_type)} · {t(byName ? 'disease.alphabetical' : 'disease.topCaveat')}</p>
             <div class="tablewrap" tabIndex={0}><table class="data">

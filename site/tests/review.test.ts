@@ -10,7 +10,7 @@ import { loadLocale, t } from '../src/lib/i18n';
 import type { Prov } from '../src/lib/prov';
 import { AppCtx } from '../src/components/SourceChip';
 import { CfrNote, EventRow, EventSummary, Unplaced, eventPlaces, ongoingIn, openOutcomes } from '../src/components/Events';
-import { CountryStatus, NoticeDots } from '../src/pages/OutbreakPages';
+import { CountryStatus, NoticeDots, newlyReported } from '../src/pages/OutbreakPages';
 import { rankedPlaces } from '../src/pages/DiseasePages';
 import fixture from './fixtures/events.json';
 
@@ -106,6 +106,16 @@ describe('the notice timeline', () => {
   it('draws no break where one definition is used throughout', () => {
     const same = ebola.reports.filter((r: any) => r.counts?.cases?.case_definition === 'confirmed');
     expect(draw(h(NoticeDots, { reports: same, sources: core.sources as any })).querySelector('[data-testid="definition-break"]')).toBeNull();
+  });
+});
+
+describe('newly reported cases', () => {
+  const c = (data_as_of: string | null, value: number, o = {}) => ({ counts: { cases: { data_as_of, value, case_definition: 'confirmed', scope: ['COD'], review: { action: 'confirmed' }, ...o } } });
+  it('subtracts only totals that count the same thing', () => {
+    expect(newlyReported([c('2026-11-03', 10668), c('2026-11-17', 11613)])).toEqual([{ from: '2026-11-03', to: '2026-11-17', n: 945, days: 14 }]);
+    expect(newlyReported([c('2026-05-27', 906, { case_definition: 'suspected' }), c('2026-06-06', 515)])).toEqual([]);
+    expect(newlyReported([c('2026-11-03', 5), c('2026-11-17', 9, { scope: ['COD', 'UGA'] })])).toEqual([]);
+    expect(newlyReported([c(null, 5), c('2026-11-17', 9), c('2026-11-20', 9, { review: undefined })])).toEqual([]);
   });
 });
 
