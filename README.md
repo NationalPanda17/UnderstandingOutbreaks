@@ -7,6 +7,7 @@ down to individual outbreaks, with every number traceable to its original source
 system, not an early-warning service, not a forecasting service, and not medical advice. Automated signal flags are
 informational labels, not alerts. The simulation sandbox is an educational tool and never describes a real outbreak.
 
+- Code: all rights reserved (`LICENSE`). It can be read here, and may not be reused.
 - Written content: CC BY 4.0 (`LICENSE-CONTENT.md`). Data: each source keeps its own license.
 - No tracking, no analytics, no accounts, no cookies, no server-side runtime, no third-party requests from the browser.
 

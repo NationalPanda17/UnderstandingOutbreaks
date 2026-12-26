@@ -1,0 +1,11 @@
+Copyright 2026 Understanding Outbreaks contributors. All rights reserved.
+
+This applies to the source code in this repository: programs, scripts, tests, style sheets, workflows and configuration.
+
+The code is published so that readers can see how the figures on understandingoutbreaks.com are made. No permission is given to
+copy, change, distribute or use it, in whole or in part, beyond what the law or GitHub's Terms of Service allow.
+
+Written content has its own license: see LICENSE-CONTENT.md. Data keeps the license of the source it came from: see
+config/sources.yaml. Third-party components keep their own licenses.
+
+Questions and requests: contact@understandingoutbreaks.com

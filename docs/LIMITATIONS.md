@@ -69,8 +69,8 @@
 - Cloudflare's Browser Integrity Check answers some programs with 403, among them Python's own `urllib`. The published examples send a name that
   is accepted, and the live-site health check tries the names that pandas and R send. To let every program read the data: Cloudflare dashboard, the site's zone,
   Rules, Configuration Rules, Create rule; "URI Path starts with /data/"; Browser Integrity Check: Off; Deploy.
-- Named maintainers and a contact address appear on the About page only when set in `config/site.json`
-  (`identity.maintainers`, `identity.contact`, `identity.errorReportUrl`, `repoUrl`). They are empty by default.
+- Named maintainers appear on the About page only when set in `config/site.json`
+  (`identity.maintainers`). None is named. Errors are reported to the address in `identity.contact`.
 
 ## Polio series
 
