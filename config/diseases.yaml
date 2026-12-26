@@ -121,7 +121,7 @@ diseases:
   - {id: lassa, name: Lassa fever, icd11: "", mesh: D007835, data_type: events,
      aliases: [lassa, lassa fever, lassa virus]}
   - {id: avian_influenza, name: Avian and other zoonotic influenza, icd11: "", mesh: "", data_type: events,
-     aliases: ["influenza a(h5)", avian influenza, avian influenza a(h5n1), avian influenza a (h5n1), avian influenza a(h5n6), avian influenza a(h7n9), avian influenza a (h7n9), avian influenza a(h9n2), avian influenza a (h9n2), avian influenza a(h5n8), avian influenza a(h3n8), avian influenza a(h10n3), avian influenza a(h5n5), avian influenza a(h5n2), avian influenza a(h5), h5n1, h7n9, h9n2, h5n6, bird flu, influenza a(h5n1), human infection with avian influenza a(h5n1) virus, human infection with avian influenza a(h7n9) virus, human infection with avian influenza a(h5) virus, zoonotic influenza, swine influenza, influenza a(h1n1) variant virus, influenza a(h1n2) variant virus, influenza a(h3n2) variant virus, influenza a (h1n2) variant virus, influenza a (h1n1) variant virus]}
+     aliases: ["influenza a(h5)", avian influenza, avian influenza a(h5n1), avian influenza a (h5n1), avian influenza a(h5n6), avian influenza a(h7n9), avian influenza a (h7n9), avian influenza a(h9n2), avian influenza a (h9n2), avian influenza a(h5n8), avian influenza a(h3n8), avian influenza a(h10n3), avian influenza a(h5n5), avian influenza a(h5n2), avian influenza a(h5), h5n1, h7n9, h9n2, h5n6, bird flu, influenza a(h5n1), human infection with avian influenza a(h5n1) virus, human infection with avian influenza a(h7n9) virus, human infection with avian influenza a(h5) virus, zoonotic influenza, swine influenza, influenza a(h1n1) variant virus, influenza a(h1n2) variant virus, influenza a(h3n2) variant virus, influenza a (h1n2) variant virus, influenza a (h1n1) variant virus, influenza a h1n1 variant virus, influenza a h1n2 variant virus, influenza a h3n2 variant virus]}
   - {id: chikungunya, name: Chikungunya, icd11: "", mesh: D065632, data_type: events,
      aliases: [chikungunya, chikungunya fever, chikungunya virus, chikungunya virus disease]}
   - {id: zika, name: Zika virus disease, icd11: "", mesh: D000071243, data_type: events,
@@ -166,6 +166,13 @@ diseases:
   - {id: shamonda, name: Shamonda virus infection, icd11: "", mesh: "", data_type: events, aliases: [shamonda virus, shamonda]}
   - {id: western_equine_encephalitis, name: Western equine encephalitis, icd11: "", mesh: D020241, data_type: events, aliases: [western equine encephalitis]}
   - {id: klebsiella, name: Klebsiella pneumoniae infection (hypervirulent or resistant strains), icd11: "", mesh: "", data_type: events, aliases: [hypervirulent klebsiella pneumoniae, klebsiella pneumoniae]}
+# Notices whose title fits one disease while their text states another. The text is quoted word for word; without the
+# quote in the notice, the entry is not used and an issue is raised.
+reviewed_notices:
+  - report_id: who_don:2022-DON384   # titled "Influenza A(H1N1) - Germany", which is also a seasonal virus
+    disease: avian_influenza
+    quote: "infection with a swine-origin influenza A(H1N1) virus"
+
 # Notice names a person has reviewed and decided to leave under "Other / unclassified": syndromes with no named
 # disease, undiagnosed illness, mixed-pathogen summaries and non-infectious events. They are matched exactly (after
 # case and accent folding), are never mapped to a disease, and no longer raise an "unmapped disease" issue.

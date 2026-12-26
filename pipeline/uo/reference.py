@@ -354,7 +354,7 @@ def build_gazetteer(places: dict, admin1: list[dict], cities: list[dict], admin2
     for c in cities:
         iso3 = iso2to3.get(c["iso2"])
         if iso3 and c["population"] >= 100_000:
-            g_city[iso3].append({"name": c["name"], "ascii": c["ascii"], "geonameid": c["geonameid"],
+            g_city[iso3].append({"name": c["name"], "ascii": c["ascii"], "geonameid": c["geonameid"], "admin1": f"{c['iso2']}.{c['admin1']}",
                                  "lon": round(c["lon"], 3), "lat": round(c["lat"], 3), "population": c["population"]})
     # Districts get a position the same way: from their cities. A district without a listed city cannot be placed.
     in_district: dict = defaultdict(list)

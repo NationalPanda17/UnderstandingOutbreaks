@@ -3,6 +3,14 @@
 Versioned log of method changes. Each entry starts with `## YYYY-MM-DD — title`. Method versions appear in every trace
 panel and export, so a change here must come with a version bump in the code.
 
+## 2026-12-26 — Cities named with their region, and two influenza notices
+<!-- type: methodology -->
+
+`gazetteer_match` v4 also places a city when a notice puts the cases "in Urumqi, Xinjiang": a city followed by the region it lies in. Before, the
+outbreak of MERS in China in December 2026 stood at the centre of the country. Two notices about people infected with swine-origin influenza
+viruses (Brazil 2023, Germany 2022) moved from seasonal influenza to avian and other zoonotic influenza. The German
+one has a title that fits both, so a person's reading of its text decides (`reviewed_notices` in `config/diseases.yaml`).
+
 ## 2026-12-26 — Counts from notices need a person's check
 <!-- type: methodology -->
 
