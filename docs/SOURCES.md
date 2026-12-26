@@ -127,14 +127,13 @@ No second-level (district) gazetteer is bundled, so `admin2` precision is never 
 | Natural Earth | Public domain | verified-live | yes |
 | GeoNames | CC BY 4.0 | verified-live | yes |
 
-## Identifiers flagged for human review
+## Disease identifiers
 
-`config/diseases.yaml` carries ICD-11 and MeSH identifiers only where the mapping was judged clear, and leaves the
-rest blank. **They were entered from memory, not looked up live, and all need checking**: ICD-11 `RA01` (COVID-19),
-`1E71` (mpox), `1F03` (measles), `1A00` (cholera), `1C81` (poliomyelitis), `1C17` (diphtheria); MeSH `D007251`
-(influenza), `D000086382` (COVID-19), `D045908` (mpox), `D008457` (measles), `D002771` (cholera), `D003715` (dengue),
-`D011051` (polio), `D019142` (Ebola), `D008379` (Marburg), `D007835` (Lassa), `D065632` (chikungunya), `D000071243`
-(Zika), `D015004` (yellow fever), `D008581` (meningitis), `D004165` (diphtheria) and the others in the file.
+`config/diseases.yaml` carries ICD-11 and MeSH identifiers only where one entry fits the disease, and leaves the rest blank. They
+were first entered from memory. On 2026-12-26 all 31 MeSH identifiers were compared with the label in the National Library of
+Medicine's database (`id.nlm.nih.gov`) and all six ICD-11 codes (`RA01`, `1E71`, `1F03`, `1A00`, `1C81`, `1C17`) with published ICD-11
+lists. All were right. Seven MeSH identifiers were added for diseases whose name matches one descriptor. Nipah, MERS and
+Oropouche have no descriptor of their own and stay blank.
 Influenza and dengue have no single ICD-11 code and are blank.
 
 ## Simulation presets and references (all flagged for human review)

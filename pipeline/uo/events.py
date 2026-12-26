@@ -43,7 +43,7 @@ PLACE_METHOD = {"name": "title_place", "version": "2"}
 # Event cards show a case or death count only when it can be read as one number: at most this many countries,
 # and a stated case definition. Otherwise the figures stay on the event page, each with its quoted source phrase.
 COUNT_HEADLINE_MAX_COUNTRIES = 3
-GEOCODE_METHOD = {"name": "gazetteer_match", "version": "1"}
+GEOCODE_METHOD = {"name": "gazetteer_match", "version": "2"}
 SUMMARY_METHOD = {"name": "template_summary", "version": "1"}
 COUNT_METHOD = {"name": "regex_count_extraction", "version": "2"}
 # A figure is attributed to one country only when the sentence that states it names that country and no other.
@@ -55,7 +55,20 @@ INCREMENT_CUE_RX = re.compile(r"\b(additional|new|further|another|more|increase 
 CAPTION_CUE_RX = re.compile(r"\b(figure|table|map|distribution of|epidemic curve|source:)\b", re.I)
 YEAR_RX = re.compile(r"\b(19\d{2}|20\d{2})\b")
 NO_RECENT_UPDATE_DAYS = 90
-ADMIN_WORDS = r"(?:Province|Region|State|District|County|Governorate|Department|Prefecture|Oblast|Division|Zone|Territory)"
+# Words that say what kind of place a name is. The second group is used for districts too; the first never is.
+FIRST_LEVEL = r"(?:provinces?|regions?|states?|governorates?|departments?|prefectures?|oblasts?|divisions?|territor(?:y|ies))"
+SECOND_LEVEL = r"(?:(?:health )?(?:districts?|zones?)|count(?:y|ies)|municipalit(?:y|ies)|communes?)"
+_WORD = r"[A-ZÀ-ÖØ-Þ][\w'’\-]*"
+_NAME = rf"{_WORD}(?:[ -](?:{_WORD}|of|de|del|du|da|do|la|el|al)(?=[ ,.;:)(-]|$))*"
+_ITEM = rf"{_NAME}(?:\s*\([^()]{{0,40}}\))?"
+_LIST = rf"{_ITEM}(?:(?:,\s*(?:and\s+)?|\s+and\s+){_ITEM})*"
+_UNIT = rf"(?P<unit>(?i:{FIRST_LEVEL}|{SECOND_LEVEL}))"
+# "Jagtial and Karimnagar districts" / "the States of Hamburg and Schleswig-Holstein" / "eight provinces: Ituri, Tshopo"
+PLACE_LISTS = [re.compile(rf"(?P<list>{_LIST})\s+{_UNIT}\b(?!\s+(?:Public|Health|Department|Ministry|University|Laborator|Hospital|Institute|Government|Part))"),
+               re.compile(rf"\b{_UNIT}\s+of\s+(?:the\s+)?(?P<of>{_LIST})"),
+               re.compile(rf"\b{_UNIT}[^.:;()]{{0,60}}[:(]\s*(?P<list>{_LIST})")]
+# Sentences about earlier years, other outbreaks or where a disease might go do not say where this one is.
+BACKGROUND_RX = re.compile(r"\b(?:since (?:19|20)\d\d|historically|history of|in the past|endemic|previous(?:ly)? (?:reported|affected|documented)? ?outbreaks?|risk of|could|might|neighbou?ring|bordering|recommend\w*|advis\w*)\b", re.I)
 
 
 def strip_html(s: str | None) -> str:
@@ -285,6 +298,7 @@ class Geocoder:
     def __init__(self, places: dict, aliases_doc: dict, gazetteer: dict):
         self.places = places
         self.gaz = gazetteer
+        self._index: dict = {}
         names: list[tuple[str, str]] = []
         for iso3, p in places.items():
             names.append((fold(p["name"]), iso3))
@@ -321,43 +335,85 @@ class Geocoder:
             f = rx.sub(" ", f)
         return re.sub(r"\b(?:and|the)\b|[\s,.&]+", " ", f).strip()
 
-    def locate(self, countries: list[str], text: str) -> list[dict]:
-        """Derived locations with explicit precision. Sub-national matches need an administrative keyword next to the name."""
-        locs = []
-        ftext = fold(text)
+    def _find(self, name: str, countries: list[str], districts: bool) -> tuple[str, str, dict] | None:
+        """(iso3, precision, gazetteer entry) for a name that fits exactly one region (or, when called a district, one district) of these countries."""
+        words = name.split()
+        for k in range(len(words)):      # "In Ituri" at the start of a sentence: drop words from the left until a name fits
+            f = " ".join(re.sub(r"[-’']", " ", fold(" ".join(words[k:]))).split())
+            forms = {f, re.sub(r"\bnord\b", "north", re.sub(r"\bsud\b", "south", f))}
+            if len(f) < 4:
+                return None
+            for level in ("admin2", "admin1") if districts else ("admin1",):
+                hits = {(c, e["geonameid"]): e for c in countries for g in forms for e in self.index(level).get(c, {}).get(g, [])}
+                if len(hits) == 1:
+                    (iso3, _), e = next(iter(hits.items()))
+                    return iso3, level, e
+                if hits:
+                    return None          # two places share the name: not guessed
+        return None
+
+    def index(self, level: str) -> dict[str, dict[str, list[dict]]]:
+        """country -> plain name -> gazetteer entries, without generic words ("Al Mayadin District" is "al mayadin")."""
+        if level not in self._index:
+            out: dict = {}
+            for iso3, rows in (self.gaz.get(level) or {}).items():
+                t = out.setdefault(iso3, {})
+                for e in rows:
+                    for nm in {e["name"], e["ascii"]}:
+                        f = " ".join(re.sub(r"[-’']", " ", fold(nm)).split())
+                        for g in {f, re.sub(rf"^(?:{FIRST_LEVEL}|{SECOND_LEVEL}) (?:of |de )?|\s(?:{FIRST_LEVEL}|{SECOND_LEVEL})$", "", f)}:
+                            if e not in t.setdefault(g, []):
+                                t[g].append(e)
+            self._index[level] = out
+        return self._index[level]
+
+    def locate(self, countries: list[str], text: str, year: int | None = None) -> list[dict]:
+        """Derived locations with explicit precision (``gazetteer_match`` v2).
+
+        A region or district is placed only when the notice calls it one ("Ituri and Tshopo provinces", "districts of A and B",
+        "eight provinces: A, B and C"), its name fits exactly one place of the countries the notice is about, and the sentence is not
+        background: about an earlier year, another outbreak, or where the disease could go. A place that shares its country's name
+        needs the word after it ("Mexico State"), because "a region of Mexico" is any region.
+        """
+        locs, common = [], {"method": GEOCODE_METHOD["name"], "method_version": GEOCODE_METHOD["version"]}
         for iso3 in countries:
             p = self.places.get(iso3)
             if not p or not p.get("centroid"):
-                locs.append({"iso3": iso3, "precision": "country", "lon": None, "lat": None, "name": p["name"] if p else iso3,
-                             "method": GEOCODE_METHOD["name"], "method_version": GEOCODE_METHOD["version"],
+                locs.append({"iso3": iso3, "precision": "country", "lon": None, "lat": None, "name": p["name"] if p else iso3, **common,
                              "source_ids": ["geonames"], "note": "no boundary centroid available"})
+            else:
+                locs.append({"iso3": iso3, "precision": "country", "lon": p["centroid"][0], "lat": p["centroid"][1], "name": p["name"], **common,
+                             "source_ids": ["naturalearth", "geonames"], "gazetteer_ref": f"country:{iso3}"})
+        located = [c for c in countries if (self.places.get(c) or {}).get("centroid")]
+        country_names = {n for n, _ in self.country_names}
+        found: dict = {}
+        for sent in SENTENCE_RX.split(text):
+            if BACKGROUND_RX.search(sent) or EARLIER_OUTBREAK_RX.search(sent) or (year and any(int(y) < year for y in YEAR_RX.findall(sent))):
                 continue
-            locs.append({"iso3": iso3, "precision": "country", "lon": p["centroid"][0], "lat": p["centroid"][1],
-                         "name": p["name"], "method": GEOCODE_METHOD["name"], "method_version": GEOCODE_METHOD["version"],
-                         "source_ids": ["naturalearth", "geonames"], "gazetteer_ref": f"country:{iso3}"})
-            for a in self.gaz.get("admin1", {}).get(iso3, []):
-                for nm in {fold(a["name"]), fold(a["ascii"])}:
-                    if len(nm) < 5:
-                        continue
-                    aw = ADMIN_WORDS.lower()
-                    if re.search(r"(?<![a-z])" + re.escape(nm) + r"\s+" + aw + r"(?![a-z])", ftext) or \
-                            re.search(aw + r"\s+of\s+" + re.escape(nm) + r"(?![a-z])", ftext):
-                        locs.append({"iso3": iso3, "precision": "admin1", "lon": a["lon"], "lat": a["lat"], "name": a["name"],
-                                     "admin1_code": a["code"], "method": GEOCODE_METHOD["name"],
-                                     "method_version": GEOCODE_METHOD["version"], "source_ids": ["geonames"],
-                                     "gazetteer_ref": f"geonames:{a['geonameid']}",
-                                     "note": "position is the population-weighted centre of listed cities in this unit"})
-                        break
-            for c in self.gaz.get("cities", {}).get(iso3, []):
-                nm = fold(c["ascii"])
-                if len(nm) < 5:
-                    continue
-                if re.search(r"(?:city|town|municipality) of " + re.escape(nm) + r"(?![a-z])", ftext) or \
-                        re.search(r"(?<![a-z])" + re.escape(nm) + r" (?:city|town|municipality)(?![a-z])", ftext):
-                    locs.append({"iso3": iso3, "precision": "point", "lon": c["lon"], "lat": c["lat"], "name": c["name"],
-                                 "method": GEOCODE_METHOD["name"], "method_version": GEOCODE_METHOD["version"],
-                                 "source_ids": ["geonames"], "gazetteer_ref": f"geonames:{c['geonameid']}",
-                                 "note": "city named in the notice; the position is the city, not a case location"})
+            for rx in PLACE_LISTS:
+                for m in rx.finditer(sent):
+                    districts = bool(re.fullmatch(SECOND_LEVEL, m.group("unit"), re.I))
+                    names = m.groupdict().get("list") or m.groupdict().get("of") or ""
+                    for name in re.split(r",\s*(?:and\s+)?|\s+and\s+", re.sub(r"\s*\([^()]*\)", "", names)):
+                        if "of" in m.re.groupindex and fold(name) in country_names:
+                            continue
+                        # "Al-Mayadin District, Deir Ez Zor Governorate": the first name brings its own word
+                        own = re.fullmatch(rf"(.+?)\s+(?i:({FIRST_LEVEL})|({SECOND_LEVEL}))", name.strip())
+                        hit = self._find(own.group(1), located, bool(own.group(3))) if own else self._find(name.strip(), located, districts)
+                        if hit:
+                            found.setdefault((hit[0], hit[1], hit[2]["geonameid"]), hit)
+            fs = fold(sent)
+            for iso3 in located:
+                for c in self.gaz.get("cities", {}).get(iso3, []):
+                    nm = fold(c["ascii"])
+                    if len(nm) >= 5 and nm in fs and (re.search(r"(?:city|town|municipality) of " + re.escape(nm) + r"(?![a-z])", fs)
+                                                      or re.search(r"(?<![a-z])" + re.escape(nm) + r" (?:city|town|municipality)(?![a-z])", fs)):
+                        found.setdefault((iso3, "point", c["geonameid"]), (iso3, "point", c))
+        for iso3, precision, e in found.values():
+            locs.append({"iso3": iso3, "precision": precision, "lon": e["lon"], "lat": e["lat"], "name": e["name"], **({"admin1_code": e["code"]} if precision == "admin1" else {}),
+                         **({"admin2_code": e["code"]} if precision == "admin2" else {}), **common, "source_ids": ["geonames"], "gazetteer_ref": f"geonames:{e['geonameid']}",
+                         "note": "city named in the notice; the position is the city, not a case location" if precision == "point"
+                         else "position is the population-weighted centre of listed cities in this unit"})
         return locs
 
 
@@ -438,6 +494,27 @@ def extract_counts(text: str) -> dict:
         out["deaths"] = {"value": _to_int(m.group(1)), "quote": _clip(text, m.start(), m.end()),
                          "method": COUNT_METHOD["name"], "method_version": COUNT_METHOD["version"]}
     return out
+
+
+WORD_NUMBERS = {w: i for i, w in enumerate("one two three four five six seven eight nine ten eleven twelve".split(), 1)} | {"a": 1, "an": 1, "a single": 1, "single": 1}
+WORD_CASES_RX = re.compile(r"\b(?:notified|informed|reported|confirmed|identified|detected|involves)\b[^.;]{0,90}?\b(?P<n>a single|" + "|".join(sorted(WORD_NUMBERS, key=len, reverse=True)) + r")\s+"
+                           r"(?P<adj>(?:(?:human|autochthonous|locally acquired|imported|new|(?:laboratory|PCR)[- ]confirmed|laboratory|confirmed|suspected|probable|fatal)\s+){0,4})cases?\b", re.I)
+
+
+def suggest_count(text: str, published: str) -> dict | None:
+    """A case count a notice writes as a word ("notified WHO of seven laboratory-confirmed cases"), for a person to check.
+
+    Never published by itself: small words are easy to misread ("a case of" can be one of several). Only sentences about this
+    outbreak are read."""
+    year = int(str(published)[:4])
+    for sent in SENTENCE_RX.split(text):
+        if BACKGROUND_RX.search(sent) or EARLIER_OUTBREAK_RX.search(sent) or any(int(y) < year for y in YEAR_RX.findall(sent)):
+            continue
+        m = WORD_CASES_RX.search(sent)
+        if m:
+            kinds = [k for k in ("confirmed", "probable", "suspected") if k in m.group("adj").lower()]
+            return {"value": WORD_NUMBERS[m.group("n").lower()], "case_definition": kinds[0] if len(kinds) == 1 else "unknown", "quote": sent.strip()[:320]}
+    return None
 
 
 SENTENCE_RX = re.compile(r"(?<=[.;!?])\s+(?=[A-Z(\"“])")
@@ -720,8 +797,9 @@ def normalize_reports(reports: list[dict], normalizer: DiseaseNormalizer, geocod
             countries = geocoder.countries(r["countries_hint"])
         r["countries"] = countries
         r["scope"] = "country" if countries else "multi-country or global (no single country named in the title)"
-        r["locations"] = geocoder.locate(countries, r["text"])
+        r["locations"] = geocoder.locate(countries, r["text"], int(str(r["published"])[:4]))
         r["counts"] = extract_counts(r["text"])
+        r["count_suggestion"] = None if "cases" in r["counts"] else suggest_count(r["text"], r["published"])
         r["country_counts"] = (extract_country_counts(r["text"], countries, geocoder, int(str(r["published"])[:4]))
                                if len(countries) > 1 else {})
         if r["report_id"] in by_report:

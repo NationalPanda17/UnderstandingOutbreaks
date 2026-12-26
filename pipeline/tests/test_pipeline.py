@@ -339,7 +339,7 @@ def test_geocoding_precision_is_explicit_and_conservative():
     no_centroid = g.locate(["TUV"], "")
     assert no_centroid[0]["precision"] == "country" and no_centroid[0]["lon"] is None
     for l in with_admin + city:
-        assert l["method"] == "gazetteer_match" and l["method_version"] == "1" and l["source_ids"]
+        assert l["method"] == "gazetteer_match" and l["method_version"] == "2" and l["source_ids"]
 
 
 def test_counts_are_taken_only_from_the_text_with_the_exact_quote():
@@ -1665,3 +1665,53 @@ def test_a_newer_release_is_noticed():
     assert not address_changed({"url": "b?{start}"}, [N(url="a")]) and not address_changed({"release": "V2", "url": "b"}, None)
     assert newer_release(["V1.0", "V1.4", "V1.3.1", "README.md"], "V1.4") is None
     assert newer_release(["V1.4", "V1.4.1", "V1.10"], "V1.4") == "V1.10"
+
+
+# ----------------------------------------------------------------------------- places in notices, counts written as words
+
+def _gaz():
+    a = lambda n, i, name=None: {"name": name or n, "ascii": n, "code": f"X.{i}", "geonameid": str(i), "lon": 1.0, "lat": 2.0, "n_cities": 1}  # noqa: E731
+    return {"admin1": {"IND": [a("Telangana", 1), a("Kerala", 2), a("West Bengal", 3)], "COD": [a("Ituri", 10), a("North Kivu", 11), a("South Kivu", 12), a("Haut-Uele", 13, "Haut-Uélé"), a("Tshopo", 14), a("Sud-Ubangi", 15), a("Nord-Ubangi", 16)],
+                       "DEU": [a("Hamburg", 20), a("Schleswig-Holstein", 21)], "MEX": [a("Mexico", 30, "México"), a("Sonora", 31)], "USA": [a("Washington", 40), a("Idaho", 41)], "SYR": [a("Deir ez-Zor", 50, "Deir ez-Zor Governorate")]},
+            "admin2": {"IND": [a("Jagtial", 101), a("Karimnagar", 102), a("Kozhikode", 103)], "SYR": [a("Al Mayadin District", 150, "Al Mayādīn District")], "USA": [a("Washington County", 140), a("Washington County", 141)]}, "cities": {}}
+
+
+def _places(iso3, text, year=2026):
+    pl = {c: {"name": n, "centroid": [0, 0], "iso2": c[:2]} for c, n in (("IND", "India"), ("COD", "Democratic Republic of the Congo"), ("DEU", "Germany"), ("MEX", "Mexico"), ("USA", "United States"), ("SYR", "Syria"))}
+    return [(l["precision"], l["name"]) for l in E.Geocoder(pl, {}, _gaz()).locate([iso3], text, year)[1:]]
+
+
+@pytest.mark.parametrize("iso3,text,want", [
+    ("IND", "India notified WHO of seven cases, including five deaths, in Jagtial and Karimnagar districts, Telangana State.", ["Jagtial", "Karimnagar", "Telangana"]),
+    ("IND", "Since 2018, India has reported NiV outbreaks in Kerala and West Bengal States.", []),
+    ("IND", "Earlier outbreaks in 2023 affected Kerala State.", []),
+    ("IND", "The Kerala State Health Department confirmed one case.", []),
+    ("DEU", "WHO was notified of five cases from the States of Hamburg and Schleswig-Holstein.", ["Hamburg", "Schleswig-Holstein"]),
+    ("COD", "Confirmed cases have been identified in 69 of 178 health zones across eight provinces: Ituri, Nord Kivu, Haut-Uélé, Tshopo, Sud Kivu, Sud-Ubangi and Nord-Ubangi.", ["Ituri", "North Kivu", "Haut-Uélé", "Tshopo", "South Kivu", "Sud-Ubangi", "Nord-Ubangi"]),
+    ("COD", "Cases have been reported from 36 health zones (HZ) from Ituri (24/36 HZ), North Kivu (11/35 HZ) and South Kivu provinces (1/34 HZ).", ["Ituri", "North Kivu", "South Kivu"]),
+    ("COD", "There is a risk of spread to Tshopo Province.", []),
+    ("MEX", "Cases were reported in the northern region of Mexico.", []),
+    ("MEX", "Cases were reported in Sonora State.", ["Sonora"]),
+    ("USA", "Samples were tested at the Washington State Public Health Laboratory.", []),
+    ("USA", "The patient lives in Washington County.", []),       # two counties share the name
+    ("SYR", "A cluster of four cases was identified in Al-Mayadin District, Deir Ez Zor Governorate.", ["Al Mayādīn District", "Deir ez-Zor Governorate"]),
+])
+def test_places_are_read_from_the_wording_of_real_notices(iso3, text, want):
+    assert sorted(n for _, n in _places(iso3, text)) == sorted(want)
+
+
+def test_districts_are_marked_as_districts():
+    assert ("admin2", "Jagtial") in _places("IND", "Cases were found in Jagtial district.") and ("admin1", "Kerala") in _places("IND", "Cases were found in Kerala State.")
+
+
+@pytest.mark.parametrize("text,want", [
+    ("The Agency notified the World Health Organization of three laboratory-confirmed cases of MERS.", (3, "confirmed")),
+    ("The Focal Point of India notified WHO of seven laboratory-confirmed cases of NiV infection, including five deaths.", (7, "confirmed")),
+    ("The current event involves a single confirmed case, with no secondary transmission.", (1, "confirmed")),
+    ("In 2023, the ministry reported two cases of the disease.", None),
+    ("All three cases were over 50 years of age.", None),
+])
+def test_counts_written_as_words_are_only_suggested(text, want):
+    got = E.suggest_count(text, "2026-12-20")
+    assert (got and (got["value"], got["case_definition"])) == want
+    assert "cases" not in E.extract_counts(text)          # never published as a reading

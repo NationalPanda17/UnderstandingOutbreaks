@@ -3,6 +3,13 @@
 Hand-edited log of corrected errors on the site. Each entry starts with `## YYYY-MM-DD — title`. An optional
 `<!-- type: correction|mapping|pipeline -->` line sets the label shown on the public changelog page.
 
+## 2026-12-26 — Places shown for outbreaks that were not affected
+<!-- type: correction -->
+
+Some notices were placed in regions they mention only in passing. Mexico's Rocky Mountain spotted fever notice of 10 December was
+placed in the State of México because of the words "of Mexico", and India's Nipah notice of 19 December in West Bengal, which it
+names for earlier outbreaks. These places are no longer shown.
+
 ## 2026-12-26 — Earlier dengue figures changed with a new OpenDengue release
 <!-- type: correction -->
 

@@ -165,6 +165,19 @@ def parse_admin1(content: bytes) -> list[dict]:
     return out
 
 
+def parse_admin2(content: bytes) -> list[dict]:
+    out = []
+    for line in content.decode("utf-8").splitlines():
+        p = line.split("\t")
+        if len(p) < 4 or p[0].count(".") < 2:
+            continue
+        iso2, a1, code = p[0].split(".", 2)
+        out.append({"iso2": iso2, "admin1": a1, "code": code, "name": p[1], "ascii": p[2], "geonameid": p[3]})
+    if not out:
+        raise SchemaChange("GeoNames admin2: no rows", expected=["code, name, ascii name, geonameid"], found=[])
+    return out
+
+
 def parse_cities(content: bytes) -> list[dict]:
     with zipfile.ZipFile(io.BytesIO(content)) as z:
         name = next(n for n in z.namelist() if n.endswith(".txt"))
@@ -174,11 +187,11 @@ def parse_cities(content: bytes) -> list[dict]:
         if len(p) < 15:
             raise SchemaChange("GeoNames cities: unexpected column count", expected=["19 tab columns"], found=[str(len(p))])
         out.append({"geonameid": p[0], "name": p[1], "ascii": p[2], "lat": float(p[4]), "lon": float(p[5]),
-                    "iso2": p[8], "admin1": p[10], "population": int(p[14] or 0)})
+                    "iso2": p[8], "admin1": p[10], "admin2": p[11], "population": int(p[14] or 0)})
     return out
 
 
-def build_gazetteer(places: dict, admin1: list[dict], cities: list[dict]) -> dict:
+def build_gazetteer(places: dict, admin1: list[dict], cities: list[dict], admin2: list[dict] | None = None) -> dict:
     """Country, admin-1 and city lookup tables.
 
     Admin-1 coordinates are site-derived: the population-weighted mean position of GeoNames cities (>=15,000
@@ -210,7 +223,20 @@ def build_gazetteer(places: dict, admin1: list[dict], cities: list[dict]) -> dic
         if iso3 and c["population"] >= 100_000:
             g_city[iso3].append({"name": c["name"], "ascii": c["ascii"], "geonameid": c["geonameid"],
                                  "lon": round(c["lon"], 3), "lat": round(c["lat"], 3), "population": c["population"]})
-    return {"admin1": dict(g_admin1), "cities": dict(g_city)}
+    # Districts get a position the same way: from their cities. A district without a listed city cannot be placed.
+    in_district: dict = defaultdict(list)
+    for c in cities:
+        if c.get("admin2"):
+            in_district[(c["iso2"], c["admin1"], c["admin2"])].append(c)
+    g_admin2 = defaultdict(list)
+    for a in admin2 or []:
+        iso3, cs = iso2to3.get(a["iso2"]), in_district.get((a["iso2"], a["admin1"], a["code"]))
+        if not iso3 or not cs:
+            continue
+        w = [max(c["population"], 1) for c in cs]
+        g_admin2[iso3].append({"name": a["name"], "ascii": a["ascii"], "code": f"{a['iso2']}.{a['admin1']}.{a['code']}", "geonameid": a["geonameid"],
+                               "lon": round(sum(c["lon"] * k for c, k in zip(cs, w)) / sum(w), 3), "lat": round(sum(c["lat"] * k for c, k in zip(cs, w)) / sum(w), 3), "n_cities": len(cs)})
+    return {"admin1": dict(g_admin1), "admin2": dict(g_admin2), "cities": dict(g_city)}
 
 
 def haversine_km(a: tuple[float, float], b: tuple[float, float]) -> float:

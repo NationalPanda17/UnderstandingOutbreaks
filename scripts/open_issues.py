@@ -32,7 +32,7 @@ FAILED_TITLE = "[pipeline] Scheduled update failed"
 PAUSED_TITLE = "[pipeline] Updates are paused: the code on main has not passed CI"
 ALARM_TITLE = "[alarm] The live site is not being updated"   # opened by the timer (scheduler/); no new alarm is sent while it is open
 # Kinds that every run reports again while the cause is there, so an issue that is not reported any more is settled.
-REPORTED_EVERY_RUN = {"unmapped-disease", "count-review", "held-change", "event-check", "headline-behind", "backup", "new-release"}
+REPORTED_EVERY_RUN = {"unmapped-disease", "count-review", "held-change", "event-check", "headline-behind", "backup", "new-release", "count-suggestion"}
 
 
 def worth_a_comment(issue: dict, body: str, now: dt.datetime) -> bool:
