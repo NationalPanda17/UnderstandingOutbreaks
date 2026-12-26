@@ -339,7 +339,7 @@ def test_geocoding_precision_is_explicit_and_conservative():
     no_centroid = g.locate(["TUV"], "")
     assert no_centroid[0]["precision"] == "country" and no_centroid[0]["lon"] is None
     for l in with_admin + city:
-        assert l["method"] == "gazetteer_match" and l["method_version"] == "2" and l["source_ids"]
+        assert l["method"] == "gazetteer_match" and l["method_version"] == "3" and l["source_ids"]
 
 
 def test_counts_are_taken_only_from_the_text_with_the_exact_quote():
@@ -1572,7 +1572,8 @@ def test_world_totals_are_compared_among_places_that_reported_both():
     dd = pd.DataFrame([(c, "a", 10.0) for c in "ABCDEF"] + [(c, "b", 20.0) for c in "ABCDEF"] + [("G", "b", 1.0)], columns=["iso3", "period", "value"])
     r = publish.same_places(dd, "b", "a", "previous")
     assert (r["value"], r["other_value"], r["n"]) == (120, 60, 6)
-    assert publish.same_places(pd.concat([dd, pd.DataFrame([("H", "b", 500.0)], columns=dd.columns)]), "b", "a", "previous") is None
+    r = publish.same_places(pd.concat([dd, pd.DataFrame([("H", "b", 500.0)], columns=dd.columns)]), "b", "a", "previous")
+    assert (r["value"], r["n"], r["share"]) == (120, 6, 0.1932)      # a small share is stated, not hidden
 
 
 def test_a_flag_is_new_once_and_a_change_of_method_makes_none_new(tmp_path, monkeypatch):
@@ -1831,3 +1832,112 @@ def test_the_review_files_in_the_repository_can_be_read():
     st, bad2 = RV.read_review_list(core.CONFIG / "who_statements.yaml", "statements")
     assert bad == bad2 == [] and all(r["status"] in RV.COUNTRY_STATUSES for r in rows) and all(s["type"] in RV.STATEMENT_TYPES for s in st)
     assert {r["country"]: r["status"] for r in rows if r["event_id"].startswith("ebola")}["KEN"] == "countdown"   # no declaration, so not "ended"
+
+
+def test_event_tables_count_each_outbreak_once_and_join_on_its_id():
+    from uo import event_tables as T
+    ok = lambda i, f, v: {"report_id": f"who_don:g{i}", "field": f, "action": "confirm", "value": v, "reviewed": "2026-11-12"}  # noqa: E731
+    texts = [("2026-10-01", "As of 28 September 2026, 100 confirmed cases were reported. Cases were reported in Nairobi city."), ("2026-11-01", "120 confirmed cases were reported.")]
+    e, problems = _gate_event(texts, [ok(1, "cases", 100)])
+    e["locations"] = [{"iso3": "KEN", "precision": "country", "name": "Kenya", "lon": 38.0, "lat": 0.5}, {"iso3": "KEN", "precision": "admin1", "name": "A", "lon": 37.0, "lat": 1.0, "admin1_code": "KE.01"},
+                      {"iso3": "KEN", "precision": "admin1", "name": "B", "lon": 36.0, "lat": 1.0, "admin1_code": "KE.02"}]
+    unplaced = {**e, "event_id": "x-unplaced", "locations": [], "countries": []}
+    t = T.build([e, unplaced], {"who_don": {"license": "L"}}, "S")
+    assert list(t["events"]["event_id"]) == [e["event_id"], "x-unplaced"] or len(t["events"]) == 2
+    assert t["events"]["cases"].sum() == 200 and t["events"]["event_id"].is_unique          # once per outbreak, not once per place
+    assert list(t["event_locations"]["location_precision"]) == ["admin1", "admin1"] and not {"cases", "deaths"} & set(t["event_locations"])
+    c = t["event_counts"][t["event_counts"]["event_id"] == e["event_id"]]
+    assert c["value"].dropna().tolist() == [100] and c["review_status"].tolist() == ["confirmed", "unreviewed"] and set(c["location_iso3"]) == {"KEN"}
+    assert t["events"]["first_report"].iloc[0] == dt.date(2026, 10, 1)
+    for name, spec in T.TABLES.items():
+        assert [n for n, _, _ in spec] == list(t[name].columns)
+    gj = T.geojson([e, unplaced], t["event_locations"], {})
+    assert len(gj["features"]) == 3 and gj["features"][-1]["geometry"] is None and "120" not in json.dumps(gj) and "cases" not in json.dumps(gj)
+
+
+def test_a_city_is_not_also_found_inside_a_longer_city_name():
+    pl = {"ARG": {"name": "Argentina", "centroid": [-64, -34]}}
+    city = lambda i, n: {"geonameid": i, "name": n, "ascii": n, "lon": 0, "lat": 0}  # noqa: E731
+    g = E.Geocoder(pl, {}, {"admin1": {}, "cities": {"ARG": [city(1, "San Miguel"), city(2, "San Miguel de Tucuman")]}})
+    names = lambda t: [l["name"] for l in g.locate(["ARG"], t) if l["precision"] == "point"]  # noqa: E731
+    assert names("Cases occurred in the city of San Miguel de Tucuman.") == ["San Miguel de Tucuman"]
+    assert names("Cases occurred in the city of San Miguel.") == ["San Miguel"]
+
+
+def _shapezip(rows):
+    import io, zipfile, shapefile
+    shp, dbf, shx = io.BytesIO(), io.BytesIO(), io.BytesIO()
+    w = shapefile.Writer(shp=shp, dbf=dbf, shx=shx)
+    for f in ("ADM0_A3", "ISO_A3_EH", "NAME"):
+        w.field(f, "C", 40)
+    for adm, iso, name, polys in rows:
+        w.poly(polys)
+        w.record(adm, iso, name)
+    w.close()
+    z = io.BytesIO()
+    with zipfile.ZipFile(z, "w") as f:
+        f.writestr("x.shp", shp.getvalue()), f.writestr("x.dbf", dbf.getvalue())
+    return z.getvalue()
+
+
+def test_map_shapes_are_one_per_country_code_and_overseas_parts_with_a_code_stand_alone():
+    from uo import reference as R
+    sq = lambda x, y, n: [[x, y], [x, y + n], [x + n, y + n], [x + n, y], [x, y]]  # noqa: E731
+    horseshoe = [[100, 0], [100, 10], [110, 10], [110, 9], [101, 9], [101, 1], [110, 1], [110, 0], [100, 0]]
+    countries = _shapezip([("AUS", "AUS", "Australia", [sq(130, -30, 10)]), ("ATC", "AUS", "Ashmore and Cartier Is.", [sq(123, -12, 1)]),
+                           ("FRA", "FRA", "France", [sq(0, 45, 5), sq(-54, 3, 2)]), ("KOS", "-99", "Kosovo", [sq(20, 42, 1)]), ("VNM", "VNM", "Horseshoe", [horseshoe])])
+    units = _shapezip([("FRA", "FRA", "France", [sq(0, 45, 5)]), ("FRA", "GUF", "French Guiana", [sq(-54, 3, 2)]), ("GBR", "GBR", "Scotland", [sq(-5, 55, 1)]), ("GBR", "FRA", "Wales", [sq(-5, 51, 1)])])
+    fc = R.parse_natural_earth(countries, units=units)
+    by = {f["id"]: f for f in fc["features"]}
+    assert len(by) == len(fc["features"]) and "KOS" not in by and by["XKX"]["properties"]["name"] == "Kosovo"
+    assert by["AUS"]["properties"]["name"] == "Australia" and R.polygon_centroid(by["AUS"]["geometry"]) == (135.0, -25.0)      # not the reef in the Timor Sea
+    assert R.point_in(by["GUF"]["geometry"], -53, 4) and not R.point_in(by["FRA"]["geometry"], -53, 4)
+    for f in fc["features"]:
+        assert R.point_in(f["geometry"], *R.polygon_centroid(f["geometry"])), f["id"]
+
+
+def test_a_change_is_listed_in_the_week_its_period_first_counts_as_complete():
+    from uo.publish import weekly_movers
+    m = {"disease": "covid19", "iso3": "THA", "value": 500.0, "prev_value": 100.0, "change_pct": 400.0, "abs_change": 400.0, "period": "2026-12-07", "prev_period": "2026-11-30", "period_type": "W", "skey": "covid19.who.cases.c.s.W"}
+    # the source published the week on 14 December, when it was still incomplete; its newest week then was 7 December, now it is 14 December
+    hist = pd.DataFrame([{"series_id": "covid19.who.cases.c.s.W.THA", "period": p, "snapshot_id": sn, "value": 500.0} for p, sn in
+                         (("2026-11-23", "20261130T000000Z"), ("2026-11-30", "20261207T000000Z"), ("2026-12-07", "20261214T000000Z"), ("2026-12-14", "20261222T000000Z"))])
+    lags = {"who|W": {"lag_periods": 1}}
+    assert weekly_movers([m], hist, "2026-12-21") == []                                        # the old rule: published earlier, so never listed
+    assert [x["iso3"] for x in weekly_movers([m], hist, "2026-12-21", end="2026-12-27", lags=lags)] == ["THA"]
+    later = pd.concat([hist, pd.DataFrame([{"series_id": "covid19.who.cases.c.s.W.THA", "period": "2026-12-21", "snapshot_id": "20261229T000000Z", "value": 5.0}])])
+    assert weekly_movers([m], later, "2027-01-04", end="2027-01-10", lags=lags) == []          # and only once
+
+
+def test_a_comparison_of_the_same_places_is_always_given_with_its_share():
+    from uo.publish import same_places
+    rows = [{"iso3": f"A{i:02d}", "period": p, "value": v} for i in range(6) for p, v in (("2023-01-01", 100), ("2024-01-01", 90))] + [{"iso3": "ZZZ", "period": "2023-01-01", "value": 400}]
+    c = same_places(pd.DataFrame(rows), "2024-01-01", "2023-01-01", "previous")
+    assert (c["value"], c["other_value"], c["n"], c["share"], c["other_share"]) == (540, 600, 6, 1.0, 0.6)
+
+
+def test_a_zero_from_a_place_that_usually_has_cases_is_marked_unconfirmed():
+    from uo.publish import unconfirmed_zero
+    months = [f"2026-{m:02d}-01" for m in range(4, 11)]
+    col = lambda *v: pd.Series(v, index=months)  # noqa: E731
+    nan = float("nan")
+    assert unconfirmed_zero(col(300, 280, 250, 260, 240, 200, 0), ["2026-10-01"], "M")
+    assert not unconfirmed_zero(col(0, 0, 1, 0, 0, 0, 0), ["2026-10-01"], "M")                 # few cases before: a zero is no surprise
+    assert not unconfirmed_zero(col(300, 280, 250, 260, 240, 200, 5), ["2026-10-01"], "M")
+    assert not unconfirmed_zero(col(300, 280, 250, 260, 240, 200, nan), ["2026-10-01"], "M")   # no report is not a zero
+    assert not unconfirmed_zero(col(300, nan, nan, nan, nan, 200, 0), ["2026-10-01"], "M")
+
+
+def test_weekly_briefings_run_from_monday_to_sunday_and_miss_no_notice(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from uo import publish as P
+    monkeypatch.setattr(P, "STATE", tmp_path)
+    ev = lambda i, first, last: {"event_id": i, "first_report": first, "last_report": last, "source_ids": ["who_don"]}  # noqa: E731
+    idx = [ev("sun", "2026-12-20", "2026-12-20"), ev("mon", "2026-12-21", "2026-12-21"), ev("both", "2026-12-01", "2026-12-22")]
+    ctx = SimpleNamespace(now=dt.datetime(2026, 12, 22, tzinfo=dt.timezone.utc), event_history={}, history=None, snapshot_id="S", report_days={"both": ["2026-12-01", "2026-12-18", "2026-12-22"]})
+    now = P.build_weekly(ctx, idx, [], [], None)
+    assert (now["week"], now["from"], now["to"], now["week_ends"]) == ("2026-W52", "2026-12-21", "2026-12-22", "2026-12-27")
+    before = P.build_weekly(ctx, idx, [], [], None, day=dt.date(2026, 12, 15), kept={"movers": ["m"], "new_flags": []})
+    assert (before["from"], before["to"]) == ("2026-12-14", "2026-12-20") and before["movers"] == ["m"]
+    assert [e["event_id"] for e in now["new_events"]] == ["mon"] and [e["event_id"] for e in before["new_events"]] == ["sun"]
+    assert [e["event_id"] for e in now["updated_events"]] == ["both"] == [e["event_id"] for e in before["updated_events"]]

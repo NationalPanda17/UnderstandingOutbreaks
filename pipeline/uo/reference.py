@@ -66,19 +66,47 @@ def _ring_area_centroid(ring: list) -> tuple[float, float, float]:
     return a / 2, cx / (3 * a), cy / (3 * a)
 
 
+def _polys(geom: dict) -> list:
+    return [geom["coordinates"]] if geom["type"] == "Polygon" else geom["coordinates"]
+
+
+def _crossings(poly: list, y: float) -> list[float]:
+    """Where a horizontal line crosses the outlines of a polygon, holes included, from west to east."""
+    xs = []
+    for ring in poly:
+        for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
+            if (y0 > y) != (y1 > y):
+                xs.append(x0 + (y - y0) * (x1 - x0) / (y1 - y0))
+    return sorted(xs)
+
+
+def point_in(geom: dict, x: float, y: float) -> bool:
+    return any(sum(c <= x for c in _crossings(p, y)) % 2 == 1 for p in _polys(geom))
+
+
 def polygon_centroid(geom: dict) -> tuple[float, float]:
-    """Centroid of the largest polygon part (planar approximation; adequate for a country label point)."""
-    polys = [geom["coordinates"]] if geom["type"] == "Polygon" else geom["coordinates"]
-    best = (0.0, 0.0, 0.0)
-    for poly in polys:
-        a, x, y = _ring_area_centroid([tuple(p[:2]) for p in poly[0]])
-        if abs(a) >= abs(best[0]):
-            best = (a, x, y)
-    return round(best[1], 3), round(best[2], 3)
+    """A point inside the largest polygon part: its centroid, or the middle of the widest stretch when the centroid of a
+    curved or ring-shaped country falls outside it (planar approximation; adequate for a country label point)."""
+    best = max(_polys(geom), key=lambda p: abs(_ring_area_centroid([tuple(q[:2]) for q in p[0]])[0]))
+    best = [[tuple(q[:2]) for q in ring] for ring in best]
+    _, x, y = _ring_area_centroid(best[0])
+    if not point_in({"type": "Polygon", "coordinates": best}, round(x, 3), round(y, 3)):
+        ys = [q[1] for q in best[0]]
+        spans = []
+        for i in range(1, 40):
+            yy = min(ys) + (max(ys) - min(ys)) * i / 40
+            cr = _crossings(best, yy)
+            spans += [(b - a, (a + b) / 2, yy) for a, b in zip(cr[::2], cr[1::2])]
+        if spans:
+            _, x, y = max(spans)
+    return round(x, 3), round(y, 3)
 
 
-def parse_natural_earth(content: bytes, precision: int = 2) -> dict:
-    """Read the Natural Earth admin-0 shapefile into a compact GeoJSON keyed by ISO 3166-1 alpha-3."""
+# Natural Earth's own code -> the code this site's sources use. Only for places that have one.
+NE_CODE = {"KOS": "XKX"}
+
+
+def _shapes(content: bytes, need: tuple[str, ...]):
     import shapefile  # pyshp
 
     with zipfile.ZipFile(io.BytesIO(content)) as z:
@@ -89,42 +117,75 @@ def parse_natural_earth(content: bytes, precision: int = 2) -> dict:
             raise SchemaChange("Natural Earth: .shp/.dbf missing", expected=[".shp", ".dbf"], found=names)
         rd = shapefile.Reader(shp=io.BytesIO(z.read(shp)), dbf=io.BytesIO(z.read(dbf)), encoding="utf-8")
     fields = [f[0] for f in rd.fields[1:]]
-    for need in ("ADM0_A3", "ISO_A3_EH", "NAME"):
-        if need not in fields:
-            raise SchemaChange("Natural Earth: attribute missing", expected=[need], found=fields)
-    feats = []
+    for n in need:
+        if n not in fields:
+            raise SchemaChange("Natural Earth: attribute missing", expected=[n], found=fields)
     for sr in rd.iterShapeRecords():
         rec = dict(zip(fields, sr.record))
-        iso3 = rec["ISO_A3_EH"] if rec["ISO_A3_EH"] not in ("-99", "", None) else rec["ADM0_A3"]
-        geom = sr.shape.__geo_interface__
+        yield rec, [[[list(p[:2]) for p in ring] for ring in poly] for poly in _polys(sr.shape.__geo_interface__)]
 
-        def rnd(c):
-            if isinstance(c[0], (int, float)):
-                return [round(c[0], precision), round(c[1], precision)]
-            return [rnd(x) for x in c]
 
-        def dedupe(ring):
-            out = [ring[0]]
-            for p in ring[1:]:
-                if p != out[-1]:
-                    out.append(p)
-            return out
+def _ne_iso3(rec: dict) -> str:
+    code = rec["ISO_A3_EH"] if rec["ISO_A3_EH"] not in ("-99", "", None) else rec["ADM0_A3"]
+    return NE_CODE.get(code, code)
 
-        coords = rnd(geom["coordinates"])
-        if geom["type"] == "Polygon":
-            coords = [dedupe(r) for r in coords]
-            coords = [r for r in coords if len(r) >= 4]
-        else:
-            coords = [[dedupe(r) for r in poly] for poly in coords]
-            coords = [[r for r in poly if len(r) >= 4] for poly in coords]
-            coords = [p for p in coords if p]
-        if not coords:
-            continue
-        g = {"type": geom["type"], "coordinates": coords}
-        # Thin the outlines for the world map (about 1.5 km): the file is downloaded on every first visit, and the
-        # source is 1:50m in any case. A country whose outline would vanish keeps its original shape.
-        g = simplify_geometry(g, tol=0.015, precision=precision, min_area=0) or g
-        feats.append({"type": "Feature", "id": iso3, "properties": {"iso3": iso3, "name": rec["NAME"]}, "geometry": g})
+
+def _outline(polys: list, precision: int) -> dict | None:
+    """Rounded and thinned for the world map (about 1.5 km): the file is downloaded on every first visit, and the source is
+    1:50m in any case. A place whose outline would vanish keeps its original shape."""
+    def rounded(ring):
+        r = [[round(p[0], precision), round(p[1], precision)] for p in ring]
+        return [p for i, p in enumerate(r) if i == 0 or p != r[i - 1]]
+    coords = [[r for r in map(rounded, poly) if len(r) >= 4] for poly in polys]
+    coords = [p for p in coords if p]
+    if not coords:
+        return None
+    g = {"type": "Polygon", "coordinates": coords[0]} if len(coords) == 1 else {"type": "MultiPolygon", "coordinates": coords}
+    return simplify_geometry(g, tol=0.015, precision=precision, min_area=0) or g
+
+
+def parse_natural_earth(content: bytes, precision: int = 2, units: bytes | None = None) -> dict:
+    """Natural Earth admin-0 countries as a compact GeoJSON with one feature per ISO 3166-1 alpha-3 code.
+
+    A code that has several shapes (Australia and its reefs) becomes one feature. ``units`` is Natural Earth's map-units
+    file: a unit with a code of its own that the country file draws inside another country (French Guiana inside France)
+    gets its own feature and leaves that country. Units without one (Scotland, Flanders) are ignored."""
+    need = ("ADM0_A3", "ISO_A3_EH", "NAME")
+    name, polys, order = {}, defaultdict(list), []
+    for rec, ps in _shapes(content, need):
+        iso3 = _ne_iso3(rec)
+        if iso3 not in polys:
+            order.append(iso3)
+            name[iso3] = rec["NAME"]
+        elif rec["ISO_A3_EH"] == rec["ADM0_A3"]:
+            name[iso3] = rec["NAME"]
+        polys[iso3] += ps
+    own = defaultdict(list)
+    for rec, ps in _shapes(units, need) if units else ():
+        iso3 = _ne_iso3(rec)
+        if iso3 not in polys:
+            own[iso3] += ps
+            name[iso3] = rec["NAME"]
+    parts = {tuple(map(tuple, p[0][:-1])) for ps in own.values() for p in ps}
+    sets = [frozenset(p) for p in parts]
+    for iso3 in order:
+        # the same outline, whatever corner the file starts it from
+        polys[iso3] = [p for p in polys[iso3] if frozenset(map(tuple, p[0])) not in sets]
+    feats = []
+    for iso3, ps in [*((i, polys[i]) for i in order), *own.items()]:
+        g = _outline(ps, precision)
+        if g:
+            feats.append({"type": "Feature", "id": iso3, "properties": {"iso3": iso3, "name": name[iso3]}, "geometry": g})
+    return {"type": "FeatureCollection", "features": feats}
+
+
+def parse_disputed(content: bytes, precision: int = 2) -> dict:
+    """Areas Natural Earth lists as disputed or breakaway, with its own note on who administers and who claims each."""
+    feats = []
+    for rec, ps in _shapes(content, ("NAME", "NOTE_BRK", "BRK_NAME")):
+        g = _outline(ps, precision)
+        if g:
+            feats.append({"type": "Feature", "properties": {"name": rec["BRK_NAME"] or rec["NAME"], "note": rec["NOTE_BRK"] or None}, "geometry": g})
     return {"type": "FeatureCollection", "features": feats}
 
 

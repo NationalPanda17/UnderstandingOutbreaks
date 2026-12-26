@@ -40,7 +40,7 @@ MULTI_TITLE_RX = re.compile(r"\bmulti[- ]?(?:country|countries|locations?)\b", r
 # A traveller's country of return is not where the outbreak is.
 TRAVEL_TITLE_RX = re.compile(r"\b(?:travel(?:l?ers?|l?ed|l?ing)?|return(?:ing|ed)|imported|acquired in|ex-(?=\w))", re.I)
 PLACE_METHOD = {"name": "title_place", "version": "2"}
-GEOCODE_METHOD = {"name": "gazetteer_match", "version": "2"}
+GEOCODE_METHOD = {"name": "gazetteer_match", "version": "3"}
 SUMMARY_METHOD = {"name": "template_summary", "version": "1"}
 COUNT_METHOD = {"name": "regex_count_extraction", "version": "2"}
 # A figure is attributed to one country only when the sentence that states it names that country and no other.
@@ -404,17 +404,20 @@ class Geocoder:
                         own = re.fullmatch(rf"(.+?)\s+(?i:({FIRST_LEVEL})|({SECOND_LEVEL}))", name.strip())
                         hit = self._find(own.group(1), located, bool(own.group(3))) if own else self._find(name.strip(), located, districts)
                         if hit:
-                            found.setdefault((hit[0], hit[1], hit[2]["geonameid"]), hit)
+                            found.setdefault((hit[0], hit[1], hit[2]["geonameid"]), (*hit, sent))
+            # The longest name first, and out of the text once it is found: "San Miguel de Tucuman" is not also "San Miguel".
             fs = fold(sent)
-            for iso3 in located:
-                for c in self.gaz.get("cities", {}).get(iso3, []):
-                    nm = fold(c["ascii"])
+            cities = [(fold(c["ascii"]), iso3, c) for iso3 in located for c in self.gaz.get("cities", {}).get(iso3, [])]
+            for size in sorted({len(nm) for nm, _, _ in cities if nm in fs}, reverse=True):
+                for nm, iso3, c in [x for x in cities if len(x[0]) == size]:
                     if len(nm) >= 5 and nm in fs and (re.search(r"(?:city|town|municipality) of " + re.escape(nm) + r"(?![a-z])", fs)
                                                       or re.search(r"(?<![a-z])" + re.escape(nm) + r" (?:city|town|municipality)(?![a-z])", fs)):
-                        found.setdefault((iso3, "point", c["geonameid"]), (iso3, "point", c))
-        for iso3, precision, e in found.values():
+                        found.setdefault((iso3, "point", c["geonameid"]), (iso3, "point", c, sent))
+                for nm in {x[0] for x in cities if len(x[0]) == size}:
+                    fs = re.sub(r"(?<![a-z])" + re.escape(nm) + r"(?![a-z])", "#" * size, fs)
+        for iso3, precision, e, sent in found.values():
             locs.append({"iso3": iso3, "precision": precision, "lon": e["lon"], "lat": e["lat"], "name": e["name"], **({"admin1_code": e["code"]} if precision == "admin1" else {}),
-                         **({"admin2_code": e["code"]} if precision == "admin2" else {}), **common, "source_ids": ["geonames"], "gazetteer_ref": f"geonames:{e['geonameid']}",
+                         **({"admin2_code": e["code"]} if precision == "admin2" else {}), **common, "quote": sent.strip()[:320], "source_ids": ["geonames"], "gazetteer_ref": f"geonames:{e['geonameid']}",
                          "note": "city named in the notice; the position is the city, not a case location" if precision == "point"
                          else "position is the population-weighted centre of listed cities in this unit"})
         return locs
