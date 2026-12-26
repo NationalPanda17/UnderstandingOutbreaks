@@ -693,3 +693,115 @@ def run(registry: dict, offline: bool, now: dt.datetime, load, save, log) -> dic
                      f"**Error:** {type(e).__name__}: {e}\n\n**Effect:** the last published subnational files stay live. "
                      "Nothing was changed automatically; a person needs to review.", source_id="opendengue", dedupe_key="subnational-dengue")
         return None
+
+
+# ----------------------------------------------------------------------------- weekly regional tables and their analysis
+
+def _opendengue_weekly(content: bytes, today: dt.date) -> pd.DataFrame:
+    """Regional dengue counts reported by week in the last year, one case definition (the one with most weeks) per country."""
+    cols = ["adm_1_name", "ISO_A0", "calendar_start_date", "dengue_total", "case_definition_standardised", "S_res", "T_res"]
+    with zipfile.ZipFile(io.BytesIO(content)) as z:
+        name = next(n for n in z.namelist() if n.lower().endswith(".csv"))
+        parts = [c[(c["S_res"] == "Admin1") & (c["T_res"] == "Week") & (c["calendar_start_date"] >= f"{today.year - 2}")]
+                 for c in pd.read_csv(z.open(name), usecols=cols, dtype=str, keep_default_na=False, chunksize=400_000)]
+    df = pd.concat(parts, ignore_index=True)
+    df = df[df["adm_1_name"] != ""]
+    df["value"] = pd.to_numeric(df["dengue_total"], errors="coerce")
+    df = df.dropna(subset=["value"])
+    d = pd.to_datetime(df["calendar_start_date"])
+    df["period"] = (d.where(d.dt.weekday != 6, d + pd.Timedelta(days=1)) - pd.to_timedelta(d.dt.weekday % 6, unit="D")).dt.strftime("%Y-%m-%d")
+    keep = []
+    for _, g in df.groupby("ISO_A0"):
+        g = g[g["case_definition_standardised"] == g["case_definition_standardised"].value_counts().index[0]]
+        g = g.drop_duplicates(["adm_1_name", "period"])
+        if g["period"].max() >= (today - dt.timedelta(days=366)).isoformat():
+            keep.append(g)
+    if not keep:
+        return pd.DataFrame(columns=["iso3", "name", "period", "value"])
+    return pd.concat(keep).rename(columns={"ISO_A0": "iso3", "adm_1_name": "name"})[["iso3", "name", "period", "value"]]
+
+
+def run_weekly(registry: dict, offline: bool, now: dt.datetime, load, save, log) -> dict:
+    """{disease: {iso3: product}} with weekly regional tables, spread and clusters (see ``regional``).
+
+    Each source stands alone: when one fails, its last good tables are used again and an issue is recorded.
+    """
+    from . import regional as R
+    cfg = load_yaml(CONFIG / "datasets.yaml").get("subnational") or {}
+    alias_doc = load_yaml(CONFIG / "admin1_aliases.yaml")
+    aliases, pop_doc = alias_doc.get("aliases") or {}, load_yaml(CONFIG / "region_population.yaml")["countries"]
+    cache_path = STATE / "subnational" / "weekly.json"
+    cache = read_json(cache_path, {})
+    f_shape = _fetch(cfg["boundaries_admin1"], registry, offline, now, load, save) if cfg.get("boundaries_admin1") else None
+    if f_shape is None:
+        return {}
+    shapes = None
+    today = now.date()
+    us = dict(cfg["nndss_states_weekly"])
+    us["url"] = us["url"].replace("{last_year}", str(today.year - 1)).replace("{this_year}", str(today.year))
+    nyc = {NY_REST: (NYC, NY_REST)}
+
+    def from_us(b):
+        return {d: (R.nndss_weekly(b, labels, nyc), None) for d, labels in us["diseases"].items()}
+
+    def from_uk(b):
+        return {"measles": R.ukhsa_weekly(b)}
+
+    def from_de(b):
+        df = R.rki_weekly(b)
+        return {"influenza": (df, R.add_weeks(df["period"].max(), -1))}   # the last two weeks are still filling up
+
+    jobs = [(us, from_us, None, "report", "US CDC NNDSS weekly tables, provisional. Each figure is what was added to the state's cumulative count that week, so it belongs to the week of the report, not of the illness."),
+            (cfg["rki_flu_states"], from_de, None, "notification", "Robert Koch Institute. Laboratory-confirmed cases by the week in which they were notified."),
+            (cfg["ukhsa_measles_regions"], from_uk, _ukhsa_get, "onset", "UK Health Security Agency. Laboratory-confirmed cases in England by week of symptom onset. Other parts of the United Kingdom are not included."),
+            (cfg["dengue_admin1"], lambda b: {"dengue": (_opendengue_weekly(b, today), None)}, None, "source", "OpenDengue, regions reported by week. Definitions differ between countries.")]
+    out: dict = {}
+    for ds, parse, get, basis, note in jobs:
+        old = cache.get(ds["id"]) or {}
+        try:
+            f = _fetch(ds, registry, offline, now, load, save, get=get)
+            if f is None:
+                products = old.get("products", {})
+            else:
+                key = {"data": f.raw_file_hash, "shapes": f_shape.raw_file_hash, "aliases": aliases, "population": pop_doc, "methods": [R.WEEKLY_METHOD, R.SPREAD_METHOD, R.CLUSTER_METHOD], "note": note}
+                if old.get("key") == key:
+                    products = old["products"]
+                else:
+                    if shapes is None:
+                        shapes = read_admin1_shapes(open(f_shape.raw_path, "rb").read())
+                    products = {}
+                    for disease, (df, late) in parse(open(f.raw_path, "rb").read()).items():
+                        for iso3, g in df.groupby("iso3"):
+                            mine = group_shapes(shapes, "GBR", "England") if iso3 == "GBR" else [s for s in shapes if s["iso3"] == iso3]
+                            idx, by = name_index(mine), {s["code"]: s for s in mine}
+
+                            def match(name, iso3=iso3, idx=idx, by=by):
+                                code = match_name(iso3, name, idx, aliases)
+                                return (code, by[code]["name"]) if code else None
+                            pop = pop_doc.get(iso3)
+                            table = R.weekly_table(g, match, late, (pop or {}).get("regions"))
+                            if table is None:
+                                continue
+                            feats = [{"type": "Feature", "id": s["code"], "properties": {"id": s["code"], "name": s["name"], "iso3": iso3}, "geometry": geom}
+                                     for s in mine if (geom := simplify_geometry(s["geom"]))]
+                            products.setdefault(disease, {})[iso3] = {
+                                **R.analyse(table, R.neighbours(mine)), "date_basis": basis, "note": note, "source_ids": [ds["source_id"], "naturalearth"],
+                                "population_source": {k: pop[k] for k in ("source", "url", "license", "year")} if pop else None,
+                                "fetches": {"data": f.public()}, "deep_link": ds.get("deep_link"), "boundary": {"type": "FeatureCollection", "features": feats}}
+                            c = products[disease][iso3]["clusters"]
+                            log(f"  weekly regions {disease} {iso3}: {len(table['units'])} regions to {table['periods'][-1]}, complete before {table['incomplete_from']}; "
+                                f"clusters {c.get('reason') or [[r['name'] for r in q['regions']] for q in c['groups']]}; newly reporting {len(products[disease][iso3]['spread']['newly_reporting'])}")
+                    if not products:
+                        raise SchemaChange(f"{ds['id']}: no weekly regional table could be built")
+                    cache[ds["id"]] = {"key": key, "products": products}
+        except Exception as e:  # noqa: BLE001 - one source must not take the others down
+            log(f"weekly regions ({ds['id']}) failed:", type(e).__name__, e)
+            record_issue("source-failure", f"Weekly regional figures could not be built: {ds['id']}",
+                         f"**Error:** {type(e).__name__}: {e}\n\n**Effect:** the last good weekly tables stay live. A person needs to review.",
+                         source_id=ds.get("source_id"), dedupe_key=f"weekly-regions-{ds['id']}")
+            products = old.get("products", {})
+        for disease, by_country in products.items():
+            for iso3, prod in by_country.items():
+                out.setdefault(disease, {}).setdefault(iso3, prod)
+    write_json(cache_path, cache)
+    return out

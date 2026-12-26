@@ -1,7 +1,7 @@
 /** Disease list and disease detail. Event-only diseases get the same page with no time-series section. */
 import { href } from '../lib/app';
 import { getJSON, getOptional, type EventIdx, type Overview as Ov, type PType } from '../lib/data';
-import { num, periodInSentence, periodLabel, smart, t } from '../lib/i18n';
+import { date, num, periodInSentence, periodLabel, smart, t } from '../lib/i18n';
 import { mapMetricLabel, placeName, seriesLabel, measureLabel, samePeriodPastYears } from '../lib/series';
 import type { SeriesData } from '../lib/transforms';
 import { ChartCard } from '../components/ChartCard';
@@ -11,6 +11,7 @@ import { loadReporting, reportingShort } from '../components/ReportingHealth';
 import { ContextLinks } from '../components/ContextLinks';
 import { EventRow } from '../components/Events';
 import { RecentReports } from '../components/Recent';
+import { CountrySpread } from '../components/RegionsWeekly';
 import { useState } from 'preact/hooks';
 import { AgeBadge, Breakdown, DiseaseBadge, ErrorBox, Ext, Loading, diseaseName, useAsync, HowToRead } from '../components/Layout';
 import { SourceChip, useApp } from '../components/SourceChip';
@@ -82,6 +83,7 @@ export function DiseasePage({ id }: { id: string }) {
   const ov = useAsync(() => (d?.has_timeseries ? getOptional<Ov>(`overview/${id}.json`) : Promise.resolve(null)), [id]);
   const events = useAsync(() => getJSON<{ events: EventIdx[] }>('events/index.json'), []);
   const regions = useAsync(() => getOptional<{ countries: Record<string, { years: [number, number]; latest_year: number | null; n_matched: number }> }>(`subnational/${id}/index.json`), [id]);
+  const weekly = useAsync(() => getOptional<{ diseases: Record<string, Record<string, { to: string }>> }>('subnational/weekly.json'), []);
   const [panelOn, setPanelOn] = useState(false);
   const rep = useAsync(() => (d?.has_timeseries ? loadReporting(id) : Promise.resolve(null)), [id]);
   if (!d) return <NotFound />;
@@ -96,6 +98,9 @@ export function DiseasePage({ id }: { id: string }) {
   const nLatest = o ? o.global.n[o.global.p.indexOf(o.anchor)] : undefined;
   const top = o ? Object.entries(o.latest).filter(([, r]) => r.metric_value !== null).sort((a, b) => (b[1].metric_value as number) - (a[1].metric_value as number)).slice(0, 15) : [];
   const rec = core.reconciliation[id];
+  const byWeek = weekly.data?.diseases[id] ?? {};
+  const regionList: Record<string, { years: [number, number]; latest_year: number | null }> = { ...(regions.data?.countries ?? {}) };
+  for (const [k, v] of Object.entries(byWeek)) if (!regionList[k]) { const y = parseInt(v.to.slice(0, 4), 10); regionList[k] = { years: [y, y], latest_year: y }; }
   return (
     <>
       <div class="row"><h1>{name}</h1><WatchButton item={{ kind: 'disease', disease: id }} /></div>
@@ -119,6 +124,7 @@ export function DiseasePage({ id }: { id: string }) {
           <PastYears o={o} measure={measureLabel(meta.metric, meta.case_definition)} />
           {meta.case_definition === 'mixed' && <div class="notice warn" role="note">{t('warn.mixedSeries')}</div>}
           <RecentReports disease={id} />
+          <CountrySpread disease={id} />
           <section class="card">
             <header><h2>{t('disease.top', { metric: mapMetricLabel(core, id, o.method.window_periods, o.period_type) })}</h2>
               <SourceChip compact prov={{ title: t('disease.top', { metric: mapMetricLabel(core, id, o.method.window_periods, o.period_type) }), origin: 'site-derived', sourceIds: o.source_ids, asOf: meta.retrieved_at?.slice(0, 10) ?? null, snapshotId: route.snapshot ?? o.snapshot_id, series: [{ skey: o.skey }], method: { name: o.method.name, version: o.method.version, params: { window_periods: o.method.window_periods } } }} /></header>
@@ -163,12 +169,12 @@ export function DiseasePage({ id }: { id: string }) {
         <p class="small muted">{t('disease.idsNote')}</p>
       </section>
       <ContextLinks disease={id} />
-      {regions.data && Object.keys(regions.data.countries).length > 0 && (
+      {regions.data && Object.keys(regionList).length > 0 && (
         <section class="card">
           <h2>{t('disease.regionsTitle')}</h2>
           <p class="small muted">{t('disease.regionsLead')}</p>
-          <ul class="cols">{Object.entries(regions.data.countries).map(([k, v]) => [placeName(core, k), k, v] as const).sort((a, b) => a[0].localeCompare(b[0])).map(([nm, k, v]) =>
-            <li key={k}><a href={href(route, 'place/' + k, { d: id }) + '#place-regions'}>{nm}</a> <span class="small muted">{v.years[0] === v.years[1] ? v.years[0] : `${v.years[0]}–${v.latest_year ?? v.years[1]}`}</span></li>)}</ul>
+          <ul class="cols">{Object.entries(regionList).map(([k, v]) => [placeName(core, k), k, v] as const).sort((a, b) => a[0].localeCompare(b[0])).map(([nm, k, v]) =>
+            <li key={k}><a href={href(route, 'place/' + k, { d: id }) + (byWeek[k] ? '#place-regions-weekly' : '#place-regions')}>{nm}</a> <span class="small muted">{v.years[0] === v.years[1] ? v.years[0] : `${v.years[0]}–${v.latest_year ?? v.years[1]}`}{byWeek[k] ? ` · ${t('rweek.badge', { date: date(byWeek[k].to) })}` : ''}</span></li>)}</ul>
         </section>
       )}
     </>

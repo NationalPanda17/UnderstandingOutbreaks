@@ -1,0 +1,30 @@
+# Populations of first-level regions, used only for rates per 100,000 on regional maps and for the cluster check.
+# Official figures of one year per country. `total` is the figure the same office prints for the whole country (for the
+# United States: the 50 states and the District of Columbia); a test checks that the regions add up to it exactly.
+# Names are the boundary names. A country without a table here gets counts only.
+# England is not listed: its regional estimates were not found in a form this project may read automatically.
+countries:
+  USA:
+    source: "US Census Bureau, Vintage 2025 state population estimates (NST-EST2025), 1 July 2025"
+    url: "https://www2.census.gov/programs-surveys/popest/datasets/2020-2025/state/totals/NST-EST2025-ALLDATA.csv"
+    license: "US Government work (public domain in the United States)"
+    checked: "2026-12-26"
+    year: 2025
+    total: 341784857
+    regions: {Alabama: 5193088, Alaska: 737270, Arizona: 7623818, Arkansas: 3114791, California: 39355309, Colorado: 6012561, Connecticut: 3688496,
+      Delaware: 1059952, District of Columbia: 693645, Florida: 23462518, Georgia: 11302748, Hawaii: 1432820, Idaho: 2029733, Illinois: 12719141,
+      Indiana: 6973333, Iowa: 3238387, Kansas: 2977220, Kentucky: 4606864, Louisiana: 4618189, Maine: 1414874, Maryland: 6265347, Massachusetts: 7154084,
+      Michigan: 10127884, Minnesota: 5830405, Mississippi: 2954160, Missouri: 6270541, Montana: 1144694, Nebraska: 2018006, Nevada: 3282188,
+      New Hampshire: 1415342, New Jersey: 9548215, New Mexico: 2125498, New York: 20002427, North Carolina: 11197968, North Dakota: 799358, Ohio: 11900510,
+      Oklahoma: 4123288, Oregon: 4273586, Pennsylvania: 13059432, Rhode Island: 1114521, South Carolina: 5570274, South Dakota: 935094, Tennessee: 7315076,
+      Texas: 31709821, Utah: 3538904, Vermont: 644663, Virginia: 8880107, Washington: 8001020, West Virginia: 1766147, Wisconsin: 5972787, Wyoming: 588753}
+  DEU:
+    source: "Eurostat, population on 1 January by NUTS 1 region (demo_r_d2jan), 2025"
+    url: "https://ec.europa.eu/eurostat/databrowser/view/demo_r_d2jan/default/table"
+    license: "CC BY 4.0 (Eurostat reuse policy)"
+    checked: "2026-12-26"
+    year: 2025
+    total: 83577140
+    regions: {Baden-Württemberg: 11245898, Bayern: 13248928, Berlin: 3685265, Brandenburg: 2556747, Bremen: 704881, Hamburg: 1862565, Hessen: 6280793,
+      Mecklenburg-Vorpommern: 1573597, Niedersachsen: 8004489, Nordrhein-Westfalen: 18034454, Rheinland-Pfalz: 4129569, Saarland: 1012141,
+      Sachsen: 4042422, Sachsen-Anhalt: 2135597, Schleswig-Holstein: 2959517, Thüringen: 2100277}

@@ -286,11 +286,35 @@ first-level region, for the countries where OpenDengue reports at that level.
 - **Unmatched names** stay in the published table, marked as not on the map, and are listed in a GitHub issue.
 - **Two names for one region.** If two source names match the same region and both report the same year, the
   region is left off the map for that year and the table says so; the values are never added together.
-- **Counts, not rates.** No population figures are available at this level from the sources this site reads, so no
-  rate is computed. The page says that a darker region is not necessarily at higher risk.
+- **Counts, not rates, on yearly maps.** Weekly maps use rates where an official regional population is recorded (see below).
 - **Not done.** Second-level (district, municipality) records are not added up into regions.
 - **Boundaries** are simplified (outline thinning at 0.01 degrees, three decimal places, islets below about 4 km²
   dropped unless they are a region's only polygon). They are approximate and imply no position on any territory.
+
+## Weekly regional maps, spread and clusters
+
+`pipeline/uo/regional.py`. Regions by week: US states (measles, mpox, cholera), German states (influenza), English regions
+(measles) and the countries whose dengue regions OpenDengue lists by week.
+
+- **`regional_weekly` v1.** A map value adds up four weeks in a row. A region with a missing week is left blank. For the
+  United States each week is the growth of the cumulative count since the table before, because the count for a single week
+  misses late reports; it belongs to the week of the report. A cumulative count that fell gives no figure. For Germany the
+  last two weeks, and for England the weeks the source flags, are treated as incomplete.
+- **Rates** use `config/region_population.yaml`: official figures for the United States (Census Bureau) and Germany
+  (Eurostat). A test checks that the regions add up to the national total. England and the dengue countries show counts.
+- **`regional_spread` v1.** Counts regions with at least one case in the four weeks. A region is "newly reporting" when it had
+  no case in the eight reported weeks before. Neighbours share a border of the boundary file, not just a corner. The same is
+  done for countries (cholera with AWD by week; measles and mpox by month, with three quiet months). It says nothing about
+  how or from where a disease moved.
+- **`regional_clusters` v1.** Local Getis-Ord Gi* with 9,999 conditional permutations on rates smoothed towards the national rate
+  (Marshall's empirical Bayes estimator), one-sided, with a 5% false discovery rate over all regions. It runs only with at
+  least 10 regions, reports from 80% of them and 30 cases. Regions without neighbours are not tested. The random seed is
+  fixed, so the same data give the same result. In 150 simulated maps per setting, maps without a cluster gave one in 0 to
+  3% of cases. On the US map a planted cluster of five states with four times the usual rate was found in 17%, 79% and 95% of
+  maps with 60, 500 and 5,000 cases; the marked states were usually its centre, not all of it. On the German map, with 16
+  states, such a cluster was found in at most 14%.
+- **What it is not.** No alert, forecast or risk rating. Differences in testing and reporting also make clusters. Clusters are
+  not computed between countries, because reporting differs too much between them.
 
 ## Maps
 

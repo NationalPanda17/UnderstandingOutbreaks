@@ -49,6 +49,7 @@ class Context:
     subnational: dict | None
     now: dt.datetime
     changes: pd.DataFrame
+    weekly_regions: dict | None = None
 
 
 def _sha(path: Path) -> str:
@@ -262,6 +263,43 @@ def write_subnational(ctx: Context, out: Path) -> None:
 REPORTING_WINDOW = {"W": 26, "M": 12, "Y": 5}
 
 
+def write_weekly_regions(ctx: Context, out: Path) -> None:
+    """subnational/<disease>/weekly/<ISO3>.json and one index of them. Boundaries are added where no yearly map has them."""
+    from . import regional as R
+    index: dict = {}
+    for disease, by_country in (ctx.weekly_regions or {}).items():
+        for iso3, prod in by_country.items():
+            prod = dict(prod)
+            b = prod.pop("boundary")
+            f = out / "subnational" / "boundaries" / f"{iso3}.geojson"
+            if not f.exists():
+                write_json(f, {**b, "source_id": "naturalearth", "origin_type": "source-reported", "attribution": ctx.registry["naturalearth"]["citation"]})
+            write_json(out / "subnational" / disease / "weekly" / f"{iso3}.json", {"disease": disease, "iso3": iso3, "level": "admin1", "origin_type": "site-derived", "method": R.WEEKLY_METHOD, **prod})
+            index.setdefault(disease, {})[iso3] = {"to": prod["periods"][-1], "n_regions": len(prod["units"]), "rates": bool(prod["population_source"]), "clusters_tested": prod["clusters"]["tested"], "n_clusters": len(prod["clusters"]["groups"])}
+    write_json(out / "subnational" / "weekly.json", {"origin_type": "site-derived", "source_ids": sorted({s for by in (ctx.weekly_regions or {}).values() for p in by.values() for s in p["source_ids"]}) or ["uo_site"],
+                                                     "snapshot_id": ctx.snapshot_id, "diseases": index})
+
+
+# how far back "did not report cases before" looks, and how much is shown, by period type
+SPREAD_SPAN = {"W": {"window": 4, "quiet": 8, "keep": 104}, "M": {"window": 1, "quiet": 3, "keep": 36}}
+
+
+def write_country_spread(ctx: Context, out: Path, df: pd.DataFrame, disease: str, r, lg: dict) -> bool:
+    """spread/<disease>.json: how many countries report cases over time, and which began to (``regional_spread`` v1)."""
+    from . import regional as R
+    span = SPREAD_SPAN.get(r["period_type"])
+    d = df[df["skey"] == r["skey"]][["iso3", "period", "value"]]
+    if not span or d.empty:
+        return False
+    table = R.country_table(d, ctx.places, r["period_type"], lg["incomplete_from"], span["keep"])
+    got = R.spread(table, {k: v.get("neighbours") or [] for k, v in ctx.places.items()}, span["window"], span["quiet"])
+    if not got["history"]:
+        return False
+    write_json(out / "spread" / f"{disease}.json", {"disease": disease, "skey": r["skey"], "period_type": r["period_type"], "origin_type": "site-derived", "source_ids": [r["source_id"], "geonames"],
+                                                    "snapshot_id": ctx.snapshot_id, **got})
+    return True
+
+
 def write_feeds(ctx: Context, out: Path, limit: int = 40) -> None:
     from xml.sax.saxutils import escape
     base = ctx.site["baseUrl"].rstrip("/")
@@ -336,6 +374,7 @@ def publish_all(ctx: Context, log) -> dict:
 
     # ---- subnational products. If this run could not build them, the last published files are carried forward.
     write_subnational(ctx, out)
+    write_weekly_regions(ctx, out)
 
     # ---- per-country time series, lineage
     log("writing time series")
@@ -417,6 +456,9 @@ def publish_all(ctx: Context, log) -> dict:
         if recent:
             write_json(out / "recent" / f"{did}.json", {"disease": did, "origin_type": "site-derived", "snapshot_id": ctx.snapshot_id, **recent})
             log(f"  recent {did}: {len(recent['places'])} places, newest {max(p['to'] for p in recent['places'].values())}")
+        spread_key = (recent or {}).get("total", {}).get("skey") or defaults.get(did)
+        entry["has_spread"] = bool(d.get("country_spread") and spread_key) and write_country_spread(
+            ctx, out, df, did, meta[meta["skey"] == spread_key].iloc[0], lags[f"{meta_by.loc[spread_key]['dataset_id']}|{meta_by.loc[spread_key]['period_type']}"])
         disease_out.append(entry)
         if did not in defaults:
             continue

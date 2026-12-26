@@ -176,7 +176,7 @@ export function StaticMap(props: StaticMapProps) {
 }
 
 /** One country's first-level regions, fitted to the frame. Regions without a value are hatched. */
-export function RegionMap({ iso3, values, breaks, labels, title, height = 440, svgRef }: { iso3: string; values: Record<string, number | null | undefined>; breaks: number[]; labels: Record<string, string>; title: string; height?: number; svgRef?: { current: SVGSVGElement | null } }) {
+export function RegionMap({ iso3, values, breaks, labels, title, height = 440, svgRef, marked = [] }: { marked?: string[]; iso3: string; values: Record<string, number | null | undefined>; breaks: number[]; labels: Record<string, string>; title: string; height?: number; svgRef?: { current: SVGSVGElement | null } }) {
   const [fc, setFc] = useState<any>(null);
   const [err, setErr] = useState(false);
   useEffect(() => {
@@ -204,6 +204,8 @@ export function RegionMap({ iso3, values, breaks, labels, title, height = 440, s
         const c = colorFor(values[s.id], breaks, RAMP);
         return <path key={s.id} d={s.d} fill={c ?? 'url(#rm-hatch)'} stroke="#8fa1a5" stroke-width={0.7} vector-effect="non-scaling-stroke"><title>{s.name}: {labels[s.id] ?? t('chart.noData')}</title></path>;
       })}
+      {/* a white line under a dark one, so the outline shows on every fill */}
+      {list.filter((s: { id: string }) => marked.includes(s.id)).map((s: { id: string; d: string }) => <g key={'m' + s.id} pointer-events="none" data-marked={s.id}><path d={s.d} fill="none" stroke="#fff" stroke-width={4.5} vector-effect="non-scaling-stroke" /><path d={s.d} fill="none" stroke="#111" stroke-width={2.2} vector-effect="non-scaling-stroke" /></g>)}
     </svg>
   );
 }

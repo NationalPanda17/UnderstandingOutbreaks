@@ -3,6 +3,12 @@
 Versioned log of method changes. Each entry starts with `## YYYY-MM-DD — title`. Method versions appear in every trace
 panel and export, so a change here must come with a version bump in the code.
 
+## 2026-12-26 — Weekly regional maps, spread over time and a cluster check
+<!-- type: methodology -->
+
+New methods `regional_weekly` v1, `regional_spread` v1 and `regional_clusters` v1, described in the methodology. Regional rates now
+use official populations for the United States and Germany. Yearly regional maps are unchanged.
+
 ## 2026-12-26 — Newer dengue and cholera data; checks against printed totals
 <!-- type: methodology -->
 
