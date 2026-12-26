@@ -39,6 +39,13 @@ aliases:
   THA:
     "BUNGKAN": "Bueng Kan"
     "P.NAKHON S.AYUTTHAYA": "Phra Nakhon Si Ayutthaya"
+    "PHRA NAKHON SI AYUDHYA": "Phra Nakhon Si Ayutthaya"
+    "KAMPAENG PHET": "Kamphaeng Phet"
+    "PHACHINBURI": "Prachin Buri"
+    "PRACHUAP KHILIKHAN": "Prachuap Khiri Khan"
+    "SAMUT PRAKARN": "Samut Prakan"
+    "SAMUT SONGKHAM": "Samut Songkhram"
+    "TRAD": "Trat"
   PRY:
     "PTE. HAYES": "Presidente Hayes"
   VEN:
@@ -98,4 +105,4 @@ not_mappable:
     newer: ["HA TAY"]
     ambiguous: ["BAC KAN", "DONG NAI", "HUNG YEN"]
   NIC:
-    other-unit: ["LAS MINAS"]   # a health area inside the North Caribbean Coast region
+    other-unit: ["LAS MINAS", "BILWI", "ZELAYA CENTRAL"]   # health areas, not the regions of the boundary file
