@@ -132,7 +132,7 @@ reviews:
     quote: "During the same period, 327 086 chikungunya cases, including 83 660 confirmed cases and 98 deaths, were reported from 38 countries and territories."
     data_as_of: "2026-09-30"
     reviewed: "2026-12-26"
-    note: "The program had read the dengue total in the sentence before"
+    note: "The program had read the dengue total in the sentence before, which also gives the period: 1 January to 30 September 2026"
   - report_id: who_don:2026-DON631
     field: deaths
     action: correct

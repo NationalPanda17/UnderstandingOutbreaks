@@ -7,7 +7,7 @@
   "glossary.laboratory-confirmed.term": "Confirmé en laboratoire",
   "glossary.laboratory-confirmed.def": "Un cas pour lequel un test de laboratoire a trouvé l’agent pathogène. Le nombre de cas confirmés en laboratoire dépend du nombre de personnes testées : il augmente quand les tests augmentent.",
   "glossary.automated-reading.term": "Lecture automatique",
-  "glossary.automated-reading.def": "Un nombre que le programme de ce site a lu dans le texte d’un avis officiel, par exemple « 12 cas confirmés ». Il est affiché avec les mots de l’avis et un lien, et signalé comme automatique tant qu’une personne ne l’a pas comparé à l’avis.",
+  "glossary.automated-reading.def": "Un nombre que le programme de ce site a lu dans le texte d’un avis officiel, par exemple « 12 cas confirmés ». Il n’est pas affiché comme chiffre tant qu’une personne ne l’a pas comparé à l’avis. D’ici là, le site donne les mots de l’avis et un lien.",
   "withdrawn.title": "Cette page de flambée a été retirée",
   "withdrawn.lead": "Cette adresse affichait une page de flambée qui n’est plus publiée. Elle a été publiée pour la dernière fois avec les données du {date}.",
   "withdrawn.why": "Une page est retirée lorsque les avis dont elle était tirée s’avèrent ne pas avoir leur place sur le site, par exemple un avis d’archive qu’une source a réémis sous une nouvelle date.",

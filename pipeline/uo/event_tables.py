@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from .events import GEOCODE_METHOD
+from .events import GEOCODE_METHOD, public_reports
 
 EVENTS = [
     ("event_id", "string", "Stable event id. Joins the three event tables."), ("disease", "string", "Normalized disease id; 'other' when unmapped."),
@@ -93,7 +93,7 @@ def build(events: list[dict], registry: dict, snapshot_id: str) -> dict[str, pd.
             loc_rows.append({"event_id": e["event_id"], "location_iso3": l["iso3"], "location_name": l["name"], "location_precision": l["precision"], "admin1_code": l.get("admin1_code"),
                              "admin2_code": l.get("admin2_code"), "gazetteer_ref": l.get("gazetteer_ref"), "lat": l["lat"], "lon": l["lon"], "report_id": l.get("report_id"),
                              "location_quote": l.get("quote"), "location_method": method, "snapshot_id": snapshot_id})
-        for r in e["reports"]:
+        for r in public_reports(e):
             base = {"event_id": e["event_id"], "report_id": r["report_id"], "source_id": r["source_id"], "published": r["published"], "source_url": r["url"], "snapshot_id": snapshot_id}
             whole = r["countries"][0] if len(r["countries"]) == 1 else None   # a notice about one country: its total is that country's
             for iso3, got in [(whole, r["counts"]), *(r.get("country_counts") or {}).items()]:

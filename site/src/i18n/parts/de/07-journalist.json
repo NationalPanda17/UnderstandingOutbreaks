@@ -28,7 +28,7 @@
   "evdiff.lead": "Ereignisse, die erstmals erschienen sind oder deren Status, genannte Zahlen, Meldungen oder Länder sich zwischen den beiden Daten unterscheiden.",
   "evdiff.count": "{n, plural, =0 {Kein Ereignis weicht ab} one {# Ereignis weicht ab} other {# Ereignisse weichen ab}}",
   "evdiff.event": "Ereignis",
-  "evdiff.note": "Jede Zelle zeigt Status · genannte Fälle / genannte Todesfälle · Anzahl der Meldungen. Die Zahlen werden automatisch aus dem Meldungstext gelesen; eine Änderung kann auch bedeuten, dass die Lesung korrigiert wurde.",
+  "evdiff.note": "Jede Zelle zeigt Status · genannte Fälle / genannte Todesfälle · Anzahl der Meldungen. Gezeigt werden nur Zahlen, die ein Mensch geprüft hat; „–“ bedeutet, dass keine geprüft oder die Zahl zurückgezogen wurde.",
   "evdiff.what.status": "Status",
   "evdiff.what.cases": "genannte Fälle",
   "evdiff.what.deaths": "genannte Todesfälle",

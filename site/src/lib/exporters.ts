@@ -134,15 +134,15 @@ export function caption(core: Core, prov: Prov, title: string, subtitle?: string
 export const CAVEAT = 'Reported numbers arrive late, miss cases that were never tested or reported, and use definitions that differ between sources.';
 
 /** Whether the page at this address can be rebuilt as it was at a snapshot. */
-export const canPin = (pathname: string) => {
+export const canPin = (pathname: string, search = '') => {
   const p = pathname.split('/').filter(Boolean);
-  return pinSupport(p[0] === 'embed' ? p : p.slice(1)) !== 'latest';
+  return pinSupport(p[0] === 'embed' ? p : p.slice(1), new URLSearchParams(search)) !== 'latest';
 };
 
 /** Address of this view: pinned to the snapshot it was drawn from where the page can be rebuilt, plain where it cannot. */
 export function pinnedUrl(snapshotId: string): string {
   const u = new URL(window.location.href);
-  if (canPin(u.pathname)) u.searchParams.set('snapshot', snapshotId); else u.searchParams.delete('snapshot');
+  if (canPin(u.pathname, u.search)) u.searchParams.set('snapshot', snapshotId); else u.searchParams.delete('snapshot');
   u.hash = '';
   return u.toString();
 }
@@ -169,7 +169,7 @@ export function citeText(core: Core, prov: Prov, title: string, subtitle?: strin
 export function citeUrl(snapshotId: string, url?: string): string {
   if (!url) return pinnedUrl(snapshotId);
   const u = new URL(url, window.location.origin);
-  if (canPin(u.pathname)) u.searchParams.set('snapshot', snapshotId);
+  if (canPin(u.pathname, u.search)) u.searchParams.set('snapshot', snapshotId);
   return absoluteUrl(u.pathname + u.search);
 }
 

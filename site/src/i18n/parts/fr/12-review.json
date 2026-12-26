@@ -36,9 +36,9 @@
   "timeline.legendNone": "aucun nombre vérifié",
   "history.notChecked": "retiré : non confirmé",
   "history.corrected": "Voir la correction",
-  "pin.event": "Vous voyez cette flambée telle qu’enregistrée le {id} : les avis publiés à cette date, le statut et les nombres affichés alors. Les lieux, lignes par pays et citations d’avis ultérieurs sont omis.",
+  "pin.event": "Vous voyez cette flambée telle qu’enregistrée le {id} : les avis publiés à cette date, le statut et les nombres affichés alors. Un chiffre retiré depuis est indiqué comme retiré. Les lieux, lignes par pays et citations d’avis ultérieurs sont omis.",
   "pin.eventBefore": "Ce site n’avait pas d’enregistrement de cette flambée le {id}. La page montre seulement les avis publiés à cette date.",
-  "pin.latestOnly": "Cette page ne peut montrer que les dernières données, pas celles du {id}. Les pages de pays et l’explorateur peuvent afficher cette date.",
+  "pin.latestOnly": "Cette page ne peut montrer que les dernières données, pas celles du {id}. Les graphiques des pages de pays et de l’explorateur peuvent afficher cette date.",
   "pin.publishedThen": "publié alors",
   "title.corrections": "Corrections",
   "corrections.lead": "Toutes les erreurs trouvées dans ce que ce site a publié, de la plus récente à la plus ancienne : ce qui était faux, combien de temps et ce qui a changé.",
@@ -47,7 +47,7 @@
   "qf.counts-not-checked": "nombres en attente de vérification",
   "qf.no-counts-read": "aucun nombre lu par ce site",
   "same.share": "Ces pays représentent {b} % du total pour {other} et {a} % du total pour {period}.",
-  "zeros.unconfirmed": "{n, plural, one {# pays qui signale habituellement des cas affiche zéro} other {# pays qui signalent habituellement des cas affichent zéro}} pour cette période : {places}. Le cumul de la source n’a pas changé ; ce zéro peut être une déclaration manquante.",
+  "zeros.unconfirmed": "{n, plural, one {# pays qui signale habituellement des cas affiche zéro} other {# pays qui signalent habituellement des cas affichent zéro}} pour cette période : {places}. Ce zéro peut être une déclaration manquante.",
   "zeros.badge": "zéro, non confirmé",
   "disease.small": "Non classés, moins de 20 cas : {places}.",
   "disease.alphabetical": "Liste alphabétique, sans classement : les pays comptent la dengue de façons différentes.",
@@ -74,5 +74,6 @@
   "newly.days": "Jours",
   "newly.note": "Calculé par ce site : le total le plus récent moins le précédent, avec la même définition et les mêmes pays. Ce sont des cas nouvellement déclarés, pas des cas survenus pendant la période. Des corrections de la source peuvent rendre un chiffre trop élevé ou trop faible.",
   "newly.fewer": "Moins qu’avant : la source a réduit son total",
-  "outbreak.sourceName": "Nom employé dans les avis : {name}"
+  "outbreak.sourceName": "Nom employé dans les avis : {name}",
+  "pin.listLatest": "Cette liste montre les derniers avis et chiffres, pas ceux de la date ci-dessus."
 }

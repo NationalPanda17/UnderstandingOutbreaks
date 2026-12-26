@@ -28,7 +28,7 @@
   "evdiff.lead": "Events that first appeared, or whose status, stated counts, notices or countries differ, between the two dates.",
   "evdiff.count": "{n, plural, =0 {No event differs} one {# event differs} other {# events differ}}",
   "evdiff.event": "Event",
-  "evdiff.note": "Each cell shows status · stated cases / stated deaths · number of notices · countries named. Counts are read automatically from notice text; a change can also mean the reading was corrected.",
+  "evdiff.note": "Each cell shows status · stated cases / stated deaths · number of notices · countries named. Only counts checked by a person are shown; “–” means that none was, or that the figure was withdrawn.",
   "evdiff.what.status": "status",
   "evdiff.what.cases": "stated cases",
   "evdiff.what.deaths": "stated deaths",

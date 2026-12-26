@@ -28,7 +28,7 @@
   "evdiff.lead": "Événements apparus pour la première fois, ou dont le statut, les chiffres déclarés, les avis ou les pays diffèrent, entre les deux dates.",
   "evdiff.count": "{n, plural, =0 {Aucun événement ne diffère} one {# événement diffère} other {# événements diffèrent}}",
   "evdiff.event": "Événement",
-  "evdiff.note": "Chaque cellule indique statut · cas déclarés / décès déclarés · nombre d’avis. Les chiffres sont lus automatiquement dans le texte des avis ; un changement peut aussi signifier que la lecture a été corrigée.",
+  "evdiff.note": "Chaque cellule indique statut · cas déclarés / décès déclarés · nombre d’avis. Seuls les chiffres vérifiés par une personne sont affichés ; « – » signifie qu’aucun ne l’a été ou que le chiffre a été retiré.",
   "evdiff.what.status": "statut",
   "evdiff.what.cases": "cas déclarés",
   "evdiff.what.deaths": "décès déclarés",

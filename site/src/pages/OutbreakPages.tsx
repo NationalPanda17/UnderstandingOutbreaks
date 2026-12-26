@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { absoluteUrl, href, navigate, reportUrl, setParams } from '../lib/app';
 import { getJSON, getOptional, type EventIdx } from '../lib/data';
-import { eventAt } from '../lib/eventAt';
+import { eventAt, whyNoCount } from '../lib/eventAt';
 import { citeText, copyText, exportBundle } from '../lib/exporters';
 import { date, num, periodLabel, snapLabel, t } from '../lib/i18n';
 import { placeName } from '../lib/series';
@@ -287,8 +287,8 @@ export function StoryKit({ id }: { id: string }) {
         <dt>{t('kit.firstNotice')}</dt><dd>{date(e.first_report, 'long')}</dd>
         <dt>{t('outbreak.lastReport')}</dt><dd>{date(e.last_report, 'long')} ({t('outbreak.daysAgo', { n: e.days_since_last_report })})</dd>
         <dt>{t('outbreak.status')}</dt><dd>{t('status.' + e.status)}. {t('status.' + e.status + '.explain')}{e.status_quote && <> <q class="quote" lang="en">{e.status_quote}</q></>}</dd>
-        <dt>{t('outbreak.cases')}</dt><dd>{e.cases ? <><b>{num(e.cases.value)}</b> ({t('def.' + e.cases.case_definition)}), <CountBasis c={e.cases} e={e} long />. {t('briefing.states')} <q class="quote" lang="en">{e.cases.quote}</q> <ReadingBadge c={e.cases} /></> : e.counts_withheld?.cases ? t('event.withheld.short') : t('outbreak.notStated')}</dd>
-        <dt>{t('outbreak.deaths')}</dt><dd>{e.deaths ? <><b>{num(e.deaths.value)}</b>, <CountBasis c={e.deaths} e={e} long />. {t('briefing.states')} <q class="quote" lang="en">{e.deaths.quote}</q> <ReadingBadge c={e.deaths} /></> : e.counts_withheld?.deaths ? t('event.withheld.short') : t('outbreak.notStated')}</dd>
+        <dt>{t('outbreak.cases')}</dt><dd>{e.cases ? <><b>{num(e.cases.value)}</b> ({t('def.' + e.cases.case_definition)}), <CountBasis c={e.cases} e={e} long />. {t('briefing.states')} <q class="quote" lang="en">{e.cases.quote}</q> <ReadingBadge c={e.cases} /></> : t(whyNoCount(e, 'cases'))}</dd>
+        <dt>{t('outbreak.deaths')}</dt><dd>{e.deaths ? <><b>{num(e.deaths.value)}</b>, <CountBasis c={e.deaths} e={e} long />. {t('briefing.states')} <q class="quote" lang="en">{e.deaths.quote}</q> <ReadingBadge c={e.deaths} /></> : t(whyNoCount(e, 'deaths'))}</dd>
       </dl>
       <Withheld e={e} />
       <CfrNote e={brief} />
@@ -375,8 +375,8 @@ export function Outbreak({ id }: { id: string }) {
             <EventSummary e={briefE} core={core} />
             <div class="readouts">
               <div>{t('outbreak.status')}<b>{t('status.' + e.status)}</b><span class="small">{t('statusbasis.' + e.status_basis)}</span></div>
-              <div>{t('outbreak.cases')}<b>{e.cases ? num(e.cases.value) : '–'}</b><span class="small">{e.cases ? <>{GLOSSARY.includes(e.cases.case_definition) ? <a href={href(route, 'glossary') + '#' + e.cases.case_definition} title={t('glossary.what')}>{t('def.' + e.cases.case_definition)}</a> : t('def.' + e.cases.case_definition)} · <CountBasis c={e.cases} e={e} /> · {t('review.' + (e.cases.review?.action ?? 'confirmed'), { date: e.cases.review?.date ? date(e.cases.review.date) : '' })}</> : past?.row?.cases != null ? <>{num(past.row.cases)} {t('pin.publishedThen')}</> : e.counts_withheld?.cases ? t('event.withheld.short') : t('outbreak.notStated')}</span></div>
-              <div>{t('outbreak.deaths')}<b>{e.deaths ? num(e.deaths.value) : '–'}</b><span class="small">{e.deaths ? <CountBasis c={e.deaths} e={e} /> : past?.row?.deaths != null ? <>{num(past.row.deaths)} {t('pin.publishedThen')}</> : e.counts_withheld?.deaths ? t('event.withheld.short') : t('outbreak.notStated')}</span></div>
+              <div>{t('outbreak.cases')}<b>{e.cases ? num(e.cases.value) : '–'}</b><span class="small">{e.cases ? <>{GLOSSARY.includes(e.cases.case_definition) ? <a href={href(route, 'glossary') + '#' + e.cases.case_definition} title={t('glossary.what')}>{t('def.' + e.cases.case_definition)}</a> : t('def.' + e.cases.case_definition)} · <CountBasis c={e.cases} e={e} /> · {t('review.' + (e.cases.review?.action ?? 'confirmed'), { date: e.cases.review?.date ? date(e.cases.review.date) : '' })}</> : past?.row?.cases != null ? <>{num(past.row.cases)} {t('pin.publishedThen')}</> : t(whyNoCount(e, 'cases'))}</span></div>
+              <div>{t('outbreak.deaths')}<b>{e.deaths ? num(e.deaths.value) : '–'}</b><span class="small">{e.deaths ? <CountBasis c={e.deaths} e={e} /> : past?.row?.deaths != null ? <>{num(past.row.deaths)} {t('pin.publishedThen')}</> : t(whyNoCount(e, 'deaths'))}</span></div>
               <div>{t('outbreak.lastReport')}<b>{date(e.last_report)}</b><span class="small">{t('outbreak.daysAgo', { n: e.days_since_last_report })}</span></div>
             </div>
             {e.status !== 'declared_over' && !Object.keys(e.country_status ?? {}).length && Object.keys(e.countries_over ?? {}).length > 0 && <div data-testid="over-in">{Object.entries(e.countries_over as Record<string, any>).map(([c, v]) => <p class="small" key={c}>{t('outbreak.overIn', { place: placeName(core, c) })} <q class="quote" lang="en">{v.quote}</q> <Ext url={v.url}>{t('event.originalNotice')}</Ext></p>)}</div>}

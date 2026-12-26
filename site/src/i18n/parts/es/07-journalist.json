@@ -28,7 +28,7 @@
   "evdiff.lead": "Eventos que aparecieron por primera vez, o cuyo estado, recuentos declarados, avisos o países difieren, entre las dos fechas.",
   "evdiff.count": "{n, plural, =0 {Ningún evento difiere} one {# evento difiere} other {# eventos difieren}}",
   "evdiff.event": "Evento",
-  "evdiff.note": "Cada celda muestra estado · casos declarados / muertes declaradas · número de avisos. Los recuentos se leen automáticamente del texto de los avisos; un cambio también puede significar que se corrigió la lectura.",
+  "evdiff.note": "Cada celda muestra estado · casos declarados / muertes declaradas · número de avisos. Solo se muestran los recuentos comprobados por una persona; «–» significa que ninguno lo fue o que la cifra se retiró.",
   "evdiff.what.status": "estado",
   "evdiff.what.cases": "casos declarados",
   "evdiff.what.deaths": "muertes declaradas",

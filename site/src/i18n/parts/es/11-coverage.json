@@ -7,7 +7,7 @@
   "glossary.laboratory-confirmed.term": "Confirmado por laboratorio",
   "glossary.laboratory-confirmed.def": "Un caso en el que una prueba de laboratorio encontró el patógeno. Los recuentos de casos confirmados por laboratorio dependen de cuántas personas se someten a pruebas, por lo que suben cuando aumentan las pruebas.",
   "glossary.automated-reading.term": "Lectura automática",
-  "glossary.automated-reading.def": "Un número que el programa de este sitio leyó del texto de un aviso oficial, como «12 casos confirmados». Se muestra con las palabras del propio aviso y un enlace, y se etiqueta como automático hasta que una persona lo haya comparado con el aviso.",
+  "glossary.automated-reading.def": "Un número que el programa de este sitio leyó del texto de un aviso oficial, como «12 casos confirmados». No se muestra como número hasta que una persona lo haya comparado con el aviso. Hasta entonces, el sitio ofrece las palabras del aviso y un enlace.",
   "withdrawn.title": "Esta página de brote fue retirada",
   "withdrawn.lead": "Esta dirección mostraba una página de brote que ya no se publica. Se publicó por última vez con los datos del {date}.",
   "withdrawn.why": "Las páginas se retiran cuando los avisos en los que se basaban resultan no corresponder al sitio, por ejemplo un aviso de archivo que una fuente volvió a emitir con una fecha nueva.",

@@ -36,9 +36,9 @@
   "timeline.legendNone": "sin cifra revisada",
   "history.notChecked": "retirado: no confirmado",
   "history.corrected": "Ver la corrección",
-  "pin.event": "Ve este brote tal como estaba registrado el {id}: los avisos publicados hasta entonces, y el estado y las cifras que mostraba este sitio. Se omiten lugares, filas por país y citas de avisos posteriores.",
+  "pin.event": "Ve este brote tal como estaba registrado el {id}: los avisos publicados hasta entonces, y el estado y las cifras que mostraba este sitio. Una cifra retirada desde entonces se marca como retirada. Se omiten lugares, filas por país y citas de avisos posteriores.",
   "pin.eventBefore": "El {id} este sitio no tenía registro de este brote. La página muestra solo los avisos publicados hasta entonces.",
-  "pin.latestOnly": "Esta página solo puede mostrar los datos más recientes, no los del {id}. Las páginas de países y el explorador pueden mostrar esa fecha.",
+  "pin.latestOnly": "Esta página solo puede mostrar los datos más recientes, no los del {id}. Los gráficos de las páginas de países y del explorador pueden mostrar esa fecha.",
   "pin.publishedThen": "publicado entonces",
   "title.corrections": "Correcciones",
   "corrections.lead": "Todos los errores encontrados en lo publicado por este sitio, del más reciente al más antiguo: qué estaba mal, durante cuánto tiempo y qué cambió.",
@@ -47,7 +47,7 @@
   "qf.counts-not-checked": "cifras a la espera de revisión",
   "qf.no-counts-read": "sin cifras leídas por este sitio",
   "same.share": "Estos países suponen el {b} % del total de {other} y el {a} % del total de {period}.",
-  "zeros.unconfirmed": "{n, plural, one {# país que suele notificar casos muestra cero} other {# países que suelen notificar casos muestran cero}} en este período: {places}. El total acumulado de la fuente no cambió, así que el cero puede ser un informe ausente.",
+  "zeros.unconfirmed": "{n, plural, one {# país que suele notificar casos muestra cero} other {# países que suelen notificar casos muestran cero}} en este período: {places}. El cero puede ser un informe ausente.",
   "zeros.badge": "cero, sin confirmar",
   "disease.small": "Sin clasificar, menos de 20 casos: {places}.",
   "disease.alphabetical": "Por nombre, sin clasificar: los países cuentan el dengue de formas distintas.",
@@ -74,5 +74,6 @@
   "newly.days": "Días",
   "newly.note": "Calculado por este sitio: el total posterior menos el anterior, con la misma definición y los mismos países. Son casos notificados de nuevo, no casos que comenzaron en el período. Las correcciones posteriores de la fuente pueden hacer que una cifra sea demasiado alta o baja.",
   "newly.fewer": "Menos que antes: la fuente redujo su total",
-  "outbreak.sourceName": "Nombre usado en los avisos: {name}"
+  "outbreak.sourceName": "Nombre usado en los avisos: {name}",
+  "pin.listLatest": "Esta lista muestra los avisos y cifras más recientes, no los de la fecha indicada arriba."
 }

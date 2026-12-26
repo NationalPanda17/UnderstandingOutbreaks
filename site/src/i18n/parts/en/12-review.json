@@ -36,9 +36,9 @@
   "timeline.legendNone": "no checked count",
   "history.notChecked": "withdrawn: not confirmed",
   "history.corrected": "See the correction",
-  "pin.event": "You are viewing this outbreak as recorded on {id}: the notices published by then, and the status and counts this site showed. Places, country rows and quotes from later notices are left out.",
+  "pin.event": "You are viewing this outbreak as recorded on {id}: the notices published by then, and the status and counts this site showed. A figure withdrawn since then is marked as withdrawn. Places, country rows and quotes from later notices are left out.",
   "pin.eventBefore": "This site had no record of this outbreak on {id}. The page shows only the notices published by then.",
-  "pin.latestOnly": "This page can only show the latest data, not the data of {id}. Country pages and the explorer can show that date.",
+  "pin.latestOnly": "This page can only show the latest data, not the data of {id}. The charts on country pages and in the explorer can show that date.",
   "pin.publishedThen": "published then",
   "title.corrections": "Corrections",
   "corrections.lead": "Every error found in what this site published, newest first: what was wrong, for how long, and what changed.",
@@ -47,7 +47,7 @@
   "qf.counts-not-checked": "counts wait for a person’s check",
   "qf.no-counts-read": "no counts read by this site",
   "same.share": "These countries make up {b}% of the total for {other} and {a}% of the total for {period}.",
-  "zeros.unconfirmed": "{n, plural, one {# country that usually reports cases shows zero} other {# countries that usually report cases show zero}} for this period: {places}. The source’s running total did not change, so the zero may be a missing report.",
+  "zeros.unconfirmed": "{n, plural, one {# country that usually reports cases shows zero} other {# countries that usually report cases show zero}} for this period: {places}. The zero may be a missing report.",
   "zeros.badge": "zero, unconfirmed",
   "disease.small": "Not ranked, fewer than 20 cases: {places}.",
   "disease.alphabetical": "Listed by name, not ranked: countries count dengue in different ways.",
@@ -74,5 +74,6 @@
   "newly.days": "Days",
   "newly.note": "Calculated by this site: the later total minus the earlier one, with the same definition and countries. These are cases newly reported, not cases that began in the period. Later corrections by the source can make a figure too high or too low.",
   "newly.fewer": "Fewer than before: the source lowered its total",
-  "outbreak.sourceName": "The notices call it: {name}"
+  "outbreak.sourceName": "The notices call it: {name}",
+  "pin.listLatest": "This list shows the latest notices and figures, not those of the date above."
 }

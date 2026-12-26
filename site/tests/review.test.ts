@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { Core, EventIdx } from '../src/lib/data';
 import { pinSupport, parseRoute, reportUrl } from '../src/lib/app';
 import { citeText, pinnedUrl } from '../src/lib/exporters';
-import { eventAt, rowAt } from '../src/lib/eventAt';
+import { eventAt, rowAt, whyNoCount } from '../src/lib/eventAt';
 import { loadLocale, t } from '../src/lib/i18n';
 import type { Prov } from '../src/lib/prov';
 import { AppCtx } from '../src/components/SourceChip';
@@ -119,15 +119,26 @@ describe('newly reported cases', () => {
   });
 });
 
+describe('a figure that was withdrawn later', () => {
+  it('is called withdrawn, not unread, on the page of that date', () => {
+    const e = { ...yf, history: [{ snapshot_id: '20261204T055658Z', status: 'reported', cases: null, deaths: null, n_reports: 1, not_checked: ['cases'] }] };
+    const { event } = eventAt(e as any, '20261204T055658Z');
+    expect(whyNoCount(event, 'cases')).toBe('history.notChecked'); expect(whyNoCount(event, 'deaths')).toBe('outbreak.notStated');
+    expect(whyNoCount({ counts_withheld: { deaths: {} } }, 'deaths')).toBe('event.withheld.short');
+  });
+});
+
 describe('dated links', () => {
   const prov = { title: 't', origin: 'site-derived', sourceIds: ['who_don'], asOf: '2026-12-18', snapshotId: '20261119T041612Z' } as Prov;
   it('promise an earlier version only where the page can show one', () => {
     expect(pinSupport(['place', 'COD'])).toBe('rebuilds'); expect(pinSupport(['outbreak', 'x'])).toBe('event');
     for (const p of [[], ['disease', 'measles'], ['briefing'], ['outbreaks'], ['map']]) expect(pinSupport(p)).toBe('latest');
+    expect(pinSupport(['explorer'], new URLSearchParams('tab=events'))).toBe('latest'); expect(pinSupport(['explorer'], new URLSearchParams('d=mpox'))).toBe('rebuilds');
     expect(citeText(core, prov, 'x', undefined, 'S.', '/en/outbreak/x')).toContain('/en/outbreak/x?snapshot=20261119T041612Z');
     const live = citeText(core, prov, 'x', undefined, 'S.', '/en/disease/measles');
     expect(live).not.toContain('snapshot='); expect(live).toContain('latest data');
     window.history.replaceState(null, '', '/en/disease/measles?snapshot=1'); expect(pinnedUrl('2')).not.toContain('snapshot=');
+    window.history.replaceState(null, '', '/en/explorer?tab=events'); expect(pinnedUrl('2')).not.toContain('snapshot=');
     window.history.replaceState(null, '', '/en/place/COD'); expect(pinnedUrl('2')).toContain('snapshot=2');
   });
   it('an error report names the page and the data version', () => {

@@ -36,9 +36,9 @@
   "timeline.legendNone": "keine geprüfte Zahl",
   "history.notChecked": "zurückgezogen: nicht bestätigt",
   "history.corrected": "Zur Korrektur",
-  "pin.event": "Sie sehen diesen Ausbruch nach dem Stand vom {id}: die bis dahin veröffentlichten Meldungen sowie Status und Zahlen, die diese Website zeigte. Orte, Länderzeilen und Zitate aus späteren Meldungen fehlen.",
+  "pin.event": "Sie sehen diesen Ausbruch nach dem Stand vom {id}: die bis dahin veröffentlichten Meldungen sowie Status und Zahlen, die diese Website zeigte. Eine seitdem zurückgezogene Zahl ist als zurückgezogen gekennzeichnet. Orte, Länderzeilen und Zitate aus späteren Meldungen fehlen.",
   "pin.eventBefore": "Am {id} hatte diese Website keinen Eintrag zu diesem Ausbruch. Die Seite zeigt nur die bis dahin veröffentlichten Meldungen.",
-  "pin.latestOnly": "Diese Seite kann nur die neuesten Daten zeigen, nicht die vom {id}. Länderseiten und der Explorer können dieses Datum zeigen.",
+  "pin.latestOnly": "Diese Seite kann nur die neuesten Daten zeigen, nicht die vom {id}. Die Diagramme auf Länderseiten und im Explorer können dieses Datum zeigen.",
   "pin.publishedThen": "damals veröffentlicht",
   "title.corrections": "Korrekturen",
   "corrections.lead": "Alle Fehler, die in den Veröffentlichungen dieser Website gefunden wurden, die neuesten zuerst: was falsch war, wie lange und was sich geändert hat.",
@@ -47,7 +47,7 @@
   "qf.counts-not-checked": "Zahlen warten auf Prüfung durch eine Person",
   "qf.no-counts-read": "keine Zahlen von dieser Website gelesen",
   "same.share": "Diese Länder machen {b} % der Summe für {other} und {a} % der Summe für {period} aus.",
-  "zeros.unconfirmed": "{n, plural, one {# Land, das sonst Fälle meldet, zeigt} other {# Länder, die sonst Fälle melden, zeigen}} für diesen Zeitraum null: {places}. Die laufende Summe der Quelle blieb gleich; die Null kann eine fehlende Meldung sein.",
+  "zeros.unconfirmed": "{n, plural, one {# Land, das sonst Fälle meldet, zeigt} other {# Länder, die sonst Fälle melden, zeigen}} für diesen Zeitraum null: {places}. Die Null kann eine fehlende Meldung sein.",
   "zeros.badge": "null, unbestätigt",
   "disease.small": "Nicht eingeordnet, weniger als 20 Fälle: {places}.",
   "disease.alphabetical": "Nach Namen, nicht nach Rang: Länder zählen Dengue unterschiedlich.",
@@ -74,5 +74,6 @@
   "newly.days": "Tage",
   "newly.note": "Von dieser Website berechnet: die spätere Gesamtzahl minus die frühere, mit derselben Definition und denselben Ländern. Es sind neu gemeldete Fälle, nicht Fälle, die in diesem Zeitraum begonnen haben. Spätere Korrekturen der Quelle können eine Zahl zu hoch oder zu niedrig machen.",
   "newly.fewer": "Weniger als zuvor: Die Quelle hat ihre Gesamtzahl gesenkt",
-  "outbreak.sourceName": "Name in den Meldungen: {name}"
+  "outbreak.sourceName": "Name in den Meldungen: {name}",
+  "pin.listLatest": "Diese Liste zeigt die neuesten Meldungen und Zahlen, nicht die des oben genannten Datums."
 }

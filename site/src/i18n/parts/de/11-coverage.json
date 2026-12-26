@@ -7,7 +7,7 @@
   "glossary.laboratory-confirmed.term": "Laborbestätigt",
   "glossary.laboratory-confirmed.def": "Ein Fall, bei dem ein Labortest den Erreger nachgewiesen hat. Die Zahl laborbestätigter Fälle hängt davon ab, wie viele Menschen getestet werden; sie steigt, wenn mehr getestet wird.",
   "glossary.automated-reading.term": "Automatische Lesung",
-  "glossary.automated-reading.def": "Eine Zahl, die das Programm dieser Website aus dem Text einer amtlichen Meldung gelesen hat, etwa „12 bestätigte Fälle“. Sie wird mit dem Wortlaut der Meldung und einem Link gezeigt und als automatisch gekennzeichnet, bis ein Mensch sie mit der Meldung verglichen hat.",
+  "glossary.automated-reading.def": "Eine Zahl, die das Programm dieser Website aus dem Text einer amtlichen Meldung gelesen hat, etwa „12 bestätigte Fälle“. Sie wird erst als Zahl gezeigt, wenn ein Mensch sie mit der Meldung verglichen hat. Bis dahin zeigt die Website den Wortlaut der Meldung und einen Link.",
   "withdrawn.title": "Diese Ausbruchsseite wurde zurückgezogen",
   "withdrawn.lead": "Unter dieser Adresse stand eine Ausbruchsseite, die nicht mehr veröffentlicht wird. Zuletzt erschien sie mit den Daten vom {date}.",
   "withdrawn.why": "Seiten werden zurückgezogen, wenn sich herausstellt, dass die zugrunde liegenden Meldungen nicht auf die Website gehören, etwa eine Archivmeldung, die eine Quelle unter neuem Datum erneut herausgegeben hat.",

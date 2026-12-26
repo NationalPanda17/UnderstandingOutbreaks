@@ -228,9 +228,10 @@ flagged up to about 4 in 100 periods, so a single flag means little. "Recent" fl
 - **Cases newly reported** (`checked_total_difference` v1): the difference between two checked totals with the same definition, the same countries and a
   stated day each. It counts reports, not onsets, and is not given where one of these differs.
 - **What WHO says** (`who_statement_review` v1): up to three sentences per outbreak, on risk, emergency status and travel, copied unchanged
-  from WHO notices by a person into `config/who_statements.yaml`. The build stops when a sentence is not in its notice.
+  from WHO notices by a person into `config/who_statements.yaml`. A sentence that is not in its notice word for word is left out and reported.
 - **State per country** (`country_status_review` v1): ongoing, waiting period, imported cases only, declared over, or not read, entered by
-  a person with its sentence in `config/status_reviews.yaml`. The event as a whole is ongoing while one country is.
+  a person with its sentence in `config/status_reviews.yaml`. The event as a whole is
+  ongoing while an entry quoted from its newest notice says so for one country; after a newer notice it is "reported" until a person has read that one.
 - **What happened** (`first_statement_quote` v1): one unchanged sentence from one of the three newest notices, the first
   that says something about cases, deaths, transmission or an outbreak and names the disease or gives a count. Sentences
   that name another disease or only other countries, lean on the sentence before, or are longer than 280 characters, about an

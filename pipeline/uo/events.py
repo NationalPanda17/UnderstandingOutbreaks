@@ -1148,8 +1148,11 @@ def review_entry(report_id: str, u: dict) -> str:
 
 
 def public_reports(ev: dict) -> list[dict]:
-    """The notices of an event as published: an unchecked reading keeps its sentence and loses its number."""
-    return [{**r, "unchecked": [{k: u[k] for k in ("field", "country", "quote")} for u in r.get("unchecked", [])]} for r in ev["reports"]]
+    """The notices of an event as published: an unchecked reading keeps its sentence and loses its number, and a checked one
+    carries the day its sentence states."""
+    def dated(by: dict, pub: str) -> dict:
+        return {k: {**c, "data_as_of": c.get("data_as_of") or data_date(c.get("sentence") or c["quote"], pub)} for k, c in by.items()}
+    return [{**r, "counts": dated(r["counts"], r["published"]), "country_counts": {c: dated(by, r["published"]) for c, by in (r.get("country_counts") or {}).items()}, "unchecked": [{k: u[k] for k in ("field", "country", "quote")} for u in r.get("unchecked", [])]} for r in ev["reports"]]
 
 
 def withhold_unchecked(ev: dict) -> dict:

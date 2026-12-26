@@ -9,6 +9,10 @@ export function rowAt(history: EventRow[] | undefined, snapshot: string): EventR
   return (history ?? []).filter((h) => h.snapshot_id <= snapshot).sort((a, b) => (a.snapshot_id < b.snapshot_id ? -1 : 1)).pop() ?? null;
 }
 
+/** Why a measure has no figure: withdrawn since, waiting for a check, or never read. */
+export const whyNoCount = (e: Record<string, any>, k: 'cases' | 'deaths') =>
+  e.withdrawn?.includes(k) ? 'history.notChecked' : e.counts_withheld?.[k] ? 'event.withheld.short' : 'outbreak.notStated';
+
 export function eventAt<T extends Record<string, any>>(e: T, snapshot: string): { event: T; row: EventRow | null } {
   const row = rowAt(e.history, snapshot);
   const until = row?.last_report ?? day(snapshot);
@@ -28,7 +32,7 @@ export function eventAt<T extends Record<string, any>>(e: T, snapshot: string): 
     ...e, reports, cases: figure('cases'), deaths: figure('deaths'), status: row?.status ?? 'reported', status_basis: 'source-published', status_quote: null,
     countries: row?.countries ?? e.countries, last_report: last?.published ?? e.first_report,
     days_since_last_report: last ? Math.round((Date.parse(day(snapshot)) - Date.parse(last.published)) / 86400000) : 0,
-    counts_withheld: {}, country_counts: cc, what: e.what && ids.has(e.what.report_id) ? e.what : null,
+    counts_withheld: {}, withdrawn: row?.not_checked ?? [], country_counts: cc, what: e.what && ids.has(e.what.report_id) ? e.what : null,
     country_status: keep(e.country_status, (v) => ids.has(v.report_id)), countries_over: keep(e.countries_over, (v) => (v.as_of ?? '9') <= until),
     who_statements: ((e.who_statements ?? []) as any[]).filter((s) => ids.has(s.report_id)), locations: ((e.locations ?? []) as any[]).filter((l) => !l.report_id || ids.has(l.report_id)),
     history: ((e.history ?? []) as EventRow[]).filter((h) => h.snapshot_id <= snapshot),

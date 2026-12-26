@@ -1941,3 +1941,29 @@ def test_weekly_briefings_run_from_monday_to_sunday_and_miss_no_notice(tmp_path,
     assert (before["from"], before["to"]) == ("2026-12-14", "2026-12-20") and before["movers"] == ["m"]
     assert [e["event_id"] for e in now["new_events"]] == ["mon"] and [e["event_id"] for e in before["new_events"]] == ["sun"]
     assert [e["event_id"] for e in now["updated_events"]] == ["both"] == [e["event_id"] for e in before["updated_events"]]
+
+
+def test_last_weeks_briefing_never_shows_a_later_notice():
+    """Rewritten in the following week, a briefing gains late notices of its own week and nothing newer."""
+    from types import SimpleNamespace
+    from uo import publish as P
+    fig = lambda v, d: {"value": v, "as_of": d, "quote": "q", "report_id": "r", "review": {"action": "confirmed"}}  # noqa: E731
+    now = {"event_id": "x", "first_report": "2026-12-22", "last_report": "2026-12-30", "n_reports": 2, "status": "ongoing", "cases": fig(500, "2026-12-30"), "deaths": None,
+           "source_ids": ["who_don"], "what": {"quote": "new", "published": "2026-12-30"}, "country_counts": {"COD": {"cases": {"value": 500, "as_of": "2026-12-30", "checked": True}}}, "country_status": {"COD": {"status": "ongoing", "published": "2026-12-30"}}}
+    then = {**now, "last_report": "2026-12-22", "n_reports": 1, "cases": fig(40, "2026-12-22"), "status": "reported"}
+    late = {**now, "event_id": "late"}
+    ctx = SimpleNamespace(now=dt.datetime(2026, 12, 31, tzinfo=dt.timezone.utc), history=None, snapshot_id="S2", report_days={"x": ["2026-12-22", "2026-12-30"], "late": ["2026-12-22", "2026-12-30"]},
+                          event_history={"late": [{"snapshot_id": "20261227T040000Z", "status": "reported"}, {"snapshot_id": "20261231T040000Z", "status": "ongoing"}]})
+    week = P.build_weekly(ctx, [now, late], [], [], None, day=dt.date(2026, 12, 24), kept={"new_events": [then], "updated_events": []})
+    got = {e["event_id"]: e for e in week["new_events"]}
+    assert got["x"]["cases"]["value"] == 40 and got["x"]["last_report"] == "2026-12-22"
+    assert (got["late"]["cases"], got["late"]["what"], got["late"]["n_reports"], got["late"]["last_report"], got["late"]["status"]) == (None, None, 1, "2026-12-22", "reported")
+    assert not got["late"]["country_counts"] and not got["late"]["country_status"]
+
+
+def test_a_checked_count_carries_the_day_its_sentence_states():
+    from uo import event_tables as T, events as E
+    c = {"value": 13, "quote": "As of 2 July, 13 cases", "case_definition": "confirmed", "review": {"action": "confirmed"}}
+    r = {"report_id": "a", "source_id": "who_don", "published": "2026-07-04", "url": "u", "countries": ["ARG"], "counts": {"cases": c}, "country_counts": {}, "unchecked": []}
+    assert E.public_reports({"reports": [r]})[0]["counts"]["cases"]["data_as_of"] == "2026-07-02"
+    assert "data_as_of" not in c

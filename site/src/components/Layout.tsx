@@ -153,15 +153,15 @@ export function Layout({ children }: { children: any }) {
           {offline && <div class="notice" role="status" data-testid="offline-banner">{t('offline.banner')}</div>}
           {pinned && (
             <div class="notice pin" role="status" data-testid="pinned-banner">
-              {t({ rebuilds: 'pin.banner', event: 'pin.event', latest: 'pin.latestOnly' }[pinSupport(route.parts)], { date: date(pinned.created_at, 'long'), id: snapLabel(pinned.id) })}{' '}
+              {t({ rebuilds: 'pin.banner', event: 'pin.event', latest: 'pin.latestOnly' }[pinSupport(route.parts, route.params)], { date: date(pinned.created_at, 'long'), id: snapLabel(pinned.id) })}{' '}
               <a href={href(route, route.parts.join('/'), { snapshot: null }, { keepAll: true })}>{t('pin.latest')}</a>
-              {pinSupport(route.parts) !== 'latest' && <div class="small muted">{t('pin.vintage')}</div>}
+              {pinSupport(route.parts, route.params) !== 'latest' && <div class="small muted">{t('pin.vintage')}</div>}
             </div>
           )}
           {!OFFERED.includes(route.locale) && <div class="notice warn" role="note" data-testid="draft-locale">{t('lang.draftNotice')} <a href={href(route, route.parts.join('/'), {}, { locale: SITE.defaultLocale, keepAll: true })} lang="en">Read this page in English</a></div>}
           {unknownPin && <div class="notice warn" role="alert">{t('pin.unknown', { id: route.snapshot! })}</div>}
           {first !== 'learn' && <div class="detailbar"><DetailToggle /></div>}
-          {route.mode === 'analyst' && first !== 'learn' && pinSupport(route.parts) !== 'latest' && <SnapshotPicker />}
+          {route.mode === 'analyst' && first !== 'learn' && pinSupport(route.parts, route.params) !== 'latest' && <SnapshotPicker />}
           {children}
         </div>
       </main>

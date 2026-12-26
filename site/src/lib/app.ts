@@ -145,8 +145,9 @@ export function reportUrl(page: string, snapshot: string, id = SITE.identity as 
 
 /** Which pages can be rebuilt as they were at an earlier snapshot. Every other page shows the latest data and says so. */
 export type PinSupport = 'rebuilds' | 'event' | 'latest';
-export function pinSupport(parts: string[]): PinSupport {
+export function pinSupport(parts: string[], params?: URLSearchParams): PinSupport {
   const [a, b] = parts;
   if (a === 'outbreak' && b) return 'event';
+  if (a === 'explorer' && params?.get('tab') === 'events') return 'latest';   // the list of outbreaks is not kept per snapshot
   return ['place', 'explorer', 'workbench', 'embed'].includes(a ?? '') ? 'rebuilds' : 'latest';
 }

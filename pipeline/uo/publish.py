@@ -1004,7 +1004,8 @@ def build_weekly(ctx: Context, idx: list, movers: list, recent_flags: list, meta
 
     ``day`` is any day of that week (default: today). A week is written again in the week after it, so that a notice
     published on its last day is not missing from both; ``kept`` is that week's earlier file, whose changes and flags stay,
-    because the newest figures of today can no longer show them."""
+    because the newest figures of today can no longer show them. An event with a notice from after that week keeps the state it
+    had then."""
     today = ctx.now.date()
     y, w, wd = (day or today).isocalendar()
     monday = (day or today) - dt.timedelta(days=wd - 1)
@@ -1014,6 +1015,10 @@ def build_weekly(ctx: Context, idx: list, movers: list, recent_flags: list, meta
     new_events = [e for e in idx if start <= e["first_report"] <= end]
     first_in = {r["event_id"]: r for r in new_events}
     updated = [e for e in idx if e["first_report"] < start and any(start <= d <= end for d in (ctx.report_days or {}).get(e["event_id"], [e["last_report"]])) and e["event_id"] not in first_in]
+    if kept is not None:
+        was = {e["event_id"]: e for k in ("new_events", "updated_events") for e in kept.get(k) or []}
+        new_events, updated = ([as_known_by(e, end, was.get(e["event_id"]), (ctx.report_days or {}).get(e["event_id"], []), ctx.event_history.get(e["event_id"], []))
+                                for e in rows] for rows in (new_events, updated))
     status_changes = []
     for eid, h in ctx.event_history.items():
         for before, now in zip(h, h[1:]):
@@ -1032,6 +1037,19 @@ def build_weekly(ctx: Context, idx: list, movers: list, recent_flags: list, meta
             "movers": mv, "movers_total": total, "movers_rule": MOVER_RULE,
             "movers_caveat": "Changes compare the two most recent periods that are not marked likely incomplete. They can still be revised. Yearly figures are not listed, and both figures are the source's own.",
             "new_flags": newly, "corrections": corr}
+
+
+def as_known_by(e: dict, end: str, before: dict | None, days: list[str], history: list[dict]) -> dict:
+    """An event as a finished week's briefing may show it. With a notice newer than the week, the state written during that
+    week is used; for an event first seen later, only what that week's notices settle by themselves is kept."""
+    if e["last_report"] <= end:
+        return e
+    if before is not None:
+        return before
+    by = [d for d in days if d <= end]
+    then = [h for h in history if h["snapshot_id"][:8] <= end.replace("-", "")]
+    return {**e, "last_report": max(by, default=e["first_report"]), "n_reports": len(by) or 1, "status": then[-1]["status"] if then else "reported", "cases": None, "deaths": None,
+            "counts_withheld": {}, "country_counts": {}, "country_status": {}, "countries_over": [], "what": None}
 
 
 def build_changelog() -> dict:
