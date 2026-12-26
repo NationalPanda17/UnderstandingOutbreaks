@@ -13,6 +13,35 @@ the countries a total covers (`scope`) and the day it refers to (`data_as_of`, a
 date of the notice. `hold_reasons` lists why a sentence deserves a second look; it never publishes or changes a figure. `active_rank`
 uses checked counts only, so outbreaks whose counts wait for a check move down the list.
 
+## 2026-12-26 — Comparisons, rankings, zeros and weekly changes
+<!-- type: methodology -->
+
+- `same_places` v2 always compares the countries that reported both periods and gives their share of each total. Before, the comparison was left
+  out when they made up less than 90%.
+- `unconfirmed_zero` v1 (new) marks a zero that may be a missing report.
+- `weekly_changes` v2: a briefing now covers Monday to Sunday. Before, two briefings in a row could cover the same day. A change is listed in the week its
+  newer figure first counts as complete, or is revised after that. The rule and the number of all changes are printed.
+- Disease tables leave out countries with fewer than 20 cases and name them. Dengue is listed by name.
+- `quality_metrics` v2: the data quality page calculates completeness on the series the site shows. The methodology page states how often `signal_flags` marks a period.
+
+## 2026-12-26 — Outbreak tables that can be joined
+<!-- type: methodology -->
+
+`events` now has one row per outbreak. Before, it repeated an outbreak's totals on each of its places, so adding up the file counted them
+many times. `event_locations` and `event_counts` are new and join on `event_id`. The old layout stays for one release as
+`events_by_location`.
+
+## 2026-12-26 — Map shapes, label points and disputed areas
+<!-- type: methodology -->
+
+Label points lie inside their country; Australia's was in the Timor Sea. Overseas regions with their own code have their own shapes. Disputed areas get a dashed
+outline. `gazetteer_match` v3 matches the longest place name first. Influenza percentages based on fewer than 100 samples are striped.
+
+## 2026-12-26 — State per country and WHO statements, entered by a person
+<!-- type: methodology -->
+
+`country_status_review` v1 and `who_statement_review` v1 (new), described in the methodology.
+
 ## 2026-12-26 — Outbreak places read from lists, districts added, background sentences ignored
 <!-- type: methodology -->
 

@@ -78,7 +78,7 @@ export function Briefing({ week }: { week?: string }) {
   const weeks = idx.data?.weeks ?? [d.week];
   const current = weeks[weeks.length - 1] === d.week;
   const permalink = absoluteUrl(href(route, 'briefing/' + d.week));
-  const prov = { title: t('briefing.title', wt), origin: 'site-derived' as const, sourceIds: d.source_ids, asOf: d.to, snapshotId: d.snapshot_id, method: { name: 'weekly_changes', version: '1' } };
+  const prov = { title: t('briefing.title', wt), origin: 'site-derived' as const, sourceIds: d.source_ids, asOf: d.to, snapshotId: d.snapshot_id, method: { name: 'weekly_changes', version: d.movers_rule ? '2' : '1' } };
   const line = (e: EventIdx) => (
     <li key={e.event_id}>
       <a href={href(route, 'outbreak/' + e.event_id)}><b>{diseaseName(core, e.disease)}</b></a> <span class="where">{eventPlaces(core, e)}</span>

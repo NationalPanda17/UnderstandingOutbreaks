@@ -66,6 +66,9 @@
   site's Content-Security-Policy blocks the script, so it does not run and nothing is sent, and the live-site
   health check fails if anything is ever loaded from another server. The dashboard setting that stops the attempt
   has not been found; the About page says so.
+- Cloudflare's Browser Integrity Check answers some programs with 403, among them Python's own `urllib`. The published examples send a name that
+  is accepted, and the live-site health check tries the names that pandas and R send. To let every program read the data: Cloudflare dashboard, the site's zone,
+  Rules, Configuration Rules, Create rule; "URI Path starts with /data/"; Browser Integrity Check: Off; Deploy.
 - Named maintainers and a contact address appear on the About page only when set in `config/site.json`
   (`identity.maintainers`, `identity.contact`, `identity.errorReportUrl`, `repoUrl`). They are empty by default.
 

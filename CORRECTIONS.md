@@ -16,6 +16,13 @@ The totals on the Ebola page, 13,392 cases and 6,710 deaths, are for the Democra
 A count is now shown as a number only after a person has compared it with the notice. Until then the page quotes the sentence. The
 same figures have been removed from the outbreak history, earlier briefings and downloads.
 
+## 2026-12-26 — Map errors: French Guiana, Australia and the colour of the sea
+<!-- type: correction -->
+
+French Guiana, Réunion, Mayotte, Guadeloupe and Martinique were drawn with the figure of mainland France. They now have their own shapes. The point that stands for
+Australia lay in the sea. On the map that can be moved, the sea had nearly the same blue as one class of the scale and country colours were
+partly transparent, so they did not match the key. No published figure was affected.
+
 ## 2026-12-26 — Two weeks of cholera figures for Sudan were too low
 <!-- type: correction -->
 

@@ -64,7 +64,7 @@ export function Quality() {
   const q = useAsync(() => getJSON<any>('quality.json'), []);
   if (q.error) return <ErrorBox error={q.error} />;
   if (!q.data) return <Loading />;
-  const prov = { title: t('quality.title'), origin: 'site-derived' as const, sourceIds: ['uo_site'], asOf: q.data.generated_at.slice(0, 10), snapshotId: q.data.snapshot_id, method: { name: 'quality_metrics', version: '1' } };
+  const prov = { title: t('quality.title'), origin: 'site-derived' as const, sourceIds: ['uo_site'], asOf: q.data.generated_at.slice(0, 10), snapshotId: q.data.snapshot_id, method: { name: 'quality_metrics', version: '2' } };
   return (
     <>
       <h1>{t('quality.title')}</h1>
