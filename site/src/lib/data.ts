@@ -17,7 +17,7 @@ export interface SeriesMeta {
 }
 export interface Disease {
   id: string; name: string; icd11: string; mesh: string; data_type: string; seasonal?: boolean; cadence?: string; aliases: string[];
-  has_timeseries: boolean; has_recent?: boolean; badge: 'timeseries' | 'events-only'; rate_metric: boolean; map_metric: string; default_skey?: string; series: SeriesMeta[];
+  has_timeseries: boolean; has_recent?: boolean; has_spread?: boolean; badge: 'timeseries' | 'events-only'; rate_metric: boolean; map_metric: string; default_skey?: string; series: SeriesMeta[];
 }
 export interface Place { iso3: string; iso2: string; name: string; continent: string; region: string; population: number | null; population_year: number | null; area_km2: number | null; centroid: [number, number] | null; neighbours: string[]; on_map: boolean }
 export interface TsFile { disease: string; iso3: string; snapshot_id: string; series: Record<string, { p: string[]; v: (number | null)[] }> }

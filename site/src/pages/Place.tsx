@@ -9,6 +9,7 @@ import type { SeriesData } from '../lib/transforms';
 import { ChartCard } from '../components/ChartCard';
 import { Regions } from '../components/Regions';
 import { loadRecent } from '../components/Recent';
+import { RegionsWeekly } from '../components/RegionsWeekly';
 import { loadReporting, reportingText } from '../components/ReportingHealth';
 import { FeedLink } from '../components/FeedLink';
 import { ContextLinks } from '../components/ContextLinks';
@@ -107,6 +108,12 @@ export function Place({ iso3 }: { iso3: string }) {
   }, [ts, d, analyst, picked.join('~'), fDef, fSrc, from, to]);
 
   const recent = useAsync(() => (disease && d?.has_recent ? loadRecent(disease) : Promise.resolve(null)), [disease]);
+  // whether any source has figures by region here: the page must not say there are none under a map that shows them
+  const hasRegions = useAsync(async () => {
+    if (!disease) return null;
+    const [year, week] = await Promise.all([getOptional<{ countries: Record<string, unknown> }>(`subnational/${disease}/index.json`), getOptional<{ diseases: Record<string, Record<string, unknown>> }>('subnational/weekly.json')]);
+    return !!year?.countries?.[iso3] || !!week?.diseases?.[disease]?.[iso3];
+  }, [disease, iso3]);
   const recentKey = recent.data?.places[iso3]?.skey;
 
   if (!place) return <NotFound />;
@@ -180,6 +187,7 @@ export function Place({ iso3 }: { iso3: string }) {
               yLabel={t('metric.cases')} means={t('recent.means')} embed={{ kind: 'chart', params: { d: disease, c: iso3, s: recentKey } }} />
           )}
           {recentKey && disease === 'cholera' && <div class="notice" role="note">{t('recent.awdNote')}</div>}
+          <RegionsWeekly disease={disease} iso3={iso3} />
           <Regions disease={disease} iso3={iso3} />
 
           {(myFlags.length > 0 || analyst) && (
@@ -233,10 +241,10 @@ export function Place({ iso3 }: { iso3: string }) {
                 means={t('place.neighboursMeans')} embed={{ kind: 'chart', params: { d: disease, c: [iso3, ...neigh.data!.map((f) => f.iso3)].join(','), tf: 'pc' } }} tours={['percapita']} />
             </div>
           )}
-          <section class="card">
+          {hasRegions.data === false && <section class="card">
             <h2>{t('place.subnational')}</h2>
             <p class="muted">{t('place.subnationalNone')}</p>
-          </section>
+          </section>}
         </>
       )}
 

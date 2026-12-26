@@ -22,10 +22,10 @@ Drop a translated copy of `en.json` into `site/src/i18n/locales/` and add one li
 
 | Locale | Language | Status | Strings | Reviewed | Awaiting review |
 |---|---|---|---|---|---|
-| en | English | source | 2152 | – | – |
-| es | Español | machine-drafted | 2152 | 0 | 2152 |
-| fr | Français | machine-drafted | 2152 | 0 | 2152 |
-| de | Deutsch | machine-drafted | 2152 | 0 | 2152 |
+| en | English | source | 2190 | – | – |
+| es | Español | machine-drafted | 2190 | 0 | 2190 |
+| fr | Français | machine-drafted | 2190 | 0 | 2190 |
+| de | Deutsch | machine-drafted | 2190 | 0 | 2190 |
 
 ## Español (es): strings by review status
 
@@ -51,11 +51,11 @@ Drop a translated copy of `en.json` into `site/src/i18n/locales/` and add one li
 
 ### Caveats and "what this means" text
 
-45 strings: 0 reviewed, 45 machine-drafted and awaiting review.
+47 strings: 0 reviewed, 47 machine-drafted and awaiting review.
 
 <details><summary>Keys awaiting review</summary>
 
-`chart.incomplete`, `chart.incompleteShort`, `chart.incompleteTip`, `chart.incompleteNote`, `overview.means.rate`, `overview.means.pct`, `overview.means.caveat`, `flags.caveat`, `mappage.means.disease`, `mappage.means.density`, `mappage.means.points`, `place.means.cases`, `place.means.detections`, `pin.vintage`, `disease.globalMeans`, `disease.topCaveat`, `changes.moversCaveat`, `explorer.means`, `overlay.means`, `mapsel.means`, `sim.means.ode`, `sim.means.stochastic`, `sim.means.re`, `obs.means.final`, `obs.means.view`, `ens.means`, `branch.means`, `phase.means`, `net.means`, `meta.means`, `mappage.means.flat`, `mappage.means.missing`, `mappage.means.proj`, `regions.means`, `regions.means.unmatched`, `regions.means.conflicts`, `mappage.means.reporting`, `timeline.means`, `spread.caveatReporting`, `spread.caveatFirst`, `spread.caveatNamed`, `spread.caveatNoForecast`, `spread.caveatData`, `evtl.means`, `recent.means`
+`chart.incomplete`, `chart.incompleteShort`, `chart.incompleteTip`, `chart.incompleteNote`, `overview.means.rate`, `overview.means.pct`, `overview.means.caveat`, `flags.caveat`, `mappage.means.disease`, `mappage.means.density`, `mappage.means.points`, `place.means.cases`, `place.means.detections`, `pin.vintage`, `disease.globalMeans`, `disease.topCaveat`, `changes.moversCaveat`, `explorer.means`, `overlay.means`, `mapsel.means`, `sim.means.ode`, `sim.means.stochastic`, `sim.means.re`, `obs.means.final`, `obs.means.view`, `ens.means`, `branch.means`, `phase.means`, `net.means`, `meta.means`, `mappage.means.flat`, `mappage.means.missing`, `mappage.means.proj`, `regions.means`, `regions.means.unmatched`, `regions.means.conflicts`, `mappage.means.reporting`, `timeline.means`, `spread.caveatReporting`, `spread.caveatFirst`, `spread.caveatNamed`, `spread.caveatNoForecast`, `spread.caveatData`, `evtl.means`, `recent.means`, `rweek.means`, `spread.caveat`
 
 </details>
 
@@ -141,11 +141,11 @@ Drop a translated copy of `en.json` into `site/src/i18n/locales/` and add one li
 
 ### Trace-panel explanations
 
-88 strings: 0 reviewed, 88 machine-drafted and awaiting review.
+92 strings: 0 reviewed, 92 machine-drafted and awaiting review.
 
 <details><summary>Keys awaiting review</summary>
 
-`origin.source-reported`, `origin.site-derived`, `origin.user-supplied`, `origin.simulated`, `origin.test-data`, `origin.source-reported.explain`, `origin.site-derived.explain`, `origin.user-supplied.explain`, `origin.simulated.explain`, `origin.test-data.explain`, `trace.title`, `trace.asOf`, `trace.snapshot`, `trace.caseDefinition`, `trace.method`, `trace.simulation`, `trace.simLine`, `trace.notApplicable`, `trace.originalSources`, `trace.references`, `trace.openOriginal`, `trace.linkUnavailable`, `trace.datasetLevel`, `trace.wayback`, `trace.archivedCopy`, `trace.notRedistributed`, `trace.retrieved`, `trace.license`, `trace.licenseUnverified`, `trace.transformations`, `trace.records`, `trace.values`, `trace.lineageFile`, `trace.rawRefs`, `trace.inputs`, `trace.showFull`, `trace.cite`, `trace.footer`, `trace.link`, `trace.verifiedOn`, `trace.unverified`, `transform.perCapita.explain`, `transform.cumulative.explain`, `transform.rolling.explain`, `transform.rebase.explain`, `transform.align.explain`, `transform.log.explain`, `transform.excludeIncomplete.explain`, `chain.select_columns`, `chain.iso2_to_iso3`, `chain.week_end_to_week_start`, `chain.sum_daily_to_iso_week`, `chain.sum_daily_to_month`, `chain.sum_surveillance_systems`, `chain.dengue_annual_mixed`, `method.window_rate`, `method.period_rate`, `method.sum_reporting_countries`, `method.group_by_disease_place_gap`, `method.active_rank`, `method.reconcile_pairwise`, `method.population_density`, `method.weekly_changes`, `method.quality_metrics`, `method.revision_recording`, `method.gazetteer_match`, `method.user_sql_query`, `method.pivot`, `method.chart_builder`, `method.snapshot_diff`, `method.sum_selected_places`, `method.range_rate`, `method.next_generation_matrix`, `method.observation_layer`, `method.stochastic_ensemble`, `method.branching_process`, `method.parameter_sweep`, `method.phase_plane`, `method.network_sir`, `method.metapopulation_gravity`, `method.dengue_admin1_annual`, `method.reporting_health`, `method.constant_panel_total`, `trace.version`, `method.nndss_state_year_end`, `method.rki_state_calendar_year`, `method.ukhsa_region_onset_year`, `chain.week_start_monday`
+`origin.source-reported`, `origin.site-derived`, `origin.user-supplied`, `origin.simulated`, `origin.test-data`, `origin.source-reported.explain`, `origin.site-derived.explain`, `origin.user-supplied.explain`, `origin.simulated.explain`, `origin.test-data.explain`, `trace.title`, `trace.asOf`, `trace.snapshot`, `trace.caseDefinition`, `trace.method`, `trace.simulation`, `trace.simLine`, `trace.notApplicable`, `trace.originalSources`, `trace.references`, `trace.openOriginal`, `trace.linkUnavailable`, `trace.datasetLevel`, `trace.wayback`, `trace.archivedCopy`, `trace.notRedistributed`, `trace.retrieved`, `trace.license`, `trace.licenseUnverified`, `trace.transformations`, `trace.records`, `trace.values`, `trace.lineageFile`, `trace.rawRefs`, `trace.inputs`, `trace.showFull`, `trace.cite`, `trace.footer`, `trace.link`, `trace.verifiedOn`, `trace.unverified`, `transform.perCapita.explain`, `transform.cumulative.explain`, `transform.rolling.explain`, `transform.rebase.explain`, `transform.align.explain`, `transform.log.explain`, `transform.excludeIncomplete.explain`, `chain.select_columns`, `chain.iso2_to_iso3`, `chain.week_end_to_week_start`, `chain.sum_daily_to_iso_week`, `chain.sum_daily_to_month`, `chain.sum_surveillance_systems`, `chain.dengue_annual_mixed`, `method.window_rate`, `method.period_rate`, `method.sum_reporting_countries`, `method.group_by_disease_place_gap`, `method.active_rank`, `method.reconcile_pairwise`, `method.population_density`, `method.weekly_changes`, `method.quality_metrics`, `method.revision_recording`, `method.gazetteer_match`, `method.user_sql_query`, `method.pivot`, `method.chart_builder`, `method.snapshot_diff`, `method.sum_selected_places`, `method.range_rate`, `method.next_generation_matrix`, `method.observation_layer`, `method.stochastic_ensemble`, `method.branching_process`, `method.parameter_sweep`, `method.phase_plane`, `method.network_sir`, `method.metapopulation_gravity`, `method.dengue_admin1_annual`, `method.reporting_health`, `method.constant_panel_total`, `trace.version`, `method.nndss_state_year_end`, `method.rki_state_calendar_year`, `method.ukhsa_region_onset_year`, `chain.week_start_monday`, `method.recent_reports`, `method.regional_weekly`, `method.regional_spread`, `method.regional_clusters`
 
 </details>
 
@@ -161,7 +161,7 @@ Drop a translated copy of `en.json` into `site/src/i18n/locales/` and add one li
 
 ### Interface strings (lower priority)
 
-1507 strings: 0 reviewed, 1507 machine-drafted and awaiting review.
+1539 strings: 0 reviewed, 1539 machine-drafted and awaiting review.
 
 Keys awaiting review: all keys in `es.json` not listed in a priority group above.
 
@@ -190,11 +190,11 @@ Keys awaiting review: all keys in `es.json` not listed in a priority group above
 
 ### Caveats and "what this means" text
 
-45 strings: 0 reviewed, 45 machine-drafted and awaiting review.
+47 strings: 0 reviewed, 47 machine-drafted and awaiting review.
 
 <details><summary>Keys awaiting review</summary>
 
-`chart.incomplete`, `chart.incompleteShort`, `chart.incompleteTip`, `chart.incompleteNote`, `overview.means.rate`, `overview.means.pct`, `overview.means.caveat`, `flags.caveat`, `mappage.means.disease`, `mappage.means.density`, `mappage.means.points`, `place.means.cases`, `place.means.detections`, `pin.vintage`, `disease.globalMeans`, `disease.topCaveat`, `changes.moversCaveat`, `explorer.means`, `overlay.means`, `mapsel.means`, `sim.means.ode`, `sim.means.stochastic`, `sim.means.re`, `obs.means.final`, `obs.means.view`, `ens.means`, `branch.means`, `phase.means`, `net.means`, `meta.means`, `mappage.means.flat`, `mappage.means.missing`, `mappage.means.proj`, `regions.means`, `regions.means.unmatched`, `regions.means.conflicts`, `mappage.means.reporting`, `timeline.means`, `spread.caveatReporting`, `spread.caveatFirst`, `spread.caveatNamed`, `spread.caveatNoForecast`, `spread.caveatData`, `evtl.means`, `recent.means`
+`chart.incomplete`, `chart.incompleteShort`, `chart.incompleteTip`, `chart.incompleteNote`, `overview.means.rate`, `overview.means.pct`, `overview.means.caveat`, `flags.caveat`, `mappage.means.disease`, `mappage.means.density`, `mappage.means.points`, `place.means.cases`, `place.means.detections`, `pin.vintage`, `disease.globalMeans`, `disease.topCaveat`, `changes.moversCaveat`, `explorer.means`, `overlay.means`, `mapsel.means`, `sim.means.ode`, `sim.means.stochastic`, `sim.means.re`, `obs.means.final`, `obs.means.view`, `ens.means`, `branch.means`, `phase.means`, `net.means`, `meta.means`, `mappage.means.flat`, `mappage.means.missing`, `mappage.means.proj`, `regions.means`, `regions.means.unmatched`, `regions.means.conflicts`, `mappage.means.reporting`, `timeline.means`, `spread.caveatReporting`, `spread.caveatFirst`, `spread.caveatNamed`, `spread.caveatNoForecast`, `spread.caveatData`, `evtl.means`, `recent.means`, `rweek.means`, `spread.caveat`
 
 </details>
 
@@ -280,11 +280,11 @@ Keys awaiting review: all keys in `es.json` not listed in a priority group above
 
 ### Trace-panel explanations
 
-88 strings: 0 reviewed, 88 machine-drafted and awaiting review.
+92 strings: 0 reviewed, 92 machine-drafted and awaiting review.
 
 <details><summary>Keys awaiting review</summary>
 
-`origin.source-reported`, `origin.site-derived`, `origin.user-supplied`, `origin.simulated`, `origin.test-data`, `origin.source-reported.explain`, `origin.site-derived.explain`, `origin.user-supplied.explain`, `origin.simulated.explain`, `origin.test-data.explain`, `trace.title`, `trace.asOf`, `trace.snapshot`, `trace.caseDefinition`, `trace.method`, `trace.simulation`, `trace.simLine`, `trace.notApplicable`, `trace.originalSources`, `trace.references`, `trace.openOriginal`, `trace.linkUnavailable`, `trace.datasetLevel`, `trace.wayback`, `trace.archivedCopy`, `trace.notRedistributed`, `trace.retrieved`, `trace.license`, `trace.licenseUnverified`, `trace.transformations`, `trace.records`, `trace.values`, `trace.lineageFile`, `trace.rawRefs`, `trace.inputs`, `trace.showFull`, `trace.cite`, `trace.footer`, `trace.link`, `trace.verifiedOn`, `trace.unverified`, `transform.perCapita.explain`, `transform.cumulative.explain`, `transform.rolling.explain`, `transform.rebase.explain`, `transform.align.explain`, `transform.log.explain`, `transform.excludeIncomplete.explain`, `chain.select_columns`, `chain.iso2_to_iso3`, `chain.week_end_to_week_start`, `chain.sum_daily_to_iso_week`, `chain.sum_daily_to_month`, `chain.sum_surveillance_systems`, `chain.dengue_annual_mixed`, `method.window_rate`, `method.period_rate`, `method.sum_reporting_countries`, `method.group_by_disease_place_gap`, `method.active_rank`, `method.reconcile_pairwise`, `method.population_density`, `method.weekly_changes`, `method.quality_metrics`, `method.revision_recording`, `method.gazetteer_match`, `method.user_sql_query`, `method.pivot`, `method.chart_builder`, `method.snapshot_diff`, `method.sum_selected_places`, `method.range_rate`, `method.next_generation_matrix`, `method.observation_layer`, `method.stochastic_ensemble`, `method.branching_process`, `method.parameter_sweep`, `method.phase_plane`, `method.network_sir`, `method.metapopulation_gravity`, `method.dengue_admin1_annual`, `method.reporting_health`, `method.constant_panel_total`, `trace.version`, `method.nndss_state_year_end`, `method.rki_state_calendar_year`, `method.ukhsa_region_onset_year`, `chain.week_start_monday`
+`origin.source-reported`, `origin.site-derived`, `origin.user-supplied`, `origin.simulated`, `origin.test-data`, `origin.source-reported.explain`, `origin.site-derived.explain`, `origin.user-supplied.explain`, `origin.simulated.explain`, `origin.test-data.explain`, `trace.title`, `trace.asOf`, `trace.snapshot`, `trace.caseDefinition`, `trace.method`, `trace.simulation`, `trace.simLine`, `trace.notApplicable`, `trace.originalSources`, `trace.references`, `trace.openOriginal`, `trace.linkUnavailable`, `trace.datasetLevel`, `trace.wayback`, `trace.archivedCopy`, `trace.notRedistributed`, `trace.retrieved`, `trace.license`, `trace.licenseUnverified`, `trace.transformations`, `trace.records`, `trace.values`, `trace.lineageFile`, `trace.rawRefs`, `trace.inputs`, `trace.showFull`, `trace.cite`, `trace.footer`, `trace.link`, `trace.verifiedOn`, `trace.unverified`, `transform.perCapita.explain`, `transform.cumulative.explain`, `transform.rolling.explain`, `transform.rebase.explain`, `transform.align.explain`, `transform.log.explain`, `transform.excludeIncomplete.explain`, `chain.select_columns`, `chain.iso2_to_iso3`, `chain.week_end_to_week_start`, `chain.sum_daily_to_iso_week`, `chain.sum_daily_to_month`, `chain.sum_surveillance_systems`, `chain.dengue_annual_mixed`, `method.window_rate`, `method.period_rate`, `method.sum_reporting_countries`, `method.group_by_disease_place_gap`, `method.active_rank`, `method.reconcile_pairwise`, `method.population_density`, `method.weekly_changes`, `method.quality_metrics`, `method.revision_recording`, `method.gazetteer_match`, `method.user_sql_query`, `method.pivot`, `method.chart_builder`, `method.snapshot_diff`, `method.sum_selected_places`, `method.range_rate`, `method.next_generation_matrix`, `method.observation_layer`, `method.stochastic_ensemble`, `method.branching_process`, `method.parameter_sweep`, `method.phase_plane`, `method.network_sir`, `method.metapopulation_gravity`, `method.dengue_admin1_annual`, `method.reporting_health`, `method.constant_panel_total`, `trace.version`, `method.nndss_state_year_end`, `method.rki_state_calendar_year`, `method.ukhsa_region_onset_year`, `chain.week_start_monday`, `method.recent_reports`, `method.regional_weekly`, `method.regional_spread`, `method.regional_clusters`
 
 </details>
 
@@ -300,7 +300,7 @@ Keys awaiting review: all keys in `es.json` not listed in a priority group above
 
 ### Interface strings (lower priority)
 
-1507 strings: 0 reviewed, 1507 machine-drafted and awaiting review.
+1539 strings: 0 reviewed, 1539 machine-drafted and awaiting review.
 
 Keys awaiting review: all keys in `fr.json` not listed in a priority group above.
 
@@ -329,11 +329,11 @@ Keys awaiting review: all keys in `fr.json` not listed in a priority group above
 
 ### Caveats and "what this means" text
 
-45 strings: 0 reviewed, 45 machine-drafted and awaiting review.
+47 strings: 0 reviewed, 47 machine-drafted and awaiting review.
 
 <details><summary>Keys awaiting review</summary>
 
-`chart.incomplete`, `chart.incompleteShort`, `chart.incompleteTip`, `chart.incompleteNote`, `overview.means.rate`, `overview.means.pct`, `overview.means.caveat`, `flags.caveat`, `mappage.means.disease`, `mappage.means.density`, `mappage.means.points`, `place.means.cases`, `place.means.detections`, `pin.vintage`, `disease.globalMeans`, `disease.topCaveat`, `changes.moversCaveat`, `explorer.means`, `overlay.means`, `mapsel.means`, `sim.means.ode`, `sim.means.stochastic`, `sim.means.re`, `obs.means.final`, `obs.means.view`, `ens.means`, `branch.means`, `phase.means`, `net.means`, `meta.means`, `mappage.means.flat`, `mappage.means.missing`, `mappage.means.proj`, `regions.means`, `regions.means.unmatched`, `regions.means.conflicts`, `mappage.means.reporting`, `timeline.means`, `spread.caveatReporting`, `spread.caveatFirst`, `spread.caveatNamed`, `spread.caveatNoForecast`, `spread.caveatData`, `evtl.means`, `recent.means`
+`chart.incomplete`, `chart.incompleteShort`, `chart.incompleteTip`, `chart.incompleteNote`, `overview.means.rate`, `overview.means.pct`, `overview.means.caveat`, `flags.caveat`, `mappage.means.disease`, `mappage.means.density`, `mappage.means.points`, `place.means.cases`, `place.means.detections`, `pin.vintage`, `disease.globalMeans`, `disease.topCaveat`, `changes.moversCaveat`, `explorer.means`, `overlay.means`, `mapsel.means`, `sim.means.ode`, `sim.means.stochastic`, `sim.means.re`, `obs.means.final`, `obs.means.view`, `ens.means`, `branch.means`, `phase.means`, `net.means`, `meta.means`, `mappage.means.flat`, `mappage.means.missing`, `mappage.means.proj`, `regions.means`, `regions.means.unmatched`, `regions.means.conflicts`, `mappage.means.reporting`, `timeline.means`, `spread.caveatReporting`, `spread.caveatFirst`, `spread.caveatNamed`, `spread.caveatNoForecast`, `spread.caveatData`, `evtl.means`, `recent.means`, `rweek.means`, `spread.caveat`
 
 </details>
 
@@ -419,11 +419,11 @@ Keys awaiting review: all keys in `fr.json` not listed in a priority group above
 
 ### Trace-panel explanations
 
-88 strings: 0 reviewed, 88 machine-drafted and awaiting review.
+92 strings: 0 reviewed, 92 machine-drafted and awaiting review.
 
 <details><summary>Keys awaiting review</summary>
 
-`origin.source-reported`, `origin.site-derived`, `origin.user-supplied`, `origin.simulated`, `origin.test-data`, `origin.source-reported.explain`, `origin.site-derived.explain`, `origin.user-supplied.explain`, `origin.simulated.explain`, `origin.test-data.explain`, `trace.title`, `trace.asOf`, `trace.snapshot`, `trace.caseDefinition`, `trace.method`, `trace.simulation`, `trace.simLine`, `trace.notApplicable`, `trace.originalSources`, `trace.references`, `trace.openOriginal`, `trace.linkUnavailable`, `trace.datasetLevel`, `trace.wayback`, `trace.archivedCopy`, `trace.notRedistributed`, `trace.retrieved`, `trace.license`, `trace.licenseUnverified`, `trace.transformations`, `trace.records`, `trace.values`, `trace.lineageFile`, `trace.rawRefs`, `trace.inputs`, `trace.showFull`, `trace.cite`, `trace.footer`, `trace.link`, `trace.verifiedOn`, `trace.unverified`, `transform.perCapita.explain`, `transform.cumulative.explain`, `transform.rolling.explain`, `transform.rebase.explain`, `transform.align.explain`, `transform.log.explain`, `transform.excludeIncomplete.explain`, `chain.select_columns`, `chain.iso2_to_iso3`, `chain.week_end_to_week_start`, `chain.sum_daily_to_iso_week`, `chain.sum_daily_to_month`, `chain.sum_surveillance_systems`, `chain.dengue_annual_mixed`, `method.window_rate`, `method.period_rate`, `method.sum_reporting_countries`, `method.group_by_disease_place_gap`, `method.active_rank`, `method.reconcile_pairwise`, `method.population_density`, `method.weekly_changes`, `method.quality_metrics`, `method.revision_recording`, `method.gazetteer_match`, `method.user_sql_query`, `method.pivot`, `method.chart_builder`, `method.snapshot_diff`, `method.sum_selected_places`, `method.range_rate`, `method.next_generation_matrix`, `method.observation_layer`, `method.stochastic_ensemble`, `method.branching_process`, `method.parameter_sweep`, `method.phase_plane`, `method.network_sir`, `method.metapopulation_gravity`, `method.dengue_admin1_annual`, `method.reporting_health`, `method.constant_panel_total`, `trace.version`, `method.nndss_state_year_end`, `method.rki_state_calendar_year`, `method.ukhsa_region_onset_year`, `chain.week_start_monday`
+`origin.source-reported`, `origin.site-derived`, `origin.user-supplied`, `origin.simulated`, `origin.test-data`, `origin.source-reported.explain`, `origin.site-derived.explain`, `origin.user-supplied.explain`, `origin.simulated.explain`, `origin.test-data.explain`, `trace.title`, `trace.asOf`, `trace.snapshot`, `trace.caseDefinition`, `trace.method`, `trace.simulation`, `trace.simLine`, `trace.notApplicable`, `trace.originalSources`, `trace.references`, `trace.openOriginal`, `trace.linkUnavailable`, `trace.datasetLevel`, `trace.wayback`, `trace.archivedCopy`, `trace.notRedistributed`, `trace.retrieved`, `trace.license`, `trace.licenseUnverified`, `trace.transformations`, `trace.records`, `trace.values`, `trace.lineageFile`, `trace.rawRefs`, `trace.inputs`, `trace.showFull`, `trace.cite`, `trace.footer`, `trace.link`, `trace.verifiedOn`, `trace.unverified`, `transform.perCapita.explain`, `transform.cumulative.explain`, `transform.rolling.explain`, `transform.rebase.explain`, `transform.align.explain`, `transform.log.explain`, `transform.excludeIncomplete.explain`, `chain.select_columns`, `chain.iso2_to_iso3`, `chain.week_end_to_week_start`, `chain.sum_daily_to_iso_week`, `chain.sum_daily_to_month`, `chain.sum_surveillance_systems`, `chain.dengue_annual_mixed`, `method.window_rate`, `method.period_rate`, `method.sum_reporting_countries`, `method.group_by_disease_place_gap`, `method.active_rank`, `method.reconcile_pairwise`, `method.population_density`, `method.weekly_changes`, `method.quality_metrics`, `method.revision_recording`, `method.gazetteer_match`, `method.user_sql_query`, `method.pivot`, `method.chart_builder`, `method.snapshot_diff`, `method.sum_selected_places`, `method.range_rate`, `method.next_generation_matrix`, `method.observation_layer`, `method.stochastic_ensemble`, `method.branching_process`, `method.parameter_sweep`, `method.phase_plane`, `method.network_sir`, `method.metapopulation_gravity`, `method.dengue_admin1_annual`, `method.reporting_health`, `method.constant_panel_total`, `trace.version`, `method.nndss_state_year_end`, `method.rki_state_calendar_year`, `method.ukhsa_region_onset_year`, `chain.week_start_monday`, `method.recent_reports`, `method.regional_weekly`, `method.regional_spread`, `method.regional_clusters`
 
 </details>
 
@@ -439,7 +439,7 @@ Keys awaiting review: all keys in `fr.json` not listed in a priority group above
 
 ### Interface strings (lower priority)
 
-1507 strings: 0 reviewed, 1507 machine-drafted and awaiting review.
+1539 strings: 0 reviewed, 1539 machine-drafted and awaiting review.
 
 Keys awaiting review: all keys in `de.json` not listed in a priority group above.
 

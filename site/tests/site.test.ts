@@ -746,3 +746,19 @@ describe('home page columns', () => {
     expect(rowsToFill(6, 500, 170, 3, -2)).toBe(1);     // measured before the list arrived: never empties it
   });
 });
+
+describe('weekly regional map', () => {
+  it('adds up four weeks only when all four have a report', async () => {
+    const { windowSum, lastComplete } = await import('../src/components/RegionsWeekly');
+    expect(windowSum([1, 2, 3, 4, 5], 4)).toBe(14);
+    expect(windowSum([1, null, 3, 4, 5], 4)).toBeNull();
+    expect(windowSum([1, 2], 1)).toBeNull();
+    expect(lastComplete({ periods: ['2026-01-05', '2026-01-12', '2026-01-19'], incomplete_from: '2026-01-19' })).toBe(1);
+  });
+  it('lists the newest reports first and does not rank countries by count', async () => {
+    const { recentRows } = await import('../src/components/Recent');
+    const p = (to: string, value: number) => ({ skey: 'k', period_type: 'M', from: to, to, n_periods: 1, value, year_before: null });
+    const f = { disease: 'x', source_ids: [], method: { name: 'recent_reports', version: '1' }, places: { B: p('2026-10-01', 9), A: p('2026-10-01', 1), C: p('2026-11-01', 0) } };
+    expect(recentRows(f, (k) => k).map((r) => r[0])).toEqual(['C', 'A', 'B']);
+  });
+});

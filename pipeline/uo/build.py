@@ -246,6 +246,8 @@ def run(offline: bool = False, now: dt.datetime | None = None) -> dict:
     # ---- subnational products (their own cadence; a failure keeps the last published files)
     sub = subnational.run(registry, offline, now, _load_fetches, _save_fetches, log)
 
+    weekly_regions = subnational.run_weekly(registry, offline, now, _load_fetches, _save_fetches, log)
+
     is_new_snapshot = (len(changes) > 0) or ev_changed or not snapshots
     if is_new_snapshot:
         new_history.to_parquet(hist_path, index=False)
@@ -268,9 +270,10 @@ def run(offline: bool = False, now: dt.datetime | None = None) -> dict:
 
     ctx = publish.Context(site=site, registry=registry, diseases_doc=diseases_doc, datasets=ds_by_id, places=places,
                           boundaries=boundaries, df=df, history=history, snapshots=snapshots, snapshot_id=snapshot_id,
-                          fetches=all_fetches, ref_fetches={**{k: f.public() for k, f in ref_fetches.items()}, **({} if not sub else {v['dataset_id']: v for prods in sub.values() for prod in prods for v in prod['fetches'].values()})},
+                          fetches=all_fetches, ref_fetches={**{k: f.public() for k, f in ref_fetches.items()}, **({} if not sub else {v['dataset_id']: v for prods in sub.values() for prod in prods for v in prod['fetches'].values()}),
+                                       **{v['dataset_id']: v for by in weekly_regions.values() for prod in by.values() for v in prod['fetches'].values()}},
                           status=status, events=ev_out["events"], event_history=ev_out["history"],
-                          unmapped=ev_out["unmapped"], subnational=sub, now=now, changes=changes if is_new_snapshot else changes.iloc[0:0])
+                          unmapped=ev_out["unmapped"], subnational=sub, weekly_regions=weekly_regions, now=now, changes=changes if is_new_snapshot else changes.iloc[0:0])
     summary = publish.publish_all(ctx, log)
     _restore_public_raw(snapshot_id)
     # Notice ids this run already knows about. The hourly check (uo.notice_check) compares the live feeds with this

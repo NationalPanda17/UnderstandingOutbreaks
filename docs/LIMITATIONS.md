@@ -7,7 +7,8 @@
   cholera figures include acute watery diarrhoea. OpenDengue's 2026 figures for most of the Americas stop in January.
 - **Dengue mixes definitions** across countries and years. The yearly series is for a country's own history, not for
   ranking countries.
-- **No sub-national time series.** The country page states this rather than showing a drill-down.
+- **Weekly regional figures exist for few countries**: the United States, Germany, England and some dengue countries. The
+  cluster check misses many real clusters when there are few regions (Germany) or few cases.
 - **One population year** is used for all rates.
 - **Revision history starts at the first snapshot.** Lag estimates use configured defaults until two
   weekly snapshots old enough to compare, and 20 values for each age, exist; the revision rate on the data-quality page is "not yet measurable"; the snapshot diff is empty.

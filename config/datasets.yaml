@@ -420,6 +420,20 @@ subnational:
       measles: ["Measles, Imported", "Measles, Indigenous"]
       mpox: ["Mpox"]
       cholera: ["Cholera"]
+  # The same tables for every week of this year and last, for the weekly state maps. See pipeline/uo/regional.py.
+  nndss_states_weekly:
+    id: cdc_nndss_states_weekly
+    source_id: cdc_nndss
+    raw_ext: json
+    url: "https://data.cdc.gov/resource/x9gk-5huc.json?$select=year,week,label,m3,m3_flag,location1&$where=year%20in('{last_year}','{this_year}')%20and%20location1%20is%20not%20null%20and%20label%20in('Measles,%20Imported','Measles,%20Indigenous','Mpox','Cholera')&$order=year,week,label,location1&$limit=100000"
+    release: "NNDSS Weekly Data"
+    deep_link: "https://data.cdc.gov/NNDSS/NNDSS-Weekly-Data/x9gk-5huc"
+    link_kind: dataset-level link
+    refresh_days: 1
+    diseases:
+      measles: ["Measles, Imported", "Measles, Indigenous"]
+      mpox: ["Mpox"]
+      cholera: ["Cholera"]
   # German federal states: laboratory-confirmed influenza cases per reporting week, from the Robert Koch Institute's
   # open data (CC BY 4.0). Added up per complete ISO-week year. See pipeline/uo/subnational.py (parse_rki_flu_records).
   rki_flu_states:
@@ -431,7 +445,7 @@ subnational:
     release: "Laborbestätigte Influenzafälle in Deutschland"
     deep_link: "https://github.com/robert-koch-institut/Influenzafaelle_in_Deutschland"
     link_kind: dataset-level link
-    refresh_days: 7
+    refresh_days: 1
     expected_min_rows: 64
   # England's nine regions: laboratory-confirmed measles cases by week of symptom onset, from the UKHSA data
   # dashboard API (Open Government Licence v3.0). Added up per complete ISO-week year. The API serves one region per
@@ -446,7 +460,7 @@ subnational:
     release: "UKHSA data dashboard, measles cases by onset week"
     deep_link: "https://ukhsa-dashboard.data.gov.uk/vaccine-preventable-diseases/measles"
     link_kind: dataset-level link
-    refresh_days: 7
+    refresh_days: 1
     expected_min_rows: 9
   boundaries_admin1:
     id: ne_admin1_10m

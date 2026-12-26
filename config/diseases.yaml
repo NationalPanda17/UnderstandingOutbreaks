@@ -40,6 +40,7 @@ diseases:
     # or fifth week. Monthly totals avoid that. A month holds four or five weekly reports, so they are not listed as
     # changes in the briefing. The weekly series stays available.
     default_series: {dataset: who_mpox_daily, metric: cases, case_definition: confirmed, surveillance_system: national_notification, period_type: M}
+    country_spread: true
     rate_metric: true
     aliases: [mpox, monkeypox, monkeypox virus, mpxv, multi-country monkeypox outbreak]
   - id: measles
@@ -57,6 +58,7 @@ diseases:
       - {dataset: who_measles_monthly, case_definition: suspected}
       - {dataset: who_measles_monthly, case_definition: notified}
       - {dataset: who_measles_monthly, case_definition: confirmed}
+    country_spread: true
     rate_metric: true
     aliases: [measles, rougeole, measles virus]
   - id: cholera
@@ -70,6 +72,7 @@ diseases:
     # Shown beside the yearly headline: newer, but not the same thing (see the dataset's note).
     recent_series: {datasets: [who_cholera_weekly], total: true}
     default_series: {dataset: owid_cholera, metric: cases, case_definition: notified, surveillance_system: national_notification}
+    country_spread: true
     rate_metric: true
     aliases: [cholera, vibrio cholerae, acute watery diarrhoea, acute watery diarrhea, acute watery diarrhoea/cholera]
   - id: dengue
