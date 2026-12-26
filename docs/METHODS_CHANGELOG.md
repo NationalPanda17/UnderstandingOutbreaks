@@ -3,6 +3,16 @@
 Versioned log of method changes. Each entry starts with `## YYYY-MM-DD — title`. Method versions appear in every trace
 panel and export, so a change here must come with a version bump in the code.
 
+## 2026-12-26 — Counts from notices need a person's check
+<!-- type: methodology -->
+
+`count_review_gate` v1 (new). `regex_count_extraction` v2 and `single_country_sentence_count` v1 still read notices, but a reading is
+published as a number only when `config/count_reviews.yaml` confirms or corrects it. An unchecked reading keeps its sentence, in
+`counts_withheld`, and loses its number everywhere: event files, index, history, earlier briefings and bulk files. A review can name
+the countries a total covers (`scope`) and the day it refers to (`data_as_of`, also read from "As of ..."). `as_of` is still the
+date of the notice. `hold_reasons` lists why a sentence deserves a second look; it never publishes or changes a figure. `active_rank`
+uses checked counts only, so outbreaks whose counts wait for a check move down the list.
+
 ## 2026-12-26 — Outbreak places read from lists, districts added, background sentences ignored
 <!-- type: methodology -->
 

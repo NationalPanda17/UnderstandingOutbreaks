@@ -3,6 +3,19 @@
 Hand-edited log of corrected errors on the site. Each entry starts with `## YYYY-MM-DD — title`. An optional
 `<!-- type: correction|mapping|pipeline -->` line sets the label shown on the public changelog page.
 
+## 2026-12-26 — Case and death counts read from notices were often wrong
+<!-- type: correction -->
+
+A comparison of all 182 counts this site had read automatically from official notices found 68 that were not the total of the
+outbreak they stood beside, and 9 that covered only part of it. The most serious: Uganda was shown with 830 Ebola deaths. That is
+the total for all countries in WHO's notice of 17 July 2026; two of those deaths were in Uganda. The chikungunya page showed 859,185
+cases and 1,503 deaths, which WHO gives for dengue; for chikungunya it gives 327,086 and 98. The page on avian influenza in the
+United States showed 75 cases, the national total since 2024, instead of 3. The pages on Nipah in India, on hantavirus and on MERS in China said that
+figures were not stated although the notices state them in words: 7 cases and 5 deaths, 3 deaths, and 3 cases with 1 death.
+The totals on the Ebola page, 13,392 cases and 6,710 deaths, are for the Democratic Republic of the Congo only.
+A count is now shown as a number only after a person has compared it with the notice. Until then the page quotes the sentence. The
+same figures have been removed from the outbreak history, earlier briefings and downloads.
+
 ## 2026-12-26 — Two weeks of cholera figures for Sudan were too low
 <!-- type: correction -->
 

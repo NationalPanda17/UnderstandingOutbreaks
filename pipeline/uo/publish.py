@@ -684,10 +684,14 @@ def publish_all(ctx: Context, log) -> dict:
     log("writing events")
     idx = []
     ts_diseases = {d["id"] for d in disease_out if d["has_timeseries"]}
+    from .events import public_history, public_reports, withhold_unchecked
+    histories = {}
     for e in ctx.events:
         e = dict(e)
         e["snapshot_id"] = ctx.snapshot_id
-        e["history"] = ctx.event_history.get(e["event_id"], [])
+        e["history"] = public_history(e, ctx.event_history.get(e["event_id"], []))
+        e["reports"] = public_reports(e)
+        histories[e["event_id"]] = e["history"]
         e["linked_series"] = [{"disease": e["disease"], "iso3": c} for c in e["countries"] if e["disease"] in ts_diseases
                               and (out / "ts" / e["disease"] / f"{c}.json").exists()]
         write_json(out / "events" / f"{e['event_id']}.json", e)
@@ -698,8 +702,8 @@ def publish_all(ctx: Context, log) -> dict:
                     "rank": e["rank"], "latest_title": latest["title"], "latest_url": latest["url"], "quality_flags": e["quality_flags"],
                     "locations": [{k: l.get(k) for k in ("iso3", "precision", "lon", "lat", "name")} for l in e["locations"]],
                     "origin_type": "site-derived", "days_since_last_report": e["days_since_last_report"],
-                    "counts_suppressed": e.get("counts_suppressed"), "supersedes": e.get("supersedes", []),
-                    "countries_over": sorted(e.get("countries_over") or {}), "what": e.get("what"), "country_counts": {c: {k: {"value": v[k]["value"], "as_of": v[k]["as_of"]} for k in ("cases", "deaths") if k in v}
+                    "counts_suppressed": e.get("counts_suppressed"), "counts_withheld": e.get("counts_withheld") or {}, "supersedes": e.get("supersedes", []),
+                    "countries_over": sorted(e.get("countries_over") or {}), "what": e.get("what"), "country_counts": {c: {k: {"value": v[k]["value"], "as_of": v[k]["as_of"], "data_as_of": v[k].get("data_as_of"), "checked": True} for k in ("cases", "deaths") if k in v}
                                                               for c, v in (e.get("country_counts") or {}).items()}})
     idx.sort(key=lambda x: (-x["rank"]["score"], x["event_id"]))
     for x in idx:   # the sentences readers see first, for whoever checks a build
@@ -720,8 +724,8 @@ def publish_all(ctx: Context, log) -> dict:
     # in one small file, so two snapshots can be compared without opening every event.
     write_json(out / "events" / "history.json", {
         "snapshot_id": ctx.snapshot_id, "origin_type": "site-derived", "source_ids": sorted({s for e in idx for s in e["source_ids"]}),
-        "note": "One entry per snapshot in which the event changed. Counts are the figures read automatically from the notices.",
-        "events": {e["event_id"]: {"disease": e["disease"], "countries": e["countries"], "history": ctx.event_history.get(e["event_id"], [])} for e in idx}})
+        "note": "One entry per snapshot in which the event changed. A count is given only when a person checked it against the notice; 'not_checked' names those left out.",
+        "events": {e["event_id"]: {"disease": e["disease"], "countries": e["countries"], "history": histories[e["event_id"]]} for e in idx}})
 
     # Event pages that were published once and are not any more (and were not merged into another event). Their
     # addresses answer with a short notice and a link to the corrections log instead of "page not found".
@@ -754,7 +758,10 @@ def publish_all(ctx: Context, log) -> dict:
     for wk in prev_weeks:
         srcf = DATA_OUT / "weekly" / f"{wk}.json"
         if wk != weekly["week"] and srcf.exists():
-            shutil.copy(srcf, out / "weekly" / f"{wk}.json")
+            old = read_json(srcf, {})
+            for k in ("new_events", "updated_events"):
+                old[k] = [withhold_unchecked(e) for e in old.get(k) or []]
+            write_json(out / "weekly" / f"{wk}.json", old)
     write_json(out / "weekly" / "index.json", {"weeks": prev_weeks})
     write_json(out / "changelog.json", build_changelog())
 

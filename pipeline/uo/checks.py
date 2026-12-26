@@ -19,7 +19,10 @@ HEADLINE_MAX_BEHIND = {"W": 4, "M": 2, "Y": 1}
 
 def cases_rising(event: dict) -> tuple[int, int] | None:
     """(previous, latest) case count when the newest notice with a count is clearly above the one before it."""
-    counts = [r["counts"]["cases"]["value"] for r in event["reports"] if (r.get("counts") or {}).get("cases")]
+    def read(r):   # checked or not: this only decides whether a person is asked
+        got = [(r.get("counts") or {}).get("cases")] + [u for u in r.get("unchecked", []) if u["field"] == "cases" and not u["country"]]
+        return next((c["value"] for c in got if c), None)
+    counts = [v for v in map(read, event["reports"]) if v is not None]
     if len(counts) < 2:
         return None
     a, b = counts[-2:]

@@ -456,13 +456,13 @@ def test_count_review_queue_lists_tables_and_unreviewed_readings():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     rep = {"report_id": "who_don:1", "title": "Cholera - A and B", "url": "https://example.invalid/1", "published": "2026-01-02", "countries": ["KEN", "BDI"],
-           "counts": {"cases": {"value": 10, "quote": "10 cases"}, "deaths": {"value": 1, "quote": "1 deaths", "review": {"action": "confirmed"}}},
-           "country_counts": {"KEN": {"cases": {"value": 7, "quote": "a total of 7 cases in Kenya"}}},
+           "unchecked": [{"field": "cases", "country": None, "value": 10, "quote": "10 cases", "hold": ["earlier-year"]},
+                         {"field": "cases", "country": "KEN", "value": 7, "quote": "a total of 7 cases in Kenya", "hold": []}],
            "table_images": [{"label": "Table 1", "src": "https://example.invalid/t.png"}]}
     tables, readings = mod.queue([{"event_id": "e", "reports": [rep]}])
     assert len(tables) == 1 and [(r["field"], r["country"], r["value"]) for r in readings] == [("cases", None, 10), ("cases", "KEN", 7)]
     text = mod.render(tables, readings)
-    assert "report_id: who_don:1" in text and "country: KEN" in text and "| cases | KEN | 7 |" in text
+    assert "report_id: who_don:1" in text and "country: KEN" in text and "| cases | KEN | 7 | — |" in text and "| 10 | earlier-year |" in text
 
 
 def test_rki_state_years_are_complete_years_only():
@@ -692,13 +692,12 @@ def test_countryless_notice_is_not_merged_when_two_outbreaks_could_be_meant():
     assert sorted(len(e["reports"]) for e in ev) == [1, 1, 1] and sum(1 for e in ev if not e["countries"]) == 1
 
 
-def test_headline_counts_are_suppressed_for_many_countries_or_unknown_definitions():
-    one = _events([_rep("a", "Cholera", "Kenya", "2026-11-01", "A total of 120 confirmed cases and 3 deaths were reported.")], today=dt.date(2026, 11, 5))[0][0]
-    assert one["cases"]["value"] == 120 and one["counts_suppressed"] is None
-    vague = _events([_rep("a", "Cholera", "Kenya", "2026-11-01", "A total of 120 cases were reported.")], today=dt.date(2026, 11, 5))[0][0]
-    assert vague["cases"]["value"] == 120 and vague["counts_suppressed"] == "definition-unknown"
-    nowhere = _events([_rep("a", "Cholera", "", "2026-11-01", "A total of 120 confirmed cases were reported.")], today=dt.date(2026, 11, 5))[0][0]
-    assert nowhere["counts_suppressed"] == "multi-country" and "counts-not-shown-as-headline" in nowhere["quality_flags"]
+def test_a_checked_count_without_a_definition_is_not_a_headline():
+    ok = [{"report_id": "who_don:g1", "field": "cases", "action": "confirm", "value": 120, "reviewed": "2026-11-02"}]
+    one, _ = _gate_event([("2026-11-01", "A total of 120 confirmed cases and 3 deaths were reported.")], ok)
+    assert one["cases"]["value"] == 120 and one["counts_suppressed"] is None and one["deaths"] is None and "deaths" in one["counts_withheld"]
+    vague, _ = _gate_event([("2026-11-01", "A total of 120 cases were reported.")], ok)
+    assert vague["cases"]["value"] == 120 and vague["counts_suppressed"] == "definition-unknown" and "counts-not-shown-as-headline" in vague["quality_flags"]
 
 
 def test_every_dataset_states_its_date_basis():
@@ -1722,3 +1721,53 @@ def test_counts_written_as_words_are_only_suggested(text, want):
     got = E.suggest_count(text, "2026-12-20")
     assert (got and (got["value"], got["case_definition"])) == want
     assert "cases" not in E.extract_counts(text)          # never published as a reading
+
+
+# ----------------------------------------------------------------------------- counts are published only after a person checked them
+
+def _gate_event(texts, reviews=(), title="Cholera - Kenya", prefix="who_don:g"):
+    g = _geo_two()
+    reps = [{"report_id": f"{prefix}{i}", "source_id": "who_don", "dataset_id": "who_don_api", "title": title, "url": f"https://example.invalid/{i}",
+             "published": day, "last_modified": day, "text": text, "fetch_id": "f", "raw_record_ref": "r", "countries_hint": None, "source_weight": 1.0}
+            for i, (day, text) in enumerate(texts, 1)]
+    problems = []
+    reps, _ = E.normalize_reports(reps, E.DiseaseNormalizer(core.load_diseases()), g, list(reviews), problems)
+    return E.group_events(reps, {}, dt.date(2026, 11, 20))[0], problems
+
+
+def test_an_unreviewed_count_is_never_published_as_a_number():
+    e, _ = _gate_event([("2026-11-01", "Kenya is affected. In 2019 there were 4 000 confirmed cases. As of 30 October 2026, 120 confirmed cases including 5 deaths were reported.")])
+    assert e["cases"] is None and e["deaths"] is None and e["country_counts"] == {}
+    w = e["counts_withheld"]["cases"]
+    assert "value" not in w and w["quote"] == "In 2019 there were 4 000 confirmed cases." and w["report_id"] == "who_don:g1"
+    assert e["reports"][0]["counts"] == {} and "value" not in json.dumps(e["counts_withheld"])
+    assert e["rank"]["components"]["cases"] == 0 and "counts-not-checked" in e["quality_flags"]
+    assert E.event_fingerprint(e)["cases"] is None
+
+
+def test_a_reviewed_count_is_published_with_its_data_date_and_the_newest_reviewed_one_wins():
+    texts = [("2026-10-01", "As of 28 September 2026, 100 confirmed cases were reported."), ("2026-11-01", "As of 30 October 2026, 120 confirmed cases were reported."),
+             ("2026-11-10", "As of 8 November 2026, 9 999 confirmed cases were reported in the world.")]
+    ok = lambda i, v: {"report_id": f"who_don:g{i}", "field": "cases", "action": "confirm", "value": v, "reviewed": "2026-11-12"}  # noqa: E731
+    e, problems = _gate_event(texts, [ok(1, 100), ok(2, 120)])
+    assert problems == [] and (e["cases"]["value"], e["cases"]["as_of"], e["cases"]["data_as_of"]) == (120, "2026-11-01", "2026-10-30")
+    assert e["counts_withheld"]["cases"]["report_id"] == "who_don:g3"          # a newer figure is waiting, and the page can say so
+    assert e["counts_suppressed"] is None
+
+
+def test_a_total_can_be_labelled_with_the_one_country_it_covers():
+    rv = [{"report_id": "who_don:g1", "field": "cases", "action": "confirm", "value": 900, "scope": ["COD"], "data_as_of": "2026-10-29", "reviewed": "2026-11-12"}]
+    e, problems = _gate_event([("2026-11-01", "A total of 900 confirmed cases were reported.")], rv, title="Cholera - Kenya, Democratic Republic of the Congo")
+    assert problems == [] and e["cases"]["scope"] == ["COD"] and e["cases"]["data_as_of"] == "2026-10-29"
+    assert e["country_counts"]["COD"]["cases"]["value"] == 900 and "KEN" not in e["country_counts"]
+
+
+@pytest.mark.parametrize("sentence,published,reason", [
+    ("A total of 830 deaths has been reported, including two in Uganda.", "2026-07-17", "part-of-total"),
+    ("In 2018, 54 confirmed cases were reported.", "2022-04-28", "earlier-year"),
+    ("Since the previous outbreak, 40 cases were reported.", "2026-01-01", "other-time"),
+    ("Of these, 12 cases were severe.", "2026-01-01", "part-of-total"),
+])
+def test_doubtful_sentences_carry_a_reason_for_the_reviewer(sentence, published, reason):
+    assert reason in E.hold_reasons(sentence, published)
+    assert E.hold_reasons("A total of 12 confirmed cases were reported.", "2026-01-01") == []

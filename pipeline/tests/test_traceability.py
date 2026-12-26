@@ -155,6 +155,37 @@ def test_events_flags_and_derived_views_carry_sources(reg):
         assert doc.get("origin_type") in ORIGINS and set(doc["source_ids"]) <= set(reg), name
 
 
+def _counts_in(node, path=""):
+    """Every case or death figure of an event anywhere in a published file, as (path, object)."""
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k in ("cases", "deaths") and isinstance(v, dict) and "value" in v:
+                yield f"{path}/{k}", v
+            else:
+                yield from _counts_in(v, f"{path}/{k}")
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            yield from _counts_in(v, f"{path}/{i}")
+
+
+def test_no_count_from_a_notice_is_published_before_a_person_checked_it():
+    files = [p for p in (D / "events").glob("*.json")] + list((D / "weekly").glob("*-W*.json"))
+    assert files
+    for p in files:
+        for where, c in _counts_in(json.loads(p.read_text(encoding="utf-8"))):
+            assert c.get("review") or c.get("checked"), (p.name, where)
+    audit = pd.read_csv(Path(__file__).parent / "fixtures" / "count_audit_2026-12-26.csv")
+    wrong = {(r.event_id, r.field, int(r.value)) for r in audit.itertuples() if r.verdict == "wrong"}
+    assert len(wrong) == 68
+    bulk = pd.read_parquet(D / "bulk" / "events" / "events.parquet")
+    assert not {(r.event_id, k, int(getattr(r, k))) for r in bulk.itertuples() for k in ("cases", "deaths") if not pd.isna(getattr(r, k))} & wrong
+    for e in J("events/index.json")["events"]:
+        full = J(f"events/{e['event_id']}.json")
+        for k in ("cases", "deaths"):
+            shown = {h[k] for h in full["history"] if h[k] is not None} | ({e[k]["value"]} if e[k] else set())
+            assert not {(e["event_id"], k, v) for v in shown} & wrong, e["event_id"]
+
+
 def test_an_event_is_over_only_when_every_country_in_it_has_a_quoted_ending():
     for e in J("events/index.json")["events"]:
         if e["status"] != "declared_over":
