@@ -286,3 +286,19 @@ def test_the_notice_check_fails_visibly_when_it_cannot_read_the_known_notices(tm
     f.unlink()
     monkeypatch.setattr(N, "known_ids", lambda: (_ for _ in ()).throw(OSError("403")))
     assert N.main() == 1
+
+
+def test_no_metadata_file_puts_one_license_on_everybody_elses_data():
+    import json
+    root = Path(__file__).resolve().parents[2]
+    zen = json.loads((root / ".zenodo.json").read_text())
+    assert "license" not in zen and "/en/sources" in zen["description"]
+    assert "creativecommons.org/licenses/by/4.0" not in (root / "pipeline" / "uo" / "export.py").read_text()
+
+
+def test_the_disease_list_has_no_unknown_keys_and_no_name_cut_at_a_comma():
+    from uo import core
+    known = {"id", "name", "icd11", "mesh", "data_type", "aliases", "seasonal", "cadence", "datasets", "default_series", "rate_metric", "country_spread", "headline_breakdown", "recent_series", "map_metric", "seasonal_check"}
+    for d in core.load_diseases()["diseases"]:
+        assert set(d) <= known, (d["id"], set(d) - known)
+        assert d["name"].count("(") == d["name"].count(")") and all(isinstance(a, str) for a in d["aliases"]), d["id"]

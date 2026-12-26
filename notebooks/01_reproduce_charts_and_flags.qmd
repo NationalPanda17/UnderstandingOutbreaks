@@ -18,12 +18,14 @@ import numpy as np
 import pandas as pd
 
 BASE = os.environ.get("UO_BASE", "https://understandingoutbreaks.com/data/v1")  # or a local folder
+# The site's host refuses Python's default client name, so the requests carry one of their own.
+WEB = {"storage_options": {"User-Agent": "understandingoutbreaks-example/1.0"}} if BASE.startswith("http") else {}
 DISEASE, ISO3 = "measles", "KEN"
 
 def read_json(path):
     if BASE.startswith("http"):
         import urllib.request
-        with urllib.request.urlopen(f"{BASE}/{path}") as r:
+        with urllib.request.urlopen(urllib.request.Request(f"{BASE}/{path}", headers=WEB["storage_options"])) as r:
             return json.load(r)
     with open(os.path.join(BASE, path), encoding="utf-8") as f:
         return json.load(f)
@@ -35,7 +37,7 @@ print("latest snapshot:", manifest["snapshot_id"], "| snapshots so far:", len(ma
 ## 1. The main chart: default series, with likely-incomplete periods marked
 
 ```{python}
-ts = pd.read_parquet(f"{BASE}/bulk/timeseries/disease={DISEASE}/data.parquet")
+ts = pd.read_parquet(f"{BASE}/bulk/timeseries/disease={DISEASE}/data.parquet", **WEB)
 country = ts[(ts["iso3"] == ISO3) & ts["is_default_series"]].sort_values("period_start")
 print(country[["period_start", "value", "rate_per_100k", "likely_incomplete", "case_definition", "source_id"]].tail(6).to_string(index=False))
 print("source:", country["source_id"].iloc[0], "|", country["source_url"].iloc[0])
@@ -140,7 +142,7 @@ when a source first released a number.
 
 ```{python}
 SNAPSHOT = manifest["snapshots"][0]["id"]  # the earliest snapshot; replace with any id from manifest["snapshots"]
-rev = pd.read_parquet(f"{BASE}/bulk/revisions/disease={DISEASE}/revisions.parquet")
+rev = pd.read_parquet(f"{BASE}/bulk/revisions/disease={DISEASE}/revisions.parquet", **WEB)
 as_of = (rev[rev["snapshot_id"] <= SNAPSHOT].sort_values("snapshot_id", kind="stable")
          .drop_duplicates(["series_id", "period"], keep="last").dropna(subset=["value"]))
 series_id = country["series_id"].iloc[0]

@@ -9,8 +9,10 @@ import json, os
 import pandas as pd
 
 BASE = os.environ.get("UO_BASE", "https://understandingoutbreaks.com/data/v1")
+# The site's host refuses Python's default client name, so the requests carry one of their own.
+WEB = {"storage_options": {"User-Agent": "understandingoutbreaks-example/1.0"}} if BASE.startswith("http") else {}
 DISEASE = "covid19"
-rev = pd.read_parquet(f"{BASE}/bulk/revisions/disease={DISEASE}/revisions.parquet")
+rev = pd.read_parquet(f"{BASE}/bulk/revisions/disease={DISEASE}/revisions.parquet", **WEB)
 snapshots = sorted(rev["snapshot_id"].unique())
 print(len(rev), "stored changes across", len(snapshots), "snapshot(s)")
 

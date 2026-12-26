@@ -2,7 +2,7 @@
 """Write CITATION.cff and .zenodo.json from config/site.json so publisher identity lives in exactly one place.
 
     python scripts/make_metadata.py          # regenerate both files
-    python scripts/make_metadata.py --check  # fail if placeholders are still in place (used before a release)
+    python scripts/make_metadata.py --check  # fail if a needed entry is empty (used before a release)
 
 Never put a name, affiliation or ORCID anywhere else in the repository.
 """
@@ -13,14 +13,13 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 site = json.loads((ROOT / "config" / "site.json").read_text())
 ident = site["identity"]
-PLACEHOLDER = "Understanding Outbreaks contributors"
 
 
 def main() -> int:
     if "--check" in sys.argv:
         problems = []
-        if ident["creator"] == PLACEHOLDER:
-            problems.append("identity.creator is still the neutral placeholder")
+        if not ident["creator"]:
+            problems.append("identity.creator is empty")   # the collective name is a valid author: nobody has to be named
         if not ident["contact"]:
             problems.append("identity.contact is empty")
         if problems:
@@ -45,8 +44,8 @@ def main() -> int:
         creator["orcid"] = ident["orcid"]
     if ident.get("affiliation"):
         creator["affiliation"] = ident["affiliation"]
-    zen = {"title": site["name"], "upload_type": "dataset", "creators": [creator], "license": "CC-BY-4.0", "access_right": "open",
-           "description": "Dataset snapshot of Understanding Outbreaks: aggregated official public reports of infectious disease activity with record-level provenance. Each source keeps its own license (see sources.json). Not a surveillance system; not medical advice.",
+    zen = {"title": site["name"], "upload_type": "dataset", "creators": [creator], "access_right": "open",
+           "description": "Dataset snapshot of Understanding Outbreaks: aggregated official public reports of infectious disease activity with record-level provenance. Each source keeps its own terms, listed at " + site["baseUrl"] + "/en/sources and in sources.json; no single license covers the whole dataset. Not a surveillance system; not medical advice.",
            "keywords": ["infectious diseases", "outbreaks", "open data", "provenance"]}
     (ROOT / ".zenodo.json").write_text(json.dumps(zen, indent=2) + "\n")
     print("wrote CITATION.cff and .zenodo.json from config/site.json")
