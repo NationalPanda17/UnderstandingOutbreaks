@@ -92,7 +92,7 @@
   "about.audiences.title": "À qui il s’adresse",
   "about.audiences.p1": "Aux personnes qui suivent l’activité des maladies, aux journalistes qui ont besoin de chiffres exacts et sourcés, et aux chercheurs qui ont besoin de données citables et versionnées. Le mode Simple explique ; le mode Analyste affiche les mêmes chiffres avec plus de détails.",
   "about.trust.title": "Comment la confiance est intégrée",
-  "about.trust.p1": "Chaque élément affiche sa source et la date de ses données. Les données manquantes apparaissent comme manquantes. Les périodes récentes sont marquées comme incomplètes. Les divergences entre sources sont montrées, pas masquées. Les corrections sont consignées publiquement.",
+  "about.trust.p1": "Chaque élément affiche sa source et la date de ses données. Les données manquantes apparaissent comme manquantes. Les périodes récentes sont marquées comme incomplètes. Les divergences entre sources sont montrées, pas masquées.",
   "about.open.title": "Licences",
   "about.open.p1": "Les textes sont sous licence CC BY 4.0. Les données conservent la licence de chaque source, reprise dans chaque export avec une citation suggérée.",
   "about.privacy.title": "Vie privée",

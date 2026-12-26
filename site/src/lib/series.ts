@@ -105,7 +105,7 @@ export function rangeOver(p: string[], v: (number | null)[], end: number, span: 
 export interface Mover { disease: string; iso3: string; skey: string; period: string; value: number; prev_period: string; prev_value?: number | null; change_pct: number; abs_change: number }
 
 /** The changes of a week that may be shown: never yearly figures, and only with the source's own previous figure.
- *  Weeks published before 24 December 2026 hold lists that fail both rules (see the corrections log). */
+ *  Weeks published before 24 December 2026 hold lists that fail both rules. */
 export function shownMovers(movers: Mover[], periodType: (skey: string) => string | undefined): Mover[] {
   return movers.filter((m) => { const p = periodType(m.skey); return p !== undefined && p !== 'Y' && m.prev_value !== undefined && m.prev_value !== null; });
 }

@@ -1,4 +1,4 @@
-/** Standing pages a reader expects of a publication: privacy, accessibility, corrections policy, editorial
+/** Standing pages a reader expects of a publication: privacy, accessibility, editorial
  *  standards; the weekly briefing; and the "page not found" page. Text lives in the translation files. */
 import { useState } from 'preact/hooks';
 import { SITE, absoluteUrl, href } from '../lib/app';
@@ -16,7 +16,7 @@ function PolicyNav({ current }: { current: string }) {
   const { route } = useApp();
   return (
     <nav class="policynav" aria-label={t('policy.nav')}>
-      {['privacy', 'accessibility', 'corrections', 'editorial-standards'].map((p) => <a key={p} href={href(route, p)} aria-current={p === current ? 'page' : undefined}>{t('title.' + p)}</a>)}
+      {['privacy', 'accessibility', 'editorial-standards'].map((p) => <a key={p} href={href(route, p)} aria-current={p === current ? 'page' : undefined}>{t('title.' + p)}</a>)}
     </nav>
   );
 }
@@ -38,10 +38,6 @@ function Policy({ id, sections, children }: { id: string; sections: string[]; ch
 
 export function Privacy() { return <Policy id="privacy" sections={['collect', 'device', 'hosting', 'thirdparty']} />; }
 export function Accessibility() { return <Policy id="accessibility" sections={['aim', 'works', 'limits', 'feedback']} />; }
-export function CorrectionsPolicy() {
-  const { route } = useApp();
-  return <Policy id="corrections" sections={['principle', 'report', 'process', 'record']}><p><a class="btn" href={href(route, 'changelog')}>{t('nav.changelog')}</a></p></Policy>;
-}
 export function EditorialStandards() { return <Policy id="editorial-standards" sections={['publish', 'never', 'words', 'automation', 'independence']} />; }
 
 /** A real page for an address that leads nowhere: say so, offer the search, and list where people usually want to go. */
@@ -63,7 +59,7 @@ interface Week {
   week: string; from: string; to: string; generated_at: string; snapshot_id: string; source_ids: string[];
   new_events: EventIdx[]; updated_events: EventIdx[]; status_changes: { event_id: string; from: string; to: string }[];
   movers: Mover[];
-  new_flags: { series_id: string }[]; corrections: { date: string; title: string }[];
+  new_flags: { series_id: string }[];
 }
 export function weekTitle(week: string): { n: number; year: string } { const [y, w] = week.split('-W'); return { n: parseInt(w, 10), year: y }; }
 
@@ -120,7 +116,6 @@ export function Briefing({ week }: { week?: string }) {
       <ul class="brieflist">
         <li>{t('briefing.status', { n: d.status_changes.length })}</li>
         <li>{t('briefing.flags', { n: flagged })} <a href={href(route, 'methodology') + '#flags'}>{t('flags.method')}</a></li>
-        <li>{t('briefing.corrections', { n: d.corrections.length })} <a href={href(route, 'changelog')}>{t('nav.changelog')}</a></li>
       </ul>
       <p><a href={href(route, 'changes', { week: d.week })}>{t('briefing.fullList')}</a></p>
 

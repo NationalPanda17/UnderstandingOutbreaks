@@ -404,6 +404,15 @@ main .card + .card, main .card + .grid, main .card + .block, main .block + .card
 .notice + .grid, .tabs + .grid, .notice + .card, .tools + .card, .chipline + .grid { margin-top: 26px; }
 .grid.three > .card { border-top: 1px solid var(--ink-3); }
 .eventrow .row { justify-content: flex-start; }
+/* The map and the lists of the detailed home page: two columns that fill up independently, while the order in the document
+   stays map, first outbreaks, further outbreaks, flags. That is also the order on phones. */
+.mapside { display: flow-root; margin-top: 36px; }
+.mapside > .card + .card { margin-top: 36px; }
+@media screen and (min-width: 861px) {
+  .mapside > .left { float: left; clear: left; width: calc(66% - 18px); }
+  .mapside > .right { float: right; clear: right; width: calc(34% - 18px); }
+  .mapside > #overview-map, .mapside > #overview-map + .right { margin-top: 0; }
+}
 .list { margin: 0; } .list li, .brieflist li { padding: 14px 0; border-bottom: 1px solid var(--line); } .list li:last-child, .brieflist li:last-child { border-bottom: 0; }
 .brieflist { list-style: none; padding: 0; margin: .4rem 0; }
 .howread-body { padding: 2px 0 6px; color: var(--ink-2); max-width: 74ch; }

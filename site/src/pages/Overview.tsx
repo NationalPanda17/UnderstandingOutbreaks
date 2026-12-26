@@ -88,6 +88,17 @@ export function periodNote(ov: Ov, usual: number | null | undefined, basis?: str
   return out.join(' ');
 }
 
+/** Outbreaks beside the map in the detailed view; the others go on under it. */
+const BESIDE_MAP = 2;
+
+/** How many outbreaks to list under the map so that the left column ends about where the right one does. It depends on the
+ *  length of the notices, the language and the width of the window, so it is measured. Fewer than `least` are never shown. */
+export function rowsToFill(rows: number, gap: number, rowHeight: number, least: number, most: number): number {
+  if (!(rowHeight > 0)) return rows;
+  const next = gap >= rowHeight ? rows + Math.floor(gap / rowHeight) : gap <= -rowHeight ? rows - Math.floor(-gap / rowHeight) : rows;
+  return Math.max(1, Math.min(Math.max(most, 1), Math.max(least, next)));
+}
+
 export function Overview() {
   const { core, route } = useApp();
   const analyst = route.mode === 'analyst';
@@ -143,6 +154,27 @@ export function Overview() {
     return i === undefined || !m ? null : { o, m, last: [o.global.p[i], o.global.v[i] as number] as [string, number], nAt: o.global.n?.[i] ?? null };
   }).filter((x): x is NonNullable<typeof x> => !!x)
     .sort((x, y) => 'WMY'.indexOf(x.o.period_type) - 'WMY'.indexOf(y.o.period_type) || (x.last[0] < y.last[0] ? 1 : -1)).slice(0, 3);
+  const columns = useRef<HTMLDivElement | null>(null);
+  const [below, setBelow] = useState(6);
+  const available = useRef(0); available.current = active.length - BESIDE_MAP;   // read when measuring: the list loads later than the page
+  useEffect(() => {
+    const el = columns.current;
+    if (!el || !analyst || typeof ResizeObserver === 'undefined') return;
+    let tries = 0; let width = 0;
+    const fit = () => {
+      const more = el.querySelector('[data-testid="active-more"]'); const last = el.querySelector('[data-testid="home-flags"]');
+      const rows = more?.querySelectorAll('.eventrow');
+      if (el.clientWidth !== width) { width = el.clientWidth; tries = 0; }
+      // one column (phones): nothing to even out; a few rounds are enough, so it can never go back and forth
+      if (!more || !last || !rows?.length || tries >= 6 || more.getBoundingClientRect().left === last.getBoundingClientRect().left) return;
+      const next = rowsToFill(rows.length, last.getBoundingClientRect().bottom - more.getBoundingClientRect().bottom,
+        more.querySelector('.list')!.getBoundingClientRect().height / rows.length, 3, Math.min(20, available.current));
+      if (next !== rows.length) { tries += 1; setBelow(next); }
+    };
+    const ro = new ResizeObserver(fit);
+    ro.observe(el); for (const c of Array.from(el.children)) ro.observe(c);
+    return () => ro.disconnect();
+  }, [analyst, active.length, !!flags.data, !!ov.data, route.locale]);
   if (ov.error) return <ErrorBox error={ov.error} />;
   const d = core.diseaseById[disease];
   const baseProv = ov.data ? overviewProv(core, ov.data, route.snapshot) : null;
@@ -183,6 +215,7 @@ export function Overview() {
         statement={t('citep.stmt.place', { place: names[picked] ?? picked, metric: metricLabel, value: smart(pk.metric_value), window: windowText })} url={href(route, 'place/' + picked, { d: disease })} />}
     </CountryPopover>
   ) : null;
+  const allOutbreaks = <p><a href={href(route, 'outbreaks')}>{t('overview.allOutbreaks', { n: events.data?.n_events ?? 0 })}</a></p>;
   // Analysts see every control; the simple page keeps them one tap away, under the map.
   const filters = (
     <div class="tools" role="group" aria-label={t('overview.filters')}>
@@ -256,8 +289,8 @@ export function Overview() {
         </table>
       </section>
 
-      <div class={analyst ? 'grid side' : 'grid'}>
-        <section class="card" id="overview-map">
+      <div class={analyst ? 'mapside' : 'grid'} ref={columns}>
+        <section class="card left" id="overview-map">
           <header>
             <div><h2>{title}</h2><p class="sub">{windowText}{meta && <> · {t('def.' + meta.case_definition)}</>} <DiseaseBadge d={d} /> {ov.data && <AgeBadge period={ov.data.anchor} ptype={ov.data.period_type} />}{meta?.stale && <> <span class="badge stale">{t('badge.stale')}</span></>}</p></div>
             {prov && <SourceChip prov={prov} />}
@@ -309,23 +342,29 @@ export function Overview() {
           )}
         </section>
 
-        {/* The simple page names the outbreaks once, in the summary above. */}
-        {analyst && <div class="grid">
-          <section class="card">
+        {/* The simple page names the outbreaks once, in the summary above. Here the first ones stand beside the map and
+            the list goes on under it, so that neither column ends far above the other. */}
+        {analyst && <>
+          <section class="card right" data-testid="active-first">
             <header><h2>{t('overview.active')}</h2></header>
             <p class="sub">{t('overview.activeSub')}</p>
             {events.loading && <Loading />}
-            <ul class="list">{active.slice(0, 8).map((e) => <EventRow key={e.event_id} e={e} showScore />)}</ul>
+            <ul class="list">{active.slice(0, BESIDE_MAP).map((e) => <EventRow key={e.event_id} e={e} showScore />)}</ul>
             {!events.loading && !active.length && <p class="muted">{t('overview.noActive')}</p>}
-            <p><a href={href(route, 'outbreaks')}>{t('overview.allOutbreaks', { n: events.data?.n_events ?? 0 })}</a></p>
+            {active.length <= BESIDE_MAP && allOutbreaks}
           </section>
-          <section class="card">
+          {active.length > BESIDE_MAP && <section class="card left" data-testid="active-more">
+            <header><h2>{t('overview.activeMore')}</h2></header>
+            <ul class="list">{active.slice(BESIDE_MAP, BESIDE_MAP + below).map((e) => <EventRow key={e.event_id} e={e} showScore />)}</ul>
+            {allOutbreaks}
+          </section>}
+          <section class="card right" data-testid="home-flags">
             <header><h2>{t('overview.flags')}</h2></header>
             <p class="sub">{t('flags.neutral')}</p>
             <FlagList flags={flags.data?.flags ?? []} limit={8} />
             <p class="small"><a href={href(route, 'changes')}>{t('nav.changes')}</a> · <a href={href(route, 'methodology')}>{t('flags.method')}</a></p>
           </section>
-        </div>}
+        </>}
       </div>
 
       <h2>{t('overview.trends')}</h2>
