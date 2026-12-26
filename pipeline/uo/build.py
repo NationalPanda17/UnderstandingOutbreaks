@@ -20,7 +20,7 @@ import traceback
 
 import pandas as pd
 
-from . import checks, connectors, events as ev, publish, reference, signals, subnational, timeseries as ts
+from . import checks, connectors, events as ev, publish, reference, reviews as reviews_mod, signals, subnational, timeseries as ts
 from .core import (http_get, CADENCE_DAYS, CONFIG, DATA_OUT, R2_OUT, STATE, Fetch, PipelineError, SchemaChange, iso, load_datasets,
                    load_diseases, load_registry, load_site, load_yaml, read_json, record_issue, utcnow, write_json)
 
@@ -393,6 +393,10 @@ def build_events(registry, diseases_doc, places, gazetteer, offline, now, status
     status_reviews, unreadable = checks.read_status_reviews(CONFIG / "status_reviews.yaml")
     held, bad_reviews = checks.hold_doubtful_closures(events, history, status_reviews)
     bad_reviews = unreadable + bad_reviews
+    country_entries, bad_country = reviews_mod.read_review_list(CONFIG / "status_reviews.yaml", "countries")
+    statements, bad_statements = reviews_mod.read_review_list(CONFIG / "who_statements.yaml", "statements")
+    bad_reviews += bad_country + reviews_mod.apply_country_status(events, reports, country_entries)
+    bad_reviews += bad_statements + reviews_mod.apply_statements(events, reports, statements)
     if held:
         record_issue("held-change", "Outbreak endings held for review",
                      "These outbreaks would now be shown as declared over, but their case counts were still rising. They stay open "
@@ -401,7 +405,7 @@ def build_events(registry, diseases_doc, places, gazetteer, offline, now, status
     doubts = checks.inconsistent_events(events) + checks.unplaced_titles(reports)
     if doubts or bad_reviews:
         record_issue("event-check", "Outbreak notices that need a look",
-                     "The place of these notices or events is unclear, or a review in `config/status_reviews.yaml` could not be applied. "
+                     "The place of these notices or events is unclear, or a review in `config/status_reviews.yaml` or `config/who_statements.yaml` could not be applied. "
                      "Nothing was changed automatically:\n\n" + "\n".join(f"- {d}" for d in doubts + bad_reviews), dedupe_key="event-checks")
     # Readings nobody has checked are on no page. The full list stays in private state for scripts/count_review_queue.py;
     # those of outbreaks still being reported also open one issue, because their pages show a sentence instead of a figure.

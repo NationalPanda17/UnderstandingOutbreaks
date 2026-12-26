@@ -149,6 +149,9 @@ def parse_who_don(ds: dict, content: bytes, fetch_id: str) -> list[dict]:
             "published": published, "last_modified": str(r.get("LastModified") or "")[:19],
             **({"reissued": listed} if listed != published else {}),
             "text": (strip_html(r.get("Summary")) + " " + strip_html(r.get("Overview"))).strip(),
+            # WHO's assessment, advice and response. Kept apart so that no count, place or status is ever read from them:
+            # a person quotes from them in config/who_statements.yaml, and the quote is checked against this text.
+            "context_text": " ".join(strip_html(r.get(k)) for k in ("Assessment", "Advice", "Response")).strip(),
             # WHO's "Epidemiology" field is background on the disease (history, global estimates), so it is never read
             # for counts: a figure from it would describe another time or place.
             "table_images": table_images(r.get("Overview") or ""),
@@ -605,7 +608,8 @@ def apply_count_reviews(report: dict, reviews: list[dict]) -> list[str]:
     """Apply a person's review of the automated readings of one notice (config/count_reviews.yaml).
 
     ``confirm`` marks a reading as checked; ``correct`` replaces its value (the original reading is kept beside it);
-    ``reject`` removes it. A review that does not match a reading is returned as a problem and changes nothing.
+    ``reject`` removes it. A quote must stand in the notice word for word; ``quote_from: table`` marks a description of a
+    table or picture instead. A review that does not match a reading is returned as a problem and changes nothing.
     """
     problems = []
     for rv in reviews:
@@ -621,6 +625,9 @@ def apply_count_reviews(report: dict, reviews: list[dict]) -> list[str]:
             continue
         if "data_as_of" in extra:
             extra["data_as_of"] = str(extra["data_as_of"])[:10]
+        if rv.get("quote") and rv.get("quote_from") != "table" and re.sub(r"\s+", " ", str(rv["quote"])).strip() not in re.sub(r"\s+", " ", report.get("text") or ""):
+            problems.append(f"{label}: the quote is not in the notice word for word (the notice may have been revised)")
+            continue
         if field not in where:
             if action == "correct" and isinstance(rv.get("value"), int) and rv.get("quote"):
                 # a figure the program missed, supplied by a person with the notice's own words
@@ -1238,7 +1245,7 @@ def build_event(eid: str, g: dict, today: dt.date) -> dict:
         "days_since_last_report": days, "countries_over": over, "what": what_happened(reps),
         "cases": checked.get("cases"), "deaths": checked.get("deaths"), "counts_withheld": withheld,
         "counts_suppressed": suppressed,
-        "country_counts": {c: country_counts[c] for c in g["countries"] if c in country_counts},
+        "country_counts": {c: country_counts[c] for c in dict.fromkeys([*g["countries"], *country_counts]) if c in country_counts},
         "source_ids": sorted({r["source_id"] for r in reps}), "quality_flags": qf, "origin_type": "site-derived",
         "methods": {"grouping": GROUP_METHOD, "place": PLACE_METHOD, "status": STATUS_METHOD, "geocoding": GEOCODE_METHOD, "summary": SUMMARY_METHOD, "counts": COUNT_METHOD,
                     "country_counts": COUNTRY_COUNT_METHOD, "review": REVIEW_METHOD, "what": WHAT_METHOD},

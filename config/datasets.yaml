@@ -372,7 +372,7 @@ events:
     source_id: who_don
     connector: who_don
     raw_ext: json
-    url: "https://www.who.int/api/news/diseaseoutbreaknews?$orderby=PublicationDate%20desc&$select=Id,DonId,Title,OverrideTitle,UseOverrideTitle,PublicationDate,PublicationDateAndTime,LastModified,UrlName,ItemDefaultUrl,Summary,Overview&$filter=PublicationDate%20ge%20{start}T00:00:00Z"
+    url: "https://www.who.int/api/news/diseaseoutbreaknews?$orderby=PublicationDate%20desc&$select=Id,DonId,Title,OverrideTitle,UseOverrideTitle,PublicationDate,PublicationDateAndTime,LastModified,UrlName,ItemDefaultUrl,Summary,Overview,Assessment,Advice,Response&$filter=PublicationDate%20ge%20{start}T00:00:00Z"
     start: "2022-01-01"
     item_url: "https://www.who.int/emergencies/disease-outbreak-news/item/{UrlName}"
     link_kind: deep

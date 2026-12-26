@@ -862,11 +862,15 @@ def test_a_review_confirms_corrects_rejects_or_adds_a_reading_and_reports_what_d
     assert E.apply_count_reviews(r, [{"field": "deaths", "action": "reject", "reviewed": "2026-11-25"}]) == []
     assert "deaths" not in r["counts"] and r["rejected_counts"][0]["value"] == 12
     r = rep()
-    assert E.apply_count_reviews(r, [{"field": "deaths", "country": "KEN", "action": "correct", "value": 3, "quote": "Kenya: 3 deaths (Table 1)", "reviewed": "2026-11-25"}]) == []
+    assert E.apply_count_reviews(r, [{"field": "deaths", "country": "KEN", "action": "correct", "value": 3, "quote": "Kenya: 3 deaths (Table 1)", "quote_from": "table", "reviewed": "2026-11-25"}]) == []
     assert r["country_counts"]["KEN"]["deaths"]["method"] == "human_review" and r["country_counts"]["KEN"]["deaths"]["review"]["action"] == "added"
     r = rep()
     bad = E.apply_count_reviews(r, [{"field": "cases", "action": "confirm", "value": 99}, {"field": "deaths", "country": "KEN", "action": "confirm"}, {"field": "cases", "action": "correct"}])
     assert len(bad) == 3 and r == rep()         # nothing changes when a review does not match
+    r = {**rep(), "text": "Kenya reported\n three deaths."}
+    bad = E.apply_count_reviews(r, [{"field": "deaths", "country": "KEN", "action": "correct", "value": 3, "quote": "Kenya reported 3 deaths."}])
+    assert "word for word" in bad[0] and "KEN" not in r["country_counts"]
+    assert E.apply_count_reviews(r, [{"field": "deaths", "country": "KEN", "action": "correct", "value": 3, "quote": "Kenya reported three deaths."}]) == []
 
 
 def test_us_state_figures_take_the_last_week_of_each_completed_year_and_only_complete_sums():
@@ -1771,3 +1775,59 @@ def test_a_total_can_be_labelled_with_the_one_country_it_covers():
 def test_doubtful_sentences_carry_a_reason_for_the_reviewer(sentence, published, reason):
     assert reason in E.hold_reasons(sentence, published)
     assert E.hold_reasons("A total of 12 confirmed cases were reported.", "2026-01-01") == []
+
+
+def _country_review(**over):
+    return {"event_id": over.pop("eid"), "country": "UGA", "status": "ended", "date": "2026-10-28", "quote": "Uganda declared the end of the outbreak.",
+            "report_id": "who_don:g1", "reviewed": "2026-11-12", **over}
+
+
+def _two_country_event():
+    texts = [("2026-11-01", "Uganda declared the end of the outbreak. Kenya still reports cases."), ("2026-11-10", "Transmission remains sustained in Kenya.")]
+    e, _ = _gate_event(texts, title="Cholera - Kenya and Uganda")
+    reports = [{"report_id": f"who_don:g{i}", "text": t, "context_text": "WHO advises against travel restrictions." if i == 2 else ""} for i, (_, t) in enumerate(texts, 1)]
+    return e, reports
+
+
+def test_each_country_keeps_its_own_status_and_only_a_person_can_say_ongoing():
+    from uo import reviews as RV
+    e, reports = _two_country_event()
+    assert RV.apply_country_status([e], reports, []) == [] and e["country_status"] == {}
+    was = e["status"]
+    problems = RV.apply_country_status([e], reports, [_country_review(eid=e["event_id"])])
+    assert problems == [] and e["country_status"]["UGA"]["status"] == "ended" and e["country_status"]["UGA"]["published"] == "2026-11-01"
+    assert e["status"] == was and "KEN" not in e["country_status"]          # one country's end does not close the event
+    RV.apply_country_status([e], reports, [_country_review(eid=e["event_id"], country="KEN", status="ongoing", quote="Transmission remains sustained in Kenya.", report_id="who_don:g2")])
+    assert e["status"] == "ongoing" and e["status_quote"] == "Transmission remains sustained in Kenya."
+
+
+def test_a_country_status_that_is_not_in_the_notice_is_left_out_and_reported():
+    from uo import reviews as RV
+    e, reports = _two_country_event()
+    bad = [_country_review(eid=e["event_id"], quote="Uganda is free of cholera."), _country_review(eid=e["event_id"], status="over"), _country_review(eid="nothing"),
+           _country_review(eid=e["event_id"], report_id="who_don:x"), _country_review(eid=e["event_id"], reviewed="YYYY-MM-DD"), "text"]
+    assert len(RV.apply_country_status([e], reports, bad)) == 6 and e["country_status"] == {}
+
+
+def test_a_who_statement_reaches_an_event_only_through_a_reviewed_entry_with_its_exact_words():
+    from uo import reviews as RV
+    e, reports = _two_country_event()
+    ok = {"event_id": e["event_id"], "type": "travel_advice", "quote": "WHO advises against travel restrictions.", "report_id": "who_don:g2", "reviewed": "2026-11-12"}
+    assert RV.apply_statements([e], reports, []) == [] and e["who_statements"] == []
+    assert len(RV.apply_statements([e], reports, [{**ok, "quote": "WHO advises travel restrictions."}, {**ok, "type": "alert"}, {**ok, "reviewed": None}])) == 3 and e["who_statements"] == []
+    assert RV.apply_statements([e], reports, [ok]) == []
+    assert [(s["type"], s["published"]) for s in e["who_statements"]] == [("travel_advice", "2026-11-10")]
+
+
+def test_who_context_text_is_kept_apart_from_the_text_that_is_read():
+    row = {"DonId": "2026-DON1", "Title": "Cholera - Kenya", "PublicationDate": "2026-11-01T00:00:00Z", "UrlName": "x", "Summary": "<p>Cases.</p>", "Overview": "", "Assessment": "<p>999 deaths. Risk is high.</p>", "Advice": None}
+    r = E.parse_who_don({"source_id": "who_don", "id": "d", "item_url": "u/{UrlName}"}, json.dumps({"value": [row]}).encode(), "f")[0]
+    assert "999" not in r["text"] and r["context_text"].startswith("999 deaths.")
+
+
+def test_the_review_files_in_the_repository_can_be_read():
+    from uo import reviews as RV
+    rows, bad = RV.read_review_list(core.CONFIG / "status_reviews.yaml", "countries")
+    st, bad2 = RV.read_review_list(core.CONFIG / "who_statements.yaml", "statements")
+    assert bad == bad2 == [] and all(r["status"] in RV.COUNTRY_STATUSES for r in rows) and all(s["type"] in RV.STATEMENT_TYPES for s in st)
+    assert {r["country"]: r["status"] for r in rows if r["event_id"].startswith("ebola")}["KEN"] == "countdown"   # no declaration, so not "ended"

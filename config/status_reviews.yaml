@@ -13,3 +13,53 @@
 #
 # An entry that names no event changes nothing and is reported as a GitHub issue.
 reviews: []
+
+# The state of an outbreak in each country, as a notice words it. A person reads the notice and writes the entry; the
+# program never concludes from words such as "sustained" or "continues" that an outbreak is ongoing. An entry whose quote is
+# not in the notice word for word is left out and reported.
+#
+#   - event_id: ebola-cod-202605-69a17d
+#     country: UGA
+#     status: ended             # ongoing | countdown (days without a case are being counted, no end declared) |
+#                               # ended | imported_only | not_read
+#     date: "2026-07-28"        # optional: the day the quote gives for that state
+#     quote: "..."              # word for word
+#     report_id: who_don:2026-DON614
+#     reviewed: "2026-12-26"
+#
+# The entries below were drafted by a program and count as checked once the person who merges them has opened the notices.
+countries:
+  - event_id: ebola-cod-202605-69a17d
+    country: COD
+    status: ongoing
+    quote: "Transmission remains sustained across several affected provinces"
+    report_id: who_don:2026-DON636
+    reviewed: "2026-12-26"
+  - event_id: ebola-cod-202605-69a17d
+    country: UGA
+    status: ended
+    date: "2026-07-28"
+    quote: "On 28 July, the Ministry of Health of Uganda declared the end of the BVD outbreak in the country, following 42 days without a new confirmed locally transmitted case after the last confirmed case was discharged from care on 16 June 2026."
+    report_id: who_don:2026-DON614
+    reviewed: "2026-12-26"
+  - event_id: ebola-cod-202605-69a17d
+    country: KEN
+    status: countdown
+    date: "2026-11-12"
+    quote: "Kenya started its 42 days countdown on 12 November and will be declared free of Ebola on 23 December 2026 if no new case is recorded during that period."
+    report_id: who_don:2026-DON636
+    reviewed: "2026-12-26"
+  - event_id: ebola-cod-202605-69a17d
+    country: NGA
+    status: ended
+    date: "2026-12-07"
+    quote: "On 7 December 2026, Nigeria declared the end of its imported BVD outbreak after 42 consecutive days without a new confirmed case."
+    report_id: who_don:2026-DON636
+    reviewed: "2026-12-26"
+  - event_id: ebola-cod-202605-69a17d
+    country: FRA
+    status: imported_only
+    date: "2026-08-27"
+    quote: "As of 27 August, the 42-day enhanced monitoring period, as per international guidance, has been completed in both France and Uganda"
+    report_id: who_don:2026-DON616
+    reviewed: "2026-12-26"

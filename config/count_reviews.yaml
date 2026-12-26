@@ -72,6 +72,58 @@ reviews:
     value: 2
     quote: "A total of 1589 deaths have been reported, including two in Uganda."
     reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON617
+    field: cases
+    country: UGA
+    action: correct
+    value: 20
+    case_definition: confirmed
+    data_as_of: "2026-09-07"
+    quote: &don617 "As of 7 September 2026, a cumulative total of 6778 confirmed cases has been reported: 6757 in the Democratic Republic of the Congo (including two cases diagnosed in the Democratic Republic of the Congo and subsequently treated in Germany), 20 cases in Uganda and one case in France."
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON617
+    field: deaths
+    country: UGA
+    action: correct
+    value: 2
+    data_as_of: "2026-09-07"
+    quote: "Overall, 3269 deaths have been reported, including two in Uganda."
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON617
+    field: cases
+    country: FRA
+    action: correct
+    value: 1
+    case_definition: confirmed
+    data_as_of: "2026-09-07"
+    quote: *don617
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON630
+    field: cases
+    country: KEN
+    action: correct
+    value: 9
+    case_definition: confirmed
+    data_as_of: "2026-11-17"
+    quote: &don630 "As of 17 November 2026, the cumulative confirmed cases reported in Kenya are nine, including two deaths, with a crude CFR of 22.2%."
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON630
+    field: deaths
+    country: KEN
+    action: correct
+    value: 2
+    data_as_of: "2026-11-17"
+    quote: *don630
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON625
+    field: cases
+    country: NGA
+    action: correct
+    value: 1
+    case_definition: confirmed
+    data_as_of: "2026-10-20"
+    quote: "On 20 October 2026, Nigeria reported one laboratory-confirmed imported case of BVD in the Federal Capital Territory Abuja."
+    reviewed: "2026-12-26"
   - report_id: who_don:2026-DON631
     field: cases
     action: correct
