@@ -380,7 +380,7 @@ def parse_who_cholera_awd(ds: dict, content: bytes, fetch_id: str, ref: dict) ->
     """Weekly cholera and AWD cases and deaths from the table behind WHO's dashboard.
 
     ``date_wk`` is the first day of the week. Nearly all are Mondays; a Sunday is the day before the week it belongs to
-    and any other day lies inside its week (both agree with the source's week number). Blank figures are left out.
+    and any other day lies inside its week. Blank figures are left out.
     """
     doc = json.loads(content)
     rows = [f.get("attributes") or {} for f in doc.get("features") or []] if isinstance(doc, dict) else []
@@ -399,9 +399,13 @@ def parse_who_cholera_awd(ds: dict, content: bytes, fetch_id: str, ref: dict) ->
                 out.append((r["iso_3_code"], start.isoformat(), "W", metric, v, "notified", "suspected and confirmed cholera, or acute watery diarrhoea where a country reports that",
                             "national_notification", f"iso_3_code={r['iso_3_code']};date_wk={day.isoformat()}"))
     df = _rows(ds, fetch_id, out)
-    same = ["iso3", "period", "metric"]
-    conflicts = int((df.groupby(same)["value"].nunique() > 1).sum())
-    df = df.drop_duplicates(subset=same).reset_index(drop=True)
+    # One date listed twice is a conflict: the first is kept and a person is told. Two different dates inside one week are two
+    # reports; the source's running total (cum_case) contains both, so they are added.
+    same_date = ["iso3", "raw_record_ref", "metric"]
+    conflicts = int((df.groupby(same_date)["value"].nunique() > 1).sum())
+    df = df.drop_duplicates(subset=same_date)
+    keys = [c for c in df.columns if c not in ("value", "raw_record_ref")]
+    df = df.groupby(keys, as_index=False, sort=False).agg(value=("value", "sum"), raw_record_ref=("raw_record_ref", " + ".join))[TIDY_COLUMNS]
     df.attrs["conflicts"] = conflicts
     return df
 

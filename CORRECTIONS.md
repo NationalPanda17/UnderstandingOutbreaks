@@ -3,6 +3,13 @@
 Hand-edited log of corrected errors on the site. Each entry starts with `## YYYY-MM-DD — title`. An optional
 `<!-- type: correction|mapping|pipeline -->` line sets the label shown on the public changelog page.
 
+## 2026-12-26 — Two weeks of cholera figures for Sudan were too low
+<!-- type: correction -->
+
+In the weekly cholera figures added earlier the same day, Sudan's weeks of 28 October and 2 December 2024 showed one of the two reports
+that WHO lists for each. Both are in WHO's running total, so they are now added: 4,327 cases instead of 2,058, and 3,757 instead of
+2,303. The Dominican Republic's week of 18 December 2023 is now 14 cases instead of 0.
+
 ## 2026-12-26 — Places shown for outbreaks that were not affected
 <!-- type: correction -->
 

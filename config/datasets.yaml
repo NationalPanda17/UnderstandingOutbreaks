@@ -305,6 +305,7 @@ datasets:
     lag_default_periods: 4
     source_id: who_cholera_awd
     connector: who_cholera_awd
+    parser_version: 2   # two reports dated in one week are added
     disease: cholera
     raw_ext: json
     url: "https://services.arcgis.com/5T5nSi527N4F7luB/arcgis/rest/services/cholera_adm0_week/FeatureServer/0/query"

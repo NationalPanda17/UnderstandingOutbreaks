@@ -1610,6 +1610,13 @@ def test_weekly_cholera_uses_the_date_and_leaves_blanks_out():
     got = {(r.period, r.metric): r.value for r in df.itertuples()}
     assert got == {("2026-03-23", "cases"): 10, ("2026-03-23", "deaths"): 1, ("2024-10-28", "cases"): 5, ("2024-07-01", "deaths"): 0}
     assert set(df.case_definition) == {"notified"} and "watery" in df.case_definition_detail.iloc[0]
+    # Sudan, 2024: a report dated Sunday and one dated the Saturday after belong to one week, and WHO's running total has both
+    two = [{"iso_3_code": "SDN", "date_wk": _ms("2024-10-27"), "cases": 2058, "deaths": 92}, {"iso_3_code": "SDN", "date_wk": _ms("2024-11-02"), "cases": 2269, "deaths": 52}]
+    df = C.parse_who_cholera_awd(_cholera_ds(), json.dumps({"features": [{"attributes": r} for r in two]}).encode(), "f", {})
+    assert {(r.period, r.metric): r.value for r in df.itertuples()} == {("2024-10-28", "cases"): 4327, ("2024-10-28", "deaths"): 144} and df.attrs["conflicts"] == 0
+    twice = [two[0], {**two[0], "cases": 1}]
+    df = C.parse_who_cholera_awd(_cholera_ds(), json.dumps({"features": [{"attributes": r} for r in twice]}).encode(), "f", {})
+    assert df.attrs["conflicts"] == 1 and len(df) == 2
     with pytest.raises(SchemaChange):
         C.parse_who_cholera_awd(_cholera_ds(), b'{"features": []}', "f", {})
 
