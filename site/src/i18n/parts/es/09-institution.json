@@ -54,7 +54,7 @@
   "briefing.lead": "Avisos oficiales de brotes nuevos y actualizados, y los mayores cambios en los recuentos notificados, entre el {from} y el {to}.",
   "briefing.copyLink": "Copiar enlace permanente",
   "briefing.print": "Imprimir",
-  "briefing.current": "Esta es la semana en curso. La página se reescribe en cada actualización hasta que termina la semana; después ya no cambia.",
+  "briefing.current": "Esta semana no ha terminado. La página se actualiza hasta que termina y una vez más la semana siguiente; después ya no cambia.",
   "briefing.new": "Eventos de brote nuevos ({n})",
   "briefing.noneNew": "Esta semana no apareció ningún evento de brote nuevo en los avisos oficiales.",
   "briefing.updated": "Events with new notices ({n})",

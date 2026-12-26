@@ -1995,7 +1995,7 @@
  "briefing.lead": "Avis officiels d’épidémies nouveaux et mis à jour, et plus fortes variations des chiffres déclarés, entre le {from} et le {to}.",
  "briefing.copyLink": "Copier le lien permanent",
  "briefing.print": "Imprimer",
- "briefing.current": "C’est la semaine en cours. La page est réécrite à chaque mise à jour jusqu’à la fin de la semaine ; ensuite elle ne change plus.",
+ "briefing.current": "Cette semaine n’est pas terminée. La page est mise à jour jusqu’à sa fin, puis une dernière fois la semaine suivante ; ensuite elle ne change plus.",
  "briefing.new": "Nouveaux événements épidémiques ({n})",
  "briefing.noneNew": "Aucun nouvel événement épidémique n’est apparu dans les avis officiels cette semaine.",
  "briefing.updated": "Events with new notices ({n})",

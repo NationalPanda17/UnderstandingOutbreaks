@@ -57,7 +57,7 @@
   "briefing.lead": "New and updated official outbreak notices, and the largest changes in reported counts, between {from} and {to}.",
   "briefing.copyLink": "Copy permanent link",
   "briefing.print": "Print",
-  "briefing.current": "This is the current week. The page is rewritten at each update until the week ends; after that it no longer changes.",
+  "briefing.current": "This week is not over. The page is updated until it ends and once more in the following week; after that it no longer changes.",
   "briefing.new": "New outbreak events ({n})",
   "briefing.noneNew": "No new outbreak event appeared in official notices this week.",
   "briefing.updated": "Events with new notices ({n})",
