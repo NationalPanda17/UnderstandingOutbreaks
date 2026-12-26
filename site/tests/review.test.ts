@@ -1,7 +1,7 @@
 /** Checked counts, country states, earlier versions of an outbreak page, dated links, rankings and the notice timeline.
  *  The fixture holds two real events; its figures and quotations come from the notices named beside them. */
 import { h, render } from 'preact';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Core, EventIdx } from '../src/lib/data';
 import { pinSupport, parseRoute, reportUrl } from '../src/lib/app';
 import { citeText, pinnedUrl } from '../src/lib/exporters';
@@ -145,6 +145,22 @@ describe('dated links', () => {
     expect(reportUrl('/en/a', 'S1', { errorReportUrl: 'https://forge.test/r/issues/new' })).toMatch(/issues\/new\?title=Error%20on%20%2Fen%2Fa&body=.*S1/);
     expect(reportUrl('/en/a', 'S1', { contact: 'a@b.test' })).toMatch(/^mailto:a@b\.test\?subject=/);
     expect(reportUrl('/en/a', 'S1', {}, '')).toBe('');
+  });
+});
+
+describe('areas that belong to no country', () => {
+  it('are grey, dashed and named, and have no figure', async () => {
+    const box = (x: number, y: number) => ({ type: 'Polygon', coordinates: [[[x, y], [x, y + 8], [x + 8, y + 8], [x + 8, y], [x, y]]] });
+    vi.stubGlobal('fetch', async (u: string) => ({ ok: true, json: async () => ({ features: String(u).includes('disputed')
+      ? [{ type: 'Feature', properties: { name: 'Abyei', kind: 'undetermined' }, geometry: box(28, 9) }, { type: 'Feature', properties: { name: 'Kosovo', kind: 'outlined' }, geometry: box(20, 42) }]
+      : [{ type: 'Feature', properties: { iso3: 'SDN', name: 'Sudan' }, geometry: box(30, 18) }] }) }));
+    const { StaticMap } = await import('../src/components/StaticMap');
+    const el = draw(h(StaticMap as any, { title: 'm', values: { SDN: 5 }, breaks: [1, 2, 3] }));
+    await vi.waitFor(() => expect(el.querySelectorAll('[data-disputed]').length).toBe(2));
+    const grey = el.querySelector('[data-disputed="undetermined"]')!;
+    expect(grey.getAttribute('fill')).toBe('#c6cacc'); expect(grey.textContent).toBe('Abyei: status not settled; no figure is shown');
+    expect(el.querySelector('[data-disputed="outlined"]')!.getAttribute('fill')).toBe('none');
+    vi.unstubAllGlobals();
   });
 });
 

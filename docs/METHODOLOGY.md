@@ -317,10 +317,22 @@ first-level region, for the countries where OpenDengue reports at that level.
 
 ## Country boundaries
 
-Countries are drawn from Natural Earth 1:50m, which shows who holds an area in practice. Shapes are grouped by country code before a label point is
+`un_boundary_conventions` v1. Maps follow the conventions of United Nations maps. The United Nations' own boundary files may not be republished as open
+data, so this site redraws the public-domain shapes of Natural Earth 1:50m by the list in `config/boundary_policy.yaml`. Each area was compared
+with the boundary service of the World Health Organization on 26 December 2026. The maps are this site's own; the United Nations has not approved
+them, and they imply no opinion on the legal status of any territory.
+
+- Crimea is drawn in Ukraine, the Golan Heights in Syria, Northern Cyprus in Cyprus, Somaliland in Somalia, and Western Sahara in one piece.
+- Jammu and Kashmir, Aksai Chin and Abyei belong to no country: grey, with a dashed outline and no figure. National totals can still include them.
+- Western Sahara, Arunachal Pradesh, the Ilemi Triangle and Kosovo get a dashed outline.
+- Kosovo, Taiwan, Hong Kong and Macao are drawn apart, unlike on WHO's maps, because some sources report them separately. Coloured as part of Serbia
+  or China they would show a figure that is not theirs.
+- The Hala'ib Triangle and Bir Tawil are not marked, because Natural Earth's file has no shape for them.
+- Regional maps show regions as sources report them, with the same dashed areas on top.
+
+Shapes are grouped by country code before a label point is
 chosen, and that point always lies inside the country's largest part. Overseas regions with their own code (French Guiana, Réunion,
-Mayotte, Guadeloupe, Martinique) have their own shapes and never take the colour of the country they belong to. Areas that Natural Earth lists as
-disputed get a dashed outline and are published in `disputed.geojson` with its note on who administers and who claims each.
+Mayotte, Guadeloupe, Martinique) have their own shapes and never take the colour of the country they belong to. The dashed areas are published in `disputed.geojson`.
 Water is neutral grey, because a blue sea looks like a class of the colour scale. White stripes mark an influenza percentage based on fewer than 100
 samples (below 50 over four weeks, or 20 in one week, none is given). Events without a position are named under the map.
 

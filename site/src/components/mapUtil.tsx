@@ -3,6 +3,8 @@ import type { KeyEntry } from '../lib/exporters';
 import { useEffect, useRef } from 'preact/hooks';
 import { smart, t } from '../lib/i18n';
 
+/** Fill of an area that belongs to no country on these maps (config/boundary_policy.yaml). */
+export const UNDETERMINED = '#c6cacc';
 export const RAMP = ['#ffffcc', '#c7e9b4', '#7fcdbb', '#41b6c4', '#1d91c0', '#225ea8', '#0c2c84'];
 /** Reporting completeness: a different hue from disease rates, so the two layers are never mistaken for each other. */
 export const REPORT_RAMP = ['#ffffff', '#e6e1f0', '#c3bbdd', '#9b8fc7', '#7059aa', '#451c7e'];

@@ -50,7 +50,7 @@
  "footer.licenseData": "Données : chaque source conserve sa propre licence (affichée dans chaque panneau de traçabilité et chaque export)",
  "footer.privacy": "Aucun suivi, aucun cookie, aucun compte ; le script d’analyse de Cloudflare est bloqué",
  "footer.snapshot": "Instantané {id}, généré le {date}",
- "footer.attribution": "Frontières : Natural Earth. Lieux : GeoNames. Population : Banque mondiale. Fond de carte, lorsqu’il est affiché : © les contributeurs d’OpenStreetMap, Protomaps.",
+ "footer.attribution": "Frontières : Natural Earth, selon les conventions des Nations Unies. Lieux : GeoNames. Population : Banque mondiale. Fond de carte, lorsqu’il est affiché : © les contributeurs d’OpenStreetMap, Protomaps.",
  "state.loading": "Chargement des données…",
  "state.loadingMap": "Chargement de la carte…",
  "state.error": "Ces données n’ont pas pu être chargées.",
@@ -302,7 +302,7 @@
  "map.metric.percentPositive": "Pourcentage d’échantillons analysés positifs, {n, plural, one {dernière semaine complète} other {# dernières semaines complètes}}",
  "map.metric.ratePeriod": "Cas pour 100 000 habitants sur la période",
  "map.metric.pctPeriod": "Pourcentage d’échantillons analysés positifs sur la période",
- "map.attr.boundaries": "Frontières : Natural Earth (domaine public), tracées selon le contrôle effectif. Un contour en tirets signale une zone contestée.",
+ "map.attr.boundaries": "Frontières : Natural Earth (domaine public), redessinées par ce site selon les conventions des cartes des Nations Unies. Ceci n’est pas une carte de l’ONU. Un contour en tirets signale une zone au statut contesté ou non réglé ; une zone grise n’est rattachée ici à aucun pays. Les frontières n’impliquent aucune opinion sur le statut juridique d’un territoire.",
  "map.attr.basemap": "Fond de carte : © les contributeurs d’OpenStreetMap, Protomaps.",
  "map.attr.population": "Population : Banque mondiale.",
  "map.attr.gazetteer": "Positions des lieux : GeoNames (CC BY 4.0), dérivées par ce site.",
@@ -2246,7 +2246,6 @@
  "flagrate.note": "Périodes signalées pour 100 périodes-pays testées, sur l’intervalle indiqué. Une telle méthode signale des périodes par hasard : un signalement isolé dit peu.",
  "flagrate.row": "{name} : {rate} pour 100 ({n} sur {total}), {from} – {to}",
  "flu.fewSamples": "moins de 100 échantillons testés : cette part peut varier de plusieurs points",
- "map.disputed": "Zone contestée",
  "map.unplaced": "{n, plural, one {# événement de cette période ne peut pas être placé sur la carte} other {# événements de cette période ne peuvent pas être placés sur la carte}}",
  "researchers.eventLocations": "Lieux des flambées",
  "researchers.eventCounts": "Nombres par avis",
@@ -2265,5 +2264,6 @@
  "newly.note": "Calculé par ce site : le total le plus récent moins le précédent, avec la même définition et les mêmes pays. Ce sont des cas nouvellement déclarés, pas des cas survenus pendant la période. Des corrections de la source peuvent rendre un chiffre trop élevé ou trop faible.",
  "newly.fewer": "Moins qu’avant : la source a réduit son total",
  "outbreak.sourceName": "Nom employé dans les avis : {name}",
- "pin.listLatest": "Cette liste montre les derniers avis et chiffres, pas ceux de la date ci-dessus."
+ "pin.listLatest": "Cette liste montre les derniers avis et chiffres, pas ceux de la date ci-dessus.",
+ "map.undetermined": "statut non réglé ; aucun chiffre n’est affiché"
 }

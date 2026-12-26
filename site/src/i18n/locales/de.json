@@ -50,7 +50,7 @@
  "footer.licenseData": "Daten: Jede Quelle behält ihre eigene Lizenz (sichtbar in jedem Nachverfolgungsfenster und jedem Export)",
  "footer.privacy": "Kein Tracking, keine Cookies, keine Konten; das Analyse-Skript von Cloudflare wird blockiert",
  "footer.snapshot": "Datenstand {id}, erstellt am {date}",
- "footer.attribution": "Grenzen: Natural Earth. Orte: GeoNames. Bevölkerung: Weltbank. Grundkarte, sofern angezeigt: © OpenStreetMap-Mitwirkende, Protomaps.",
+ "footer.attribution": "Grenzen: Natural Earth, nach Konventionen der Vereinten Nationen. Orte: GeoNames. Bevölkerung: Weltbank. Grundkarte, sofern angezeigt: © OpenStreetMap-Mitwirkende, Protomaps.",
  "state.loading": "Daten werden geladen …",
  "state.loadingMap": "Karte wird geladen …",
  "state.error": "Diese Daten konnten nicht geladen werden.",
@@ -302,7 +302,7 @@
  "map.metric.percentPositive": "Anteil positiver untersuchter Proben in Prozent, {n, plural, one {letzte vollständige Woche} other {letzte # vollständige Wochen}}",
  "map.metric.ratePeriod": "Fälle pro 100.000 Einwohner im Zeitraum",
  "map.metric.pctPeriod": "Anteil positiver untersuchter Proben in Prozent im Zeitraum",
- "map.attr.boundaries": "Grenzen: Natural Earth (gemeinfrei), gezeichnet nach der tatsächlichen Kontrolle. Ein gestrichelter Umriss kennzeichnet ein umstrittenes Gebiet.",
+ "map.attr.boundaries": "Grenzen: Natural Earth (gemeinfrei), von dieser Website nach den Konventionen der Karten der Vereinten Nationen umgezeichnet. Dies ist keine UN-Karte. Ein gestrichelter Umriss kennzeichnet ein Gebiet mit umstrittenem oder ungeklärtem Status; ein graues Gebiet gehört hier zu keinem Land. Die Grenzen drücken keine Meinung zum Rechtsstatus eines Gebiets aus.",
  "map.attr.basemap": "Grundkarte: © OpenStreetMap-Mitwirkende, Protomaps.",
  "map.attr.population": "Bevölkerung: Weltbank.",
  "map.attr.gazetteer": "Ortspositionen: GeoNames (CC BY 4.0), von dieser Website abgeleitet.",
@@ -2246,7 +2246,6 @@
  "flagrate.note": "Markierte Zeiträume je 100 geprüfte Länder-Zeiträume in der gezeigten Spanne. Eine solche Methode markiert auch zufällig; eine einzelne Markierung sagt wenig aus.",
  "flagrate.row": "{name}: {rate} je 100 ({n} von {total}), {from} bis {to}",
  "flu.fewSamples": "weniger als 100 Proben getestet: dieser Anteil kann stark schwanken",
- "map.disputed": "Umstrittenes Gebiet",
  "map.unplaced": "{n, plural, one {# Ereignis in diesem Zeitraum lässt sich nicht auf der Karte zeigen} other {# Ereignisse in diesem Zeitraum lassen sich nicht auf der Karte zeigen}}",
  "researchers.eventLocations": "Orte der Ausbrüche",
  "researchers.eventCounts": "Ausbruchszahlen je Meldung",
@@ -2265,5 +2264,6 @@
  "newly.note": "Von dieser Website berechnet: die spätere Gesamtzahl minus die frühere, mit derselben Definition und denselben Ländern. Es sind neu gemeldete Fälle, nicht Fälle, die in diesem Zeitraum begonnen haben. Spätere Korrekturen der Quelle können eine Zahl zu hoch oder zu niedrig machen.",
  "newly.fewer": "Weniger als zuvor: Die Quelle hat ihre Gesamtzahl gesenkt",
  "outbreak.sourceName": "Name in den Meldungen: {name}",
- "pin.listLatest": "Diese Liste zeigt die neuesten Meldungen und Zahlen, nicht die des oben genannten Datums."
+ "pin.listLatest": "Diese Liste zeigt die neuesten Meldungen und Zahlen, nicht die des oben genannten Datums.",
+ "map.undetermined": "Status ungeklärt; keine Zahl angezeigt"
 }

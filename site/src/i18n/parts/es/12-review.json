@@ -56,7 +56,6 @@
   "flagrate.note": "Períodos marcados por cada 100 períodos-país examinados, en el intervalo indicado. Un método así marca algunos por azar: una sola marca dice poco.",
   "flagrate.row": "{name}: {rate} por 100 ({n} de {total}), {from} a {to}",
   "flu.fewSamples": "menos de 100 muestras analizadas: este porcentaje puede variar mucho",
-  "map.disputed": "Zona en disputa",
   "map.unplaced": "{n, plural, one {# evento de este período no se puede situar en el mapa} other {# eventos de este período no se pueden situar en el mapa}}",
   "researchers.eventLocations": "Lugares de los brotes",
   "researchers.eventCounts": "Cifras de brotes por aviso",
@@ -75,5 +74,6 @@
   "newly.note": "Calculado por este sitio: el total posterior menos el anterior, con la misma definición y los mismos países. Son casos notificados de nuevo, no casos que comenzaron en el período. Las correcciones posteriores de la fuente pueden hacer que una cifra sea demasiado alta o baja.",
   "newly.fewer": "Menos que antes: la fuente redujo su total",
   "outbreak.sourceName": "Nombre usado en los avisos: {name}",
-  "pin.listLatest": "Esta lista muestra los avisos y cifras más recientes, no los de la fecha indicada arriba."
+  "pin.listLatest": "Esta lista muestra los avisos y cifras más recientes, no los de la fecha indicada arriba.",
+  "map.undetermined": "estatus sin resolver; no se muestra ninguna cifra"
 }

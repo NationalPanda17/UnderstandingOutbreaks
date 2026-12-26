@@ -156,15 +156,12 @@ def run(offline: bool = False, now: dt.datetime | None = None) -> dict:
     rb = lambda k: open(ref_fetches[k].raw_path, "rb").read()  # noqa: E731
     countryinfo = reference.parse_countryinfo(rb("geonames_countryinfo"))
     population = reference.parse_worldbank_population(rb("worldbank_population"))
-    boundaries = reference.parse_natural_earth(rb("ne_admin0_50m"), units=rb("ne_map_units_50m"))
-    disputed = reference.parse_disputed(rb("ne_disputed_50m"))
+    boundaries = reference.parse_natural_earth(rb("ne_admin0_50m"), units=rb("ne_map_units_50m"), disputed=rb("ne_disputed_50m"), policy=load_yaml(CONFIG / "boundary_policy.yaml"))
     places = reference.build_places(countryinfo, population, boundaries)
     ref = reference.build_ref(places)
     gazetteer = reference.build_gazetteer(places, reference.parse_admin1(rb("geonames_admin1")),
                                           reference.parse_cities(rb("geonames_cities15000")), reference.parse_admin2(rb("geonames_admin2")))
-    # Areas without a country code of their own (Northern Cyprus, Somaliland, the Siachen Glacier) are drawn from the disputed layer.
     boundaries["features"] = [f for f in boundaries["features"] if f["id"] in places]
-    boundaries["disputed"] = disputed
 
     # ---- time series: fetch, parse, validate; quarantine on failure
     frames, all_fetches, quarantined = [], {}, []

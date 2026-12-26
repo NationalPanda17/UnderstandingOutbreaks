@@ -31,11 +31,18 @@ uses checked counts only, so outbreaks whose counts wait for a check move down t
 many times. `event_locations` and `event_counts` are new and join on `event_id`. The old layout stays for one release as
 `events_by_location`.
 
+## 2026-12-26 — Maps follow United Nations conventions
+<!-- type: methodology -->
+
+`un_boundary_conventions` v1 (new). Until now maps showed who holds an area in practice. Crimea is now drawn in Ukraine, the Golan Heights in Syria, Northern
+Cyprus in Cyprus, Somaliland in Somalia, and Western Sahara in one piece. Jammu and Kashmir, Aksai Chin and Abyei belong to no country and show no figure.
+No figure changed. The list is in `config/boundary_policy.yaml`.
+
 ## 2026-12-26 — Map shapes, label points and disputed areas
 <!-- type: methodology -->
 
 Label points lie inside their country; Australia's was in the Timor Sea. Overseas regions with their own code have their own shapes. Disputed areas get a dashed
-outline. `gazetteer_match` v3 matches the longest place name first. Influenza percentages based on fewer than 100 samples are striped.
+outline (see the entry above). `gazetteer_match` v3 matches the longest place name first. Influenza percentages based on fewer than 100 samples are striped.
 
 ## 2026-12-26 — State per country and WHO statements, entered by a person
 <!-- type: methodology -->

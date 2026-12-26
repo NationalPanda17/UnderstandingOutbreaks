@@ -8,7 +8,7 @@ import { geoArea, geoCentroid, geoEqualEarth, geoPath } from 'd3-geo';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { dataUrl } from '../lib/app';
 import { smart, t } from '../lib/i18n';
-import { RAMP, REGION_VIEWS, colorFor, mapKey, type Missing } from './mapUtil';
+import { RAMP, REGION_VIEWS, UNDETERMINED, colorFor, mapKey, type Missing } from './mapUtil';
 
 type Box = [number, number, number, number];
 interface Shape { iso3: string; name: string; d: string; cx: number; cy: number; area: number }
@@ -49,7 +49,7 @@ function shapes(fc: any, box: Box, w: number, h: number): { list: Shape[]; proje
   return res;
 }
 
-/** Outlines of areas Natural Earth lists as disputed. The map works without them. */
+/** Areas with a dashed outline (config/boundary_policy.yaml). Those of kind "undetermined" belong to no country and have a fill of their own. */
 let disputed: Promise<any> | null = null;
 export function loadDisputed(): Promise<any> {
   disputed ??= fetch(dataUrl('disputed.geojson'), { credentials: 'omit' }).then((r) => (r.ok ? r.json() : { features: [] })).then((x) => { x.features.forEach(fixWinding); return x; }).catch(() => { disputed = null; return { features: [] }; });
@@ -99,6 +99,23 @@ export function nextInDirection(list: { cx: number; cy: number }[], from: number
   return best;
 }
 
+function useDisputed(): any {
+  const [dis, setDis] = useState<any>(null);
+  useEffect(() => { let live = true; loadDisputed().then((x) => { if (live) setDis(x); }); return () => { live = false; }; }, []);
+  return dis;
+}
+
+function DashedAreas({ dis, path, compact, outlineOnly }: { dis: any; path: (f: any) => string | null; compact?: boolean; outlineOnly?: boolean }) {
+  return <>{(dis?.features ?? []).map((f: any, i: number) => {
+    const d = path(f); const none = !outlineOnly && f.properties.kind === 'undetermined'; if (!d || (compact && !none)) return null;
+    return (
+      <path key={'dis' + i} d={d} fill={none ? UNDETERMINED : 'none'} stroke="#3b4346" stroke-width={compact ? 0.3 : 0.9} stroke-dasharray="3 2" vector-effect="non-scaling-stroke" pointer-events={none ? undefined : 'none'} data-disputed={f.properties.kind}>
+        {none && !compact && <title>{f.properties.name}: {t('map.undetermined')}</title>}
+      </path>
+    );
+  })}</>;
+}
+
 export function StaticMap(props: StaticMapProps) {
   const [fc, setFc] = useState<any>(null);
   const [err, setErr] = useState(false);
@@ -106,8 +123,7 @@ export function StaticMap(props: StaticMapProps) {
   const w = props.width ?? 960; const h = props.height ?? 500;
   const box = (REGION_VIEWS[props.region ?? 'world'] ?? REGION_VIEWS.world).box;
   const { list, project, path } = useMemo(() => (fc ? shapes(fc, box, w, h) : { list: [] as Shape[], project: (() => null) as Project, path: (() => null) as (f: any) => string | null }), [fc, box, w, h]);
-  const [dis, setDis] = useState<any>(null);
-  useEffect(() => { if (props.compact) return; let live = true; loadDisputed().then((x) => { if (live) setDis(x); }); return () => { live = false; }; }, []);
+  const dis = useDisputed();
   const ramp = props.ramp ?? RAMP;
   const [focus, setFocus] = useState<number | null>(null);
   // Keyboard use: the map is one tab stop. Arrow keys move between countries, a letter jumps to the next country
@@ -163,7 +179,7 @@ export function StaticMap(props: StaticMapProps) {
         );
       })}
       {props.few && list.filter((s) => props.few![s.iso3] && props.values[s.iso3] !== null && props.values[s.iso3] !== undefined).map((s, i) => <path key={'few' + s.iso3 + i} d={s.d} fill="url(#sm-few)" pointer-events="none" data-few={s.iso3} />)}
-      {(dis?.features ?? []).map((f: any, i: number) => { const d = path(f); return d ? <path key={'dis' + i} d={d} fill="none" stroke="#3b4346" stroke-width="0.9" stroke-dasharray="3 2" vector-effect="non-scaling-stroke" pointer-events="none" data-disputed /> : null; })}
+      <DashedAreas dis={dis} path={path} compact={props.compact} />
       {dots.map(({ all, ...p }, i) => {
         const xy = project([p.lon, p.lat]); if (!xy || xy[0] < 0 || xy[0] > w || xy[1] < 0 || xy[1] > h) return null;
         const many = all.length > 1;
@@ -193,6 +209,7 @@ export function StaticMap(props: StaticMapProps) {
 export function RegionMap({ iso3, values, breaks, labels, title, height = 440, svgRef, marked = [] }: { marked?: string[]; iso3: string; values: Record<string, number | null | undefined>; breaks: number[]; labels: Record<string, string>; title: string; height?: number; svgRef?: { current: SVGSVGElement | null } }) {
   const [fc, setFc] = useState<any>(null);
   const [err, setErr] = useState(false);
+  const dis = useDisputed();
   useEffect(() => {
     let live = true; setFc(null);
     fetch(dataUrl(`subnational/boundaries/${iso3}.geojson`), { credentials: 'omit' }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
@@ -200,14 +217,14 @@ export function RegionMap({ iso3, values, breaks, labels, title, height = 440, s
     return () => { live = false; };
   }, [iso3]);
   const w = 760;
-  const list = useMemo(() => {
-    if (!fc) return [];
+  const { list, path } = useMemo(() => {
+    if (!fc) return { list: [], path: () => null };
     // Centre on the country's own centre of area, not the middle of its longitude range: a country that crosses the
     // date line (the United States through Alaska's islands, Russia, Fiji) would otherwise be centred on the far
     // side of the world and drawn as specks at both edges.
     const proj = geoEqualEarth().rotate([-geoCentroid(fc)[0], 0]).fitExtent([[6, 6], [w - 6, height - 6]], fc);
     const path = geoPath(proj).digits(1);
-    return fc.features.map((f: any) => ({ id: f.properties.id as string, name: f.properties.name as string, d: path(f) ?? '' }));
+    return { path: (f: any) => path(f), list: fc.features.map((f: any) => ({ id: f.properties.id as string, name: f.properties.name as string, d: path(f) ?? '' })) };
   }, [fc, height]);
   if (err) return <div class="notice warn" role="alert">{t('map.failed')}</div>;
   if (!fc) return <div role="status" class="small muted">{t('state.loadingMap')}</div>;
@@ -218,6 +235,8 @@ export function RegionMap({ iso3, values, breaks, labels, title, height = 440, s
         const c = colorFor(values[s.id], breaks, RAMP);
         return <path key={s.id} d={s.d} fill={c ?? 'url(#rm-hatch)'} stroke="#8fa1a5" stroke-width={0.7} vector-effect="non-scaling-stroke"><title>{s.name}: {labels[s.id] ?? t('chart.noData')}</title></path>;
       })}
+      {/* regions keep the figures their source gives them; the dashed areas are only outlined here */}
+      <DashedAreas dis={dis} path={path} outlineOnly />
       {/* a white line under a dark one, so the outline shows on every fill */}
       {list.filter((s: { id: string }) => marked.includes(s.id)).map((s: { id: string; d: string }) => <g key={'m' + s.id} pointer-events="none" data-marked={s.id}><path d={s.d} fill="none" stroke="#fff" stroke-width={4.5} vector-effect="non-scaling-stroke" /><path d={s.d} fill="none" stroke="#111" stroke-width={2.2} vector-effect="non-scaling-stroke" /></g>)}
     </svg>
@@ -259,6 +278,7 @@ export interface FitMapProps {
 export function FitMap(props: FitMapProps) {
   const [fc, setFc] = useState<any>(null);
   const [err, setErr] = useState(false);
+  const dis = useDisputed();
   useEffect(() => { let live = true; loadBoundaries().then((x) => { if (live) setFc(x); }).catch(() => setErr(true)); return () => { live = false; }; }, []);
   const w = 960; const h = props.height ?? 520;
   const key = props.focus.slice().sort().join(',');
@@ -281,7 +301,7 @@ export function FitMap(props: FitMapProps) {
     const path = geoPath(proj).digits(1);
     const list: Shape[] = [];
     for (const f of fc.features) { const d = path(f); if (d) list.push({ iso3: f.properties.iso3, name: f.properties.name, d, cx: NaN, cy: NaN, area: 0 }); }
-    return { list, project: (ll: [number, number]) => proj(ll) as [number, number] | null };
+    return { list, path: (f: any) => path(f), project: (ll: [number, number]) => proj(ll) as [number, number] | null };
   }, [fc, key, h]);
   if (err) return <div class="notice warn" role="alert">{t('map.failed')}</div>;
   if (!drawn) return <div role="status" class="small muted">{t('state.loadingMap')}</div>;
@@ -295,6 +315,7 @@ export function FitMap(props: FitMapProps) {
           <title>{props.names?.[s.iso3] ?? s.name}{props.notes?.[s.iso3] ? ': ' + props.notes[s.iso3] : ''}</title>
         </path>
       ))}
+      <DashedAreas dis={dis} path={drawn.path} />
       {(props.rings ?? []).map((r) => {
         const xy = drawn.project([r.lon, r.lat]); if (!inside(xy)) return null;
         return (

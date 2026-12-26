@@ -353,3 +353,14 @@ def test_every_label_point_lies_in_its_own_country():
     out = [p["iso3"] for p in rows if p.get("centroid") and p["iso3"] in shapes
            and not point_in(shapes[p["iso3"]], *p["centroid"]) and not near(shapes[p["iso3"]], *p["centroid"])]
     assert not out, out
+
+
+def test_published_maps_follow_the_boundary_policy():
+    from uo.reference import point_in
+    shapes = {f["properties"]["iso3"]: f["geometry"] for f in J("boundaries.geojson")["features"]}
+    def at(x, y):
+        return [c for c, g in shapes.items() if point_in(g, x, y)]
+    assert [at(34.3, 45.2), at(35.8, 33.0), at(33.4, 35.3), at(44.5, 9.6), at(-13.5, 24.5)] == [["UKR"], ["SYR"], ["CYP"], ["SOM"], ["ESH"]]
+    assert at(74.8, 34.1) == at(74.3, 35.9) == at(79.3, 35.1) == at(28.4, 9.6) == []
+    grey = [f for f in J("disputed.geojson")["features"] if f["properties"]["kind"] == "undetermined"]
+    assert {f["properties"]["name"] for f in grey} == {"Jammu and Kashmir", "Aksai Chin", "Abyei"}

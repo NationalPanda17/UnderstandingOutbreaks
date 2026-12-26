@@ -1868,11 +1868,11 @@ def _shapezip(rows):
     import io, zipfile, shapefile
     shp, dbf, shx = io.BytesIO(), io.BytesIO(), io.BytesIO()
     w = shapefile.Writer(shp=shp, dbf=dbf, shx=shx)
-    for f in ("ADM0_A3", "ISO_A3_EH", "NAME"):
+    for f in ("ADM0_A3", "ISO_A3_EH", "NAME", "BRK_NAME"):
         w.field(f, "C", 40)
     for adm, iso, name, polys in rows:
         w.poly(polys)
-        w.record(adm, iso, name)
+        w.record(adm, iso, name, name)
     w.close()
     z = io.BytesIO()
     with zipfile.ZipFile(z, "w") as f:
@@ -1967,3 +1967,23 @@ def test_a_checked_count_carries_the_day_its_sentence_states():
     r = {"report_id": "a", "source_id": "who_don", "published": "2026-07-04", "url": "u", "countries": ["ARG"], "counts": {"cases": c}, "country_counts": {}, "unchecked": []}
     assert E.public_reports({"reports": [r]})[0]["counts"]["cases"]["data_as_of"] == "2026-07-02"
     assert "data_as_of" not in c
+
+
+def test_the_boundary_policy_moves_joins_and_leaves_out_areas():
+    from uo import reference as R
+    from uo.core import CONFIG, SchemaChange, load_yaml
+    sq = lambda x, y, n, m=None: [[x, y], [x, y + (m or n)], [x + n, y + (m or n)], [x + n, y], [x, y]]  # noqa: E731
+    countries = _shapezip([("RUS", "RUS", "Russia", [sq(40, 40, 10), sq(30, 30, 2)]), ("UKR", "UKR", "Ukraine", [sq(30, 32.005, 5)]), ("SOM", "SOM", "Somalia", [sq(0, 0, 5)]), ("SOL", "-99", "Somaliland", [sq(0, 5, 5)]),
+                           ("IND", "IND", "India", [sq(70, 0, 10)]), ("KOS", "-99", "Kosovo", [sq(20, 60, 1)])])
+    disputed = _shapezip([("RUS", "RUS", "Crimea", [sq(30, 30, 2)]), ("IND", "IND", "J and K", [sq(72, 8, 2)])])
+    policy = {"belongs_to": [{"area": "Crimea", "to": "UKR"}, {"unit": "SOL", "to": "SOM"}], "undetermined": [{"name": "JK", "areas": ["J and K"], "note": "n"}], "outlined": [{"unit": "KOS", "name": "Kosovo", "note": "n"}]}
+    fc = R.parse_natural_earth(countries, disputed=disputed, policy=policy)
+    by = {f["id"]: f["geometry"] for f in fc["features"]}
+    assert R.point_in(by["UKR"], 31, 31) and not R.point_in(by["RUS"], 31, 31) and R.point_in(by["RUS"], 45, 45)
+    assert len(R._polys(by["UKR"])) == 1 and "SOL" not in by and R.point_in(by["SOM"], 2, 7) and len(R._polys(by["SOM"])) == 1      # joined, with no line between
+    assert not R.point_in(by["IND"], 73, 9) and R.point_in(by["IND"], 71, 1) and "XKX" in by
+    assert [(f["properties"]["name"], f["properties"]["kind"]) for f in fc["disputed"]["features"]] == [("JK", "undetermined"), ("Kosovo", "outlined")]
+    with pytest.raises(SchemaChange):      # a renamed area stops the build; a border never moves silently
+        R.parse_natural_earth(countries, disputed=disputed, policy={**policy, "belongs_to": [{"area": "Krym", "to": "UKR"}]})
+    real = load_yaml(CONFIG / "boundary_policy.yaml")
+    assert {r.get("area") or r["unit"]: r["to"] for r in real["belongs_to"]} == {"Crimea": "UKR", "Golan Heights": "SYR", "W. Sahara": "ESH", "SOL": "SOM", "CYN": "CYP"}

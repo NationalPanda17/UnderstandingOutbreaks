@@ -50,7 +50,7 @@
  "footer.licenseData": "Datos: cada fuente conserva su propia licencia (visible en cada panel de trazabilidad y en cada exportación)",
  "footer.privacy": "Sin seguimiento, sin cookies, sin cuentas; el script de analítica de Cloudflare está bloqueado",
  "footer.snapshot": "Instantánea {id}, generada el {date}",
- "footer.attribution": "Fronteras: Natural Earth. Lugares: GeoNames. Población: Banco Mundial. Mapa base, cuando se muestra: © colaboradores de OpenStreetMap, Protomaps.",
+ "footer.attribution": "Fronteras: Natural Earth, según las convenciones de las Naciones Unidas. Lugares: GeoNames. Población: Banco Mundial. Mapa base, cuando se muestra: © colaboradores de OpenStreetMap, Protomaps.",
  "state.loading": "Cargando datos…",
  "state.loadingMap": "Cargando mapa…",
  "state.error": "No se pudieron cargar estos datos.",
@@ -302,7 +302,7 @@
  "map.metric.percentPositive": "Porcentaje de muestras analizadas positivas, {n, plural, one {última semana completa} other {últimas # semanas completas}}",
  "map.metric.ratePeriod": "Casos por 100 000 habitantes en el periodo",
  "map.metric.pctPeriod": "Porcentaje de muestras analizadas positivas en el periodo",
- "map.attr.boundaries": "Fronteras: Natural Earth (dominio público), trazadas según el control efectivo. Un contorno discontinuo señala una zona en disputa.",
+ "map.attr.boundaries": "Fronteras: Natural Earth (dominio público), redibujadas por este sitio según las convenciones de los mapas de las Naciones Unidas. Este no es un mapa de la ONU. Un contorno discontinuo señala una zona de estatus disputado o sin resolver; una zona gris no pertenece aquí a ningún país. Las fronteras no implican opinión sobre la condición jurídica de ningún territorio.",
  "map.attr.basemap": "Mapa base: © colaboradores de OpenStreetMap, Protomaps.",
  "map.attr.population": "Población: Banco Mundial.",
  "map.attr.gazetteer": "Posiciones de lugares: GeoNames (CC BY 4.0), derivadas por este sitio.",
@@ -2246,7 +2246,6 @@
  "flagrate.note": "Períodos marcados por cada 100 períodos-país examinados, en el intervalo indicado. Un método así marca algunos por azar: una sola marca dice poco.",
  "flagrate.row": "{name}: {rate} por 100 ({n} de {total}), {from} a {to}",
  "flu.fewSamples": "menos de 100 muestras analizadas: este porcentaje puede variar mucho",
- "map.disputed": "Zona en disputa",
  "map.unplaced": "{n, plural, one {# evento de este período no se puede situar en el mapa} other {# eventos de este período no se pueden situar en el mapa}}",
  "researchers.eventLocations": "Lugares de los brotes",
  "researchers.eventCounts": "Cifras de brotes por aviso",
@@ -2265,5 +2264,6 @@
  "newly.note": "Calculado por este sitio: el total posterior menos el anterior, con la misma definición y los mismos países. Son casos notificados de nuevo, no casos que comenzaron en el período. Las correcciones posteriores de la fuente pueden hacer que una cifra sea demasiado alta o baja.",
  "newly.fewer": "Menos que antes: la fuente redujo su total",
  "outbreak.sourceName": "Nombre usado en los avisos: {name}",
- "pin.listLatest": "Esta lista muestra los avisos y cifras más recientes, no los de la fecha indicada arriba."
+ "pin.listLatest": "Esta lista muestra los avisos y cifras más recientes, no los de la fecha indicada arriba.",
+ "map.undetermined": "estatus sin resolver; no se muestra ninguna cifra"
 }

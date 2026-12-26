@@ -144,12 +144,92 @@ def _outline(polys: list, precision: int) -> dict | None:
     return simplify_geometry(g, tol=0.015, precision=precision, min_area=0) or g
 
 
-def parse_natural_earth(content: bytes, precision: int = 2, units: bytes | None = None) -> dict:
+def _merge(*parts: list) -> list:
+    from shapely.geometry import shape
+    from shapely.ops import unary_union
+    return _polys(json.loads(json.dumps(_mapping(unary_union([shape({"type": "MultiPolygon", "coordinates": p}).buffer(0) for p in parts])))))
+
+
+def _without(base: list, cut: list) -> list:
+    from shapely.geometry import shape
+    g = shape({"type": "MultiPolygon", "coordinates": base}).buffer(0).difference(shape({"type": "MultiPolygon", "coordinates": cut}).buffer(0))
+    # the two files do not share every point: what is left of the seam is thinner than any place on the map
+    keep = [p for p in getattr(g, "geoms", [g]) if p.geom_type == "Polygon" and not p.buffer(-0.01).is_empty]
+    whole = [p for p in getattr(g, "geoms", [g]) if p.geom_type == "Polygon" and p.buffer(-0.01).is_empty and not p.intersects(shape({"type": "MultiPolygon", "coordinates": cut}).buffer(0.02))]
+    return [x for p in keep + whole for x in _polys(json.loads(json.dumps(_mapping(p))))]
+
+
+def _mapping(g) -> dict:
+    from shapely.geometry import mapping
+    return mapping(g)
+
+
+def apply_policy(polys: dict[str, list], disputed: bytes, policy: dict, precision: int = 2) -> dict:
+    """Redraws ``polys`` (by country code, in place) as config/boundary_policy.yaml says, and returns the areas that get a dashed
+    outline. An area the policy names and Natural Earth no longer has is an error: a border must not move silently."""
+    area = defaultdict(list)
+    for rec, ps in _shapes(disputed, ("NAME", "BRK_NAME")):
+        area[rec["BRK_NAME"] or rec["NAME"]] += ps
+    units = {k: polys.get(NE_CODE.get(k, k)) for k in [r["unit"] for r in [*policy["belongs_to"], *policy["outlined"]] if r.get("unit")]}
+
+    def find(r: dict) -> list:
+        got = units.get(r["unit"]) if r.get("unit") else area.get(r["area"])
+        if not got:
+            raise SchemaChange("Natural Earth: an area of the boundary policy is missing", expected=[r.get("unit") or r["area"]], found=sorted(area))
+        return got
+    def near(a: list, b: list) -> bool:
+        box = lambda ps: [f(p[i] for poly in ps for p in poly[0]) for f, i in ((min, 0), (min, 1), (max, 0), (max, 1))]  # noqa: E731
+        x, y = box(a), box(b)
+        return x[0] <= y[2] and y[0] <= x[2] and x[1] <= y[3] and y[1] <= x[3]
+    def take_out(ps: list) -> None:
+        for c in [c for c in polys if near(polys[c], ps)]:
+            left = _without(polys[c], ps)
+            if left:
+                polys[c] = left
+            else:
+                del polys[c]
+    feats = []
+    def outline(kind: str, name: str, note: str, ps: list) -> None:
+        g = _outline(ps, precision)
+        if g:
+            feats.append({"type": "Feature", "properties": {"name": name, "kind": kind, "note": note}, "geometry": g})
+    for r in policy["undetermined"]:
+        for a in r["areas"]:
+            ps = find({"area": a})
+            take_out(ps)
+            outline("undetermined", r["name"], r["note"], ps)
+    for r in policy["belongs_to"]:
+        ps = find(r)
+        if r["to"] not in polys:
+            raise SchemaChange("Natural Earth: a country of the boundary policy is missing", expected=[r["to"]], found=sorted(polys))
+        if r.get("unit"):
+            polys.pop(r["unit"], None)
+        else:
+            mine = polys.pop(r["to"])
+            take_out(ps)
+            polys[r["to"]] = mine
+        # joined with a hair of overlap, so that no line is left along the old border
+        polys[r["to"]] = _merge(polys[r["to"]], ps, _seam(polys[r["to"]], ps))
+    for r in policy["outlined"]:
+        outline("outlined", r["name"], r["note"], find(r))
+    return {"type": "FeatureCollection", "features": feats}
+
+
+def _seam(a: list, b: list, width: float = 0.02) -> list:
+    """The narrow strip between two shapes that should touch."""
+    from shapely.geometry import shape
+    x, y = (shape({"type": "MultiPolygon", "coordinates": p}).buffer(0).buffer(width) for p in (a, b))
+    g = x.intersection(y)
+    return [p for q in getattr(g, "geoms", [g]) if q.geom_type == "Polygon" for p in _polys(json.loads(json.dumps(_mapping(q))))]
+
+
+def parse_natural_earth(content: bytes, precision: int = 2, units: bytes | None = None, disputed: bytes | None = None, policy: dict | None = None) -> dict:
     """Natural Earth admin-0 countries as a compact GeoJSON with one feature per ISO 3166-1 alpha-3 code.
 
     A code that has several shapes (Australia and its reefs) becomes one feature. ``units`` is Natural Earth's map-units
     file: a unit with a code of its own that the country file draws inside another country (French Guiana inside France)
-    gets its own feature and leaves that country. Units without one (Scotland, Flanders) are ignored."""
+    gets its own feature and leaves that country. Units without one (Scotland, Flanders) are ignored.
+    With ``policy`` the countries are redrawn by `apply_policy`; its dashed areas are returned under ``disputed``."""
     need = ("ADM0_A3", "ISO_A3_EH", "NAME")
     name, polys, order = {}, defaultdict(list), []
     for rec, ps in _shapes(content, need):
@@ -171,22 +251,14 @@ def parse_natural_earth(content: bytes, precision: int = 2, units: bytes | None 
     for iso3 in order:
         # the same outline, whatever corner the file starts it from
         polys[iso3] = [p for p in polys[iso3] if frozenset(map(tuple, p[0])) not in sets]
+    shapes = {**{i: polys[i] for i in order}, **own}
+    dashed = apply_policy(shapes, disputed, policy, precision) if policy else None
     feats = []
-    for iso3, ps in [*((i, polys[i]) for i in order), *own.items()]:
+    for iso3, ps in shapes.items():
         g = _outline(ps, precision)
         if g:
             feats.append({"type": "Feature", "id": iso3, "properties": {"iso3": iso3, "name": name[iso3]}, "geometry": g})
-    return {"type": "FeatureCollection", "features": feats}
-
-
-def parse_disputed(content: bytes, precision: int = 2) -> dict:
-    """Areas Natural Earth lists as disputed or breakaway, with its own note on who administers and who claims each."""
-    feats = []
-    for rec, ps in _shapes(content, ("NAME", "NOTE_BRK", "BRK_NAME")):
-        g = _outline(ps, precision)
-        if g:
-            feats.append({"type": "Feature", "properties": {"name": rec["BRK_NAME"] or rec["NAME"], "note": rec["NOTE_BRK"] or None}, "geometry": g})
-    return {"type": "FeatureCollection", "features": feats}
+    return {"type": "FeatureCollection", "features": feats, **({"disputed": dashed} if dashed else {})}
 
 
 def build_places(countryinfo: list[dict], population: dict, boundaries: dict) -> dict[str, dict]:

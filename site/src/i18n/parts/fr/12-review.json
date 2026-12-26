@@ -56,7 +56,6 @@
   "flagrate.note": "Périodes signalées pour 100 périodes-pays testées, sur l’intervalle indiqué. Une telle méthode signale des périodes par hasard : un signalement isolé dit peu.",
   "flagrate.row": "{name} : {rate} pour 100 ({n} sur {total}), {from} – {to}",
   "flu.fewSamples": "moins de 100 échantillons testés : cette part peut varier de plusieurs points",
-  "map.disputed": "Zone contestée",
   "map.unplaced": "{n, plural, one {# événement de cette période ne peut pas être placé sur la carte} other {# événements de cette période ne peuvent pas être placés sur la carte}}",
   "researchers.eventLocations": "Lieux des flambées",
   "researchers.eventCounts": "Nombres par avis",
@@ -75,5 +74,6 @@
   "newly.note": "Calculé par ce site : le total le plus récent moins le précédent, avec la même définition et les mêmes pays. Ce sont des cas nouvellement déclarés, pas des cas survenus pendant la période. Des corrections de la source peuvent rendre un chiffre trop élevé ou trop faible.",
   "newly.fewer": "Moins qu’avant : la source a réduit son total",
   "outbreak.sourceName": "Nom employé dans les avis : {name}",
-  "pin.listLatest": "Cette liste montre les derniers avis et chiffres, pas ceux de la date ci-dessus."
+  "pin.listLatest": "Cette liste montre les derniers avis et chiffres, pas ceux de la date ci-dessus.",
+  "map.undetermined": "statut non réglé ; aucun chiffre n’est affiché"
 }

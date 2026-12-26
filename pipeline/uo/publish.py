@@ -25,6 +25,7 @@ SCHEMA_VERSION = "1.0.0"
 WINDOW = {"W": 4, "M": 1, "Y": 1}
 GRID_PERIODS = {"W": 104, "M": 60, "Y": 40}
 PERIOD_DAYS = {"W": 7, "M": 31, "Y": 366}
+BOUNDARY_METHOD = {"name": "un_boundary_conventions", "version": "1", "source": "config/boundary_policy.yaml"}
 FRESH_LAST = {"W": 12, "M": 6, "Y": 3}
 
 
@@ -366,10 +367,12 @@ def publish_all(ctx: Context, log) -> dict:
                                      "places": ctx.places})
     b = dict(ctx.boundaries)
     disputed = b.pop("disputed", None) or {"type": "FeatureCollection", "features": []}
-    write_json(out / "disputed.geojson", {**disputed, "source_id": "naturalearth", "origin_type": "source-reported", "attribution": ctx.registry["naturalearth"]["citation"],
-                                          "note": "Areas that Natural Earth lists as disputed or breakaway, with its own description of who administers and who claims each."})
+    write_json(out / "disputed.geojson", {**disputed, "source_id": "naturalearth", "origin_type": "site-derived", "method": BOUNDARY_METHOD, "attribution": ctx.registry["naturalearth"]["citation"],
+                                          "note": "Areas drawn with a dashed outline. 'undetermined' areas belong to no country on this site's maps. Follows the conventions of United Nations maps; not a United Nations map."})
     b["source_id"] = "naturalearth"
-    b["origin_type"] = "source-reported"
+    b["origin_type"] = "site-derived"
+    b["method"] = BOUNDARY_METHOD
+    b["note"] = "Natural Earth shapes redrawn to follow the conventions of United Nations maps (config/boundary_policy.yaml). Not a United Nations map."
     b["attribution"] = ctx.registry["naturalearth"]["citation"]
     write_json(out / "boundaries.geojson", b)
     chains = {r.chain_id: r.chain for r in meta.itertuples()}

@@ -56,7 +56,6 @@
   "flagrate.note": "Marked periods per 100 country periods tested, in the span shown. A method like this marks some periods by chance, so one mark on its own says little.",
   "flagrate.row": "{name}: {rate} per 100 ({n} of {total}), {from} to {to}",
   "flu.fewSamples": "fewer than 100 samples tested: this share can swing by many points",
-  "map.disputed": "Disputed area",
   "map.unplaced": "{n, plural, one {# event in this period cannot be placed on the map} other {# events in this period cannot be placed on the map}}",
   "researchers.eventLocations": "Outbreak places",
   "researchers.eventCounts": "Outbreak counts by notice",
@@ -75,5 +74,6 @@
   "newly.note": "Calculated by this site: the later total minus the earlier one, with the same definition and countries. These are cases newly reported, not cases that began in the period. Later corrections by the source can make a figure too high or too low.",
   "newly.fewer": "Fewer than before: the source lowered its total",
   "outbreak.sourceName": "The notices call it: {name}",
-  "pin.listLatest": "This list shows the latest notices and figures, not those of the date above."
+  "pin.listLatest": "This list shows the latest notices and figures, not those of the date above.",
+  "map.undetermined": "status not settled; no figure is shown"
 }

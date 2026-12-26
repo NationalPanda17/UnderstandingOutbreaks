@@ -10,7 +10,7 @@ import { point as turfPoint, polygon as turfPolygon } from '@turf/helpers';
 import { SITE, dataUrl } from '../lib/app';
 import { locale, smart, t } from '../lib/i18n';
 
-import { DENSITY_RAMP, RAMP, colorFor, quantileBreaks, type MapProps } from './mapUtil';
+import { DENSITY_RAMP, RAMP, UNDETERMINED, colorFor, quantileBreaks, type MapProps } from './mapUtil';
 export { DENSITY_RAMP, RAMP, colorFor, quantileBreaks };
 export type { MapPoint, MapProps } from './mapUtil';
 
@@ -27,6 +27,8 @@ async function buildStyle(): Promise<any> {
       style.sources.protomaps = { type: 'vector', url: 'pmtiles://' + SITE.basemapUrl, attribution: '' };
       const glyphs = (SITE as any).basemapGlyphsUrl as string | undefined;
       let layers = (basemaps as any).layers('protomaps', { ...(basemaps as any).namedFlavor('light'), water: WATER }, { lang: locale() });
+      // The basemap's own borders follow other rules than this site's (config/boundary_policy.yaml): only one set is drawn.
+      layers = layers.filter((l: any) => l['source-layer'] !== 'boundaries');
       if (!glyphs) layers = layers.filter((l: any) => l.type !== 'symbol'); else style.glyphs = glyphs;
       if ((SITE as any).basemapSpriteUrl) style.sprite = (SITE as any).basemapSpriteUrl;
       style.layers = layers;
@@ -96,8 +98,8 @@ export default function MapView(props: MapProps) {
         map.addLayer({ id: 'c-missing', type: 'fill', source: 'countries', paint: { 'fill-pattern': 'uo-hatch', 'fill-opacity': ['case', ['boolean', ['feature-state', 'has'], false], 0, ['boolean', ['feature-state', 'pending'], false], 0, 1] } } as any, below);
         map.addLayer({ id: 'c-pending', type: 'fill', source: 'countries', paint: { 'fill-pattern': 'uo-dots', 'fill-opacity': ['case', ['boolean', ['feature-state', 'has'], false], 0, ['boolean', ['feature-state', 'pending'], false], 1, 0] } } as any, below);
         map.addLayer({ id: 'c-line', type: 'line', source: 'countries', paint: { 'line-color': '#8fa1a5', 'line-width': 0.6 } }, below);
-        // Disputed areas keep the colour of the country that is drawn there and get a dashed outline of their own.
         map.addSource('disputed', { type: 'geojson', data: dataUrl('disputed.geojson') } as any);
+        map.addLayer({ id: 'x-fill', type: 'fill', source: 'disputed', filter: ['==', ['get', 'kind'], 'undetermined'], paint: { 'fill-color': UNDETERMINED } } as any, below);
         map.addLayer({ id: 'x-line', type: 'line', source: 'disputed', paint: { 'line-color': '#3b4346', 'line-width': 1.1, 'line-dasharray': [3, 2] } } as any, below);
         map.addLayer({ id: 'c-sel', type: 'line', source: 'countries', paint: { 'line-color': '#1b1b1b', 'line-width': ['case', ['boolean', ['feature-state', 'sel'], false], 2.2, 0] } } as any, below);
         map.addSource('lines', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -115,6 +117,8 @@ export default function MapView(props: MapProps) {
         map.getCanvas().style.cursor = p.onSelect ? 'pointer' : '';
         setTip({ x: e.point.x, y: e.point.y, html: (<><b>{p.names?.[iso3] ?? f.properties.name}</b>{p.context && <div class="muted">{p.context}</div>}<div>{val === null || val === undefined ? (p.missingLabel?.[iso3] ?? t('chart.noData')) : `${p.valueLabel ? p.valueLabel + ': ' : ''}${smart(val)}`}</div>{p.notes?.[iso3] && <div>{p.notes[iso3]}</div>}{p.sourceLabel && <div class="muted">{t('map.source')}: {p.sourceLabel}</div>}</>) });
       });
+      map.on('mousemove', 'x-fill', (e: any) => { const f = e.features?.[0]; if (f) setTip({ x: e.point.x, y: e.point.y, html: (<><b>{f.properties.name}</b><div>{t('map.undetermined')}</div></>) }); });
+      map.on('mouseleave', 'x-fill', () => setTip(null));
       map.on('mouseleave', 'c-fill', () => { setTip(null); map.getCanvas().style.cursor = ''; });
       map.on('click', (e: any) => {
         const p = latest.current;
