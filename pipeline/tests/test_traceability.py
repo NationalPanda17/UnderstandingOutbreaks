@@ -325,3 +325,31 @@ def test_update_history_is_published_and_well_formed():
         assert all(f["dataset_id"] and "error" in f for f in r["failed"]), r
         assert last is None or r["at"] >= last, "runs are listed oldest first"
         last = r["at"]
+
+
+def test_outbreak_tables_join_and_count_each_outbreak_once():
+    """The three outbreak tables match their dictionary, share their ids, and never repeat a total."""
+    tables = {n: pd.read_parquet(D / "bulk" / "events" / f"{n}.parquet") for n in ("events", "event_locations", "event_counts")}
+    dictionary = J("catalog/dictionary.json")["tables"]
+    for name, df in tables.items():
+        assert list(df.columns) == [c["name"] for c in dictionary[name]], name
+    ev = tables["events"]
+    idx = {e["event_id"]: e for e in J("events/index.json")["events"]}
+    assert ev["event_id"].is_unique and set(ev["event_id"]) == set(idx)
+    assert ev["cases"].sum() == sum(e["cases"]["value"] for e in idx.values() if e["cases"])
+    assert set(tables["event_locations"]["event_id"]) <= set(idx) and set(tables["event_counts"]["event_id"]) <= set(idx)
+    places = J("places.json")["places"]
+    codes = set(places) if isinstance(places, dict) else {p["iso3"] for p in places}
+    assert set(tables["event_locations"]["location_iso3"].dropna()) <= codes
+
+
+def test_every_label_point_lies_in_its_own_country():
+    from uo.reference import _polys, point_in
+    shapes = {f["properties"]["iso3"]: f["geometry"] for f in J("boundaries.geojson")["features"]}
+    places = J("places.json")["places"]
+    rows = places.values() if isinstance(places, dict) else places
+    def near(g, x, y):   # islands a few kilometres wide lose their shape when coordinates are rounded for the map
+        return any(abs(px - x) < 0.05 and abs(py - y) < 0.05 for poly in _polys(g) for ring in poly for px, py in ring)
+    out = [p["iso3"] for p in rows if p.get("centroid") and p["iso3"] in shapes
+           and not point_in(shapes[p["iso3"]], *p["centroid"]) and not near(shapes[p["iso3"]], *p["centroid"])]
+    assert not out, out
