@@ -2138,5 +2138,17 @@
  "placesum.rangeUpTo.M": "In the 12 months up to its latest report, the highest reported month was {hiPeriod} ({hi}) and the lowest was {loPeriod} ({lo}).",
  "placesum.rangeUpTo.Y": "In the 10 years up to its latest report, the highest reported year was {hiPeriod} ({hi}) and the lowest was {loPeriod} ({lo}).",
  "chart.unitPer100k": "{unit} per 100,000 people",
- "overview.activeMore": "More recently reported outbreaks"
+ "overview.activeMore": "More recently reported outbreaks",
+ "chain.week_start_monday": "Each week was named by its Monday. A few weeks that the source dates by another day were moved to the Monday of the same week.",
+ "recent.title": "{disease}: recent weekly reports, all reporting countries",
+ "recent.placeTitle": "{disease} in {name}: recent reports",
+ "recent.byCountry": "Latest reports by country",
+ "recent.sub": "{n} countries with a weekly or monthly report in the last 12 months, newest first. The periods differ, so do not rank countries with this table.",
+ "recent.weeks": "{n} weeks from {from}",
+ "recent.yearBefore": "Same period a year earlier",
+ "recent.means": "A gap means no report, not zero cases. Recent periods are often revised.",
+ "recent.all": "Show all {n} countries",
+ "recent.fewer": "Show fewer",
+ "recent.titleAwd": "Cholera and acute watery diarrhoea: recent weekly reports, all reporting countries",
+ "recent.awdNote": "The weekly figures are wider than the yearly cholera figure. They include suspected cases, and some countries, such as Afghanistan, report acute watery diarrhoea, which also has other causes. Do not compare the two."
 }

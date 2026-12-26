@@ -1,0 +1,22 @@
+# Totals that a source printed itself, compared on every update with what this site adds up from the same source's data.
+# A difference above `tell` opens an issue for a person. Above `hold` the new file is not published and the last good data
+# stays. Sources revise old figures, so small differences are normal.
+# Each entry: dataset, metric, from and to (first days of the first and last period), value, optional iso3, url, checked.
+tell: 0.05
+hold: 0.15
+min_difference: 50
+totals:
+  - {dataset: who_cholera_weekly, metric: cases, from: "2025-12-29", to: "2026-03-23", value: 58740, checked: "2026-12-26",
+     url: "https://cdn.who.int/media/docs/default-source/documents/emergencies/situation-reports/20260430_multi-country_outbreak-of-cholera_epidemiological_update_36.pdf"}
+  - {dataset: who_cholera_weekly, metric: deaths, from: "2025-12-29", to: "2026-03-23", value: 732, checked: "2026-12-26",
+     url: "https://cdn.who.int/media/docs/default-source/documents/emergencies/situation-reports/20260430_multi-country_outbreak-of-cholera_epidemiological_update_36.pdf"}
+  - {dataset: who_cholera_weekly, metric: cases, from: "2025-12-29", to: "2026-08-24", value: 275284, checked: "2026-12-26",
+     url: "https://www.who.int/publications/journals/weekly-epidemiological-record/wer101-39"}
+  - {dataset: who_cholera_weekly, metric: deaths, from: "2025-12-29", to: "2026-08-24", value: 2601, checked: "2026-12-26",
+     url: "https://www.who.int/publications/journals/weekly-epidemiological-record/wer101-39"}
+  - {dataset: who_cholera_weekly, metric: cases, iso3: AFG, from: "2025-12-29", to: "2026-08-24", value: 103838, checked: "2026-12-26",
+     url: "https://www.who.int/publications/journals/weekly-epidemiological-record/wer101-39"}
+  - {dataset: who_cholera_weekly, metric: cases, iso3: COD, from: "2025-12-29", to: "2026-08-24", value: 44773, checked: "2026-12-26",
+     url: "https://www.who.int/publications/journals/weekly-epidemiological-record/wer101-39"}
+  - {dataset: who_cholera_weekly, metric: cases, iso3: NGA, from: "2025-12-29", to: "2026-08-24", value: 69263, checked: "2026-12-26",
+     url: "https://www.who.int/publications/journals/weekly-epidemiological-record/wer101-39"}

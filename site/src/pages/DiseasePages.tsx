@@ -10,6 +10,7 @@ import { FeedLink } from '../components/FeedLink';
 import { loadReporting, reportingShort } from '../components/ReportingHealth';
 import { ContextLinks } from '../components/ContextLinks';
 import { EventRow } from '../components/Events';
+import { RecentReports } from '../components/Recent';
 import { useState } from 'preact/hooks';
 import { AgeBadge, Breakdown, DiseaseBadge, ErrorBox, Ext, Loading, diseaseName, useAsync, HowToRead } from '../components/Layout';
 import { SourceChip, useApp } from '../components/SourceChip';
@@ -117,6 +118,7 @@ export function DiseasePage({ id }: { id: string }) {
           <Breakdown g={o.global} ptype={o.period_type} />
           <PastYears o={o} measure={measureLabel(meta.metric, meta.case_definition)} />
           {meta.case_definition === 'mixed' && <div class="notice warn" role="note">{t('warn.mixedSeries')}</div>}
+          <RecentReports disease={id} />
           <section class="card">
             <header><h2>{t('disease.top', { metric: mapMetricLabel(core, id, o.method.window_periods, o.period_type) })}</h2>
               <SourceChip compact prov={{ title: t('disease.top', { metric: mapMetricLabel(core, id, o.method.window_periods, o.period_type) }), origin: 'site-derived', sourceIds: o.source_ids, asOf: meta.retrieved_at?.slice(0, 10) ?? null, snapshotId: route.snapshot ?? o.snapshot_id, series: [{ skey: o.skey }], method: { name: o.method.name, version: o.method.version, params: { window_periods: o.method.window_periods } } }} /></header>

@@ -91,6 +91,28 @@ def hold_doubtful_closures(events: list[dict], history: dict, reviews: list[dict
     return held, problems
 
 
+def against_published_totals(df, dataset_id: str, doc: dict) -> tuple[list[str], list[str]]:
+    """(to look at, too far off) for one dataset, from ``config/published_totals.yaml``.
+
+    Compares totals the source printed itself with the sum of the rows this site read for the same period. Places that report
+    through several systems would be added up twice, so an entry must name a series that has one row per place and period."""
+    tell, hold = [], []
+    for t in doc.get("totals") or []:
+        if t["dataset"] != dataset_id:
+            continue
+        rows = df[(df["metric"] == t["metric"]) & (df["period"] >= t["from"]) & (df["period"] <= t["to"])]
+        for col in ("iso3", "case_definition", "period_type"):
+            if t.get(col):
+                rows = rows[rows[col] == t[col]]
+        ours, theirs = float(rows["value"].sum()), float(t["value"])
+        diff = abs(ours - theirs)
+        if diff < doc.get("min_difference", 50) or diff <= doc["tell"] * theirs:
+            continue
+        line = f"{t.get('iso3', 'all places')}, {t['metric']}, {t['from']} to {t['to']}: this site adds up {ours:,.0f}, the source printed {theirs:,.0f} ({t['url']})"
+        (hold if diff > doc["hold"] * theirs else tell).append(line)
+    return tell, hold
+
+
 def unplaced_titles(reports: list[dict]) -> list[str]:
     """Notices whose title names a country the site did not place them in (titles about travellers are expected)."""
     return sorted(f"{r['report_id']}: “{r['title']}” names {', '.join(r['status_scope'])}" for r in reports

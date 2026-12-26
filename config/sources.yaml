@@ -90,6 +90,21 @@ sources:
     citation: "World Health Organization. Global Health Observatory data repository. https://www.who.int/data/gho"
     cadence: yearly
     kind: timeseries
+  - id: who_cholera_awd
+    name: WHO Global Cholera and Acute Watery Diarrhoea (AWD) Dashboard
+    short_name: WHO cholera and AWD
+    publisher: World Health Organization
+    landing_url: https://who-global-cholera-and-awd-dashboard-1-who.hub.arcgis.com/
+    # The dashboard offers its data for download and names no licence of its own. WHO's general terms for the datasets it
+    # publishes grant use, copying and inclusion in other products for public health purposes, with attribution.
+    license: WHO terms of use for datasets (public health purposes, attribution required)
+    license_url: https://www.who.int/about/policies/publishing/data-policy/terms-and-conditions
+    license_verification: verified-live
+    license_checked: "2026-12-26"
+    redistribute_raw: false
+    citation: "World Health Organization. Global Cholera and Acute Watery Diarrhoea (AWD) Dashboard. https://who-global-cholera-and-awd-dashboard-1-who.hub.arcgis.com/"
+    cadence: weekly
+    kind: timeseries
   - id: owid
     name: Our World in Data
     short_name: Our World in Data

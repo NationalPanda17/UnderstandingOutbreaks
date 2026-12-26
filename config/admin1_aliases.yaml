@@ -38,6 +38,12 @@ aliases:
     "Washington": "Washington"
   THA:
     "BUNGKAN": "Bueng Kan"
+    "P.NAKHON S.AYUTTHAYA": "Phra Nakhon Si Ayutthaya"
+  PRY:
+    "PTE. HAYES": "Presidente Hayes"
+  VEN:
+    # the state of Vargas was renamed La Guaira in 2019; the territory is the same
+    "LA GUAIRA": "Vargas"
     "KAMPAENG PHET": "Kamphaeng Phet"
     "PHACHINBURI": "Prachin Buri"
     "PHRA NAKHON SI AYUDHYA": "Phra Nakhon Si Ayutthaya"
@@ -91,3 +97,5 @@ not_mappable:
   VNM:
     newer: ["HA TAY"]
     ambiguous: ["BAC KAN", "DONG NAI", "HUNG YEN"]
+  NIC:
+    other-unit: ["LAS MINAS"]   # a health area inside the North Caribbean Coast region

@@ -56,5 +56,17 @@
   "placesum.rangeUpTo.M": "In den 12 Monaten bis zur letzten Meldung war der höchste gemeldete Monat {hiPeriod} ({hi}) und der niedrigste {loPeriod} ({lo}).",
   "placesum.rangeUpTo.Y": "In den 10 Jahren bis zur letzten Meldung war das höchste gemeldete Jahr {hiPeriod} ({hi}) und das niedrigste {loPeriod} ({lo}).",
   "chart.unitPer100k": "{unit} pro 100.000 Menschen",
-  "overview.activeMore": "Weitere kürzlich gemeldete Ausbrüche"
+  "overview.activeMore": "Weitere kürzlich gemeldete Ausbrüche",
+  "chain.week_start_monday": "Jede Woche wurde nach ihrem Montag benannt. Einige Wochen, die die Quelle mit einem anderen Tag angibt, wurden auf den Montag derselben Woche gelegt.",
+  "recent.title": "{disease}: neueste Wochenmeldungen, alle meldenden Länder",
+  "recent.placeTitle": "{disease}, {name}: neueste Meldungen",
+  "recent.byCountry": "Neueste Meldungen nach Land",
+  "recent.sub": "{n} Länder mit einer Wochen- oder Monatsmeldung in den letzten 12 Monaten, neueste zuerst. Die Zeiträume unterscheiden sich, daher eignet sich die Tabelle nicht für eine Rangfolge.",
+  "recent.weeks": "{n} Wochen ab: {from}",
+  "recent.yearBefore": "Gleicher Zeitraum im Vorjahr",
+  "recent.means": "Eine Lücke bedeutet keine Meldung, nicht null Fälle. Neuere Zeiträume werden oft noch geändert.",
+  "recent.all": "Alle {n} Länder anzeigen",
+  "recent.fewer": "Weniger anzeigen",
+  "recent.titleAwd": "Cholera und akuter wässriger Durchfall: neueste Wochenmeldungen, alle meldenden Länder",
+  "recent.awdNote": "Die Wochenzahlen umfassen mehr als die jährliche Cholerazahl. Sie enthalten Verdachtsfälle, und einige Länder, etwa Afghanistan, melden akuten wässrigen Durchfall, der auch andere Ursachen hat. Beide Zahlen sind nicht vergleichbar."
 }

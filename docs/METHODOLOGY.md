@@ -63,6 +63,18 @@ instead, because laboratory detections are not counts of people.
 Map and ranking values use a window of complete periods (`window_rate` v1): the 4 most recent complete weeks, the
 most recent complete month, or the most recent complete year, and need at least half of the window's periods.
 
+## Recent reports beside a yearly headline
+
+`recent_reports` v1. For cholera and dengue the page also lists, for each country with a report in the last 366 days, the
+newest month, or the newest four weeks when all four are present (otherwise the newest week alone), and the same span one
+year before when every period of it is present. Nothing is filled in, and countries are not ranked, because the spans
+differ. A world total is drawn for cholera and AWD only; for dengue the countries report for different periods.
+
+## Totals printed by the source
+
+`config/published_totals.yaml` holds totals that a source printed itself. Each new file is added up for the same places and
+dates. A difference above 5% opens an issue; above 15% the new file is not published and the last good data stays.
+
 ## Default display series
 
 Set per disease in `config/diseases.yaml`. Rule: prefer the primary official publisher, then the finest time
@@ -74,7 +86,7 @@ resolution it offers with national coverage. Other series remain selectable in A
 | COVID-19 | WHO confirmed cases, weekly |
 | Mpox | WHO confirmed cases, monthly sums of daily values (site-derived); the weekly sums are also available |
 | Measles | WHO provisional monthly total (lab-confirmed + epi-linked + clinically compatible) |
-| Cholera | Annual reported cases (Our World in Data, from WHO) |
+| Cholera | Annual reported cases (Our World in Data, from WHO). Weekly cholera and AWD counts are shown beside it |
 | Polio | Annual officially reported cases (WHO immunization data) |
 | Dengue | Annual value built from OpenDengue with the broadest definition available (site-derived, "mixed") |
 

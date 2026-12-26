@@ -66,7 +66,9 @@ diseases:
     data_type: both
     seasonal: false
     cadence: yearly
-    datasets: [owid_cholera, who_gho_cholera]
+    datasets: [owid_cholera, who_gho_cholera, who_cholera_weekly]
+    # Shown beside the yearly headline: newer, but not the same thing (see the dataset's note).
+    recent_series: {datasets: [who_cholera_weekly], total: true}
     default_series: {dataset: owid_cholera, metric: cases, case_definition: notified, surveillance_system: national_notification}
     rate_metric: true
     aliases: [cholera, vibrio cholerae, acute watery diarrhoea, acute watery diarrhea, acute watery diarrhoea/cholera]
@@ -78,6 +80,8 @@ diseases:
     seasonal: true
     cadence: yearly
     datasets: [opendengue_national]
+    # No world total: the countries of the Americas report by week, others by month, and not for the same months.
+    recent_series: {datasets: [opendengue_national], total: false}
     default_series: {dataset: opendengue_national, metric: cases, case_definition: mixed, surveillance_system: compiled_public_reports}
     rate_metric: true
     aliases: [dengue, dengue fever, severe dengue, dengue haemorrhagic fever, dengue hemorrhagic fever, dengue virus]

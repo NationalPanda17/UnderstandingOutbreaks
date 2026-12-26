@@ -144,6 +144,46 @@ def lag_table(ctx: Context) -> dict[str, dict]:
     return out
 
 
+RECENT_DAYS = 366          # a country whose newest report is older than this is not "recent"
+
+
+def recent_reports(df: pd.DataFrame, meta: pd.DataFrame, cfg: dict, lags: dict, today: dt.date) -> dict | None:
+    """The newest weekly or monthly counts of a disease whose headline is yearly (method ``recent_reports`` v1).
+
+    For each place: the series with the newest period; its last month, or its last four weeks when all four are present (else the
+    last week alone); and the same span one year before, when every period of it is present. Nothing is filled in.
+    """
+    m = meta[meta["dataset_id"].isin(cfg["datasets"]) & (meta["metric"] == "cases") & meta["period_type"].isin(["W", "M"]) & (meta["case_definition"] != "mixed")]
+    cut = (today - dt.timedelta(days=RECENT_DAYS)).isoformat()
+    d = df[df["skey"].isin(m["skey"])]
+    if d.empty:
+        return None
+    ptype = m.set_index("skey")["period_type"].to_dict()
+    places = {}
+    for iso3, g in d[d["period"] >= cut].groupby("iso3"):
+        last = g.groupby("skey")["period"].max()
+        ends = {k: ts.period_add(p, ptype[k], 1) for k, p in last.items()}
+        skey = max(ends, key=lambda k: (ends[k], (g["skey"] == k).sum(), k))
+        s = d[(d["iso3"] == iso3) & (d["skey"] == skey)].set_index("period")["value"]
+        end, pt = last[skey], ptype[skey]
+        span = [ts.period_add(end, pt, -i) for i in range(4 if pt == "W" else 1)][::-1]
+        if not all(p in s.index for p in span):
+            span = [end]
+        before = [ts.period_add(p, pt, -52 if pt == "W" else -12) for p in span]
+        places[iso3] = {"skey": skey, "period_type": pt, "from": span[0], "to": span[-1], "n_periods": len(span), "value": ts.safe(float(s[span].sum())),
+                        "year_before": ts.safe(float(s[before].sum())) if all(p in s.index for p in before) else None}
+    if not places:
+        return None
+    out = {"places": places, "source_ids": sorted(set(m["source_id"])), "method": {"name": "recent_reports", "version": "1", "recent_days": RECENT_DAYS}}
+    if cfg.get("total"):
+        skey = m.sort_values("n_places", ascending=False).iloc[0]["skey"]
+        r = m.set_index("skey").loc[skey]
+        g = d[d["skey"] == skey].groupby("period").agg(v=("value", "sum"), n=("iso3", "nunique")).sort_index()
+        out["total"] = {"skey": skey, "period_type": r["period_type"], "p": g.index.tolist(), "v": [ts.safe(v) for v in g["v"]], "n": [int(x) for x in g["n"]],
+                        "incomplete_from": lags[f"{r['dataset_id']}|{r['period_type']}"]["incomplete_from"]}
+    return out
+
+
 def widely_reported(n: pd.Series, ptype: str) -> str | None:
     """The newest period that at least half of the usual number of places have reported.
 
@@ -371,6 +411,12 @@ def publish_all(ctx: Context, log) -> dict:
                                      if f in ctx.fetches), default=None),
                 "dataset_state": ctx.status.get(r.dataset_id, {}).get("state", "ok"),
             })
+        rec_cfg = d.get("recent_series")
+        recent = recent_reports(df, meta, rec_cfg, lags, ctx.now.date()) if rec_cfg else None
+        entry["has_recent"] = bool(recent)
+        if recent:
+            write_json(out / "recent" / f"{did}.json", {"disease": did, "origin_type": "site-derived", "snapshot_id": ctx.snapshot_id, **recent})
+            log(f"  recent {did}: {len(recent['places'])} places, newest {max(p['to'] for p in recent['places'].values())}")
         disease_out.append(entry)
         if did not in defaults:
             continue
@@ -702,7 +748,7 @@ def publish_all(ctx: Context, log) -> dict:
                    "countries": int(df["iso3"].nunique()), "diseases_with_timeseries": len(defaults)},
         "endpoints": {"sources": "sources.json", "diseases": "diseases.json", "places": "places.json", "timeseries": "ts/{disease}/{iso3}.json",
                       "lineage": "lineage/{disease}/{iso3}.json", "revisions": "revisions/{disease}/{iso3}.json", "events": "events/index.json",
-                      "event": "events/{event_id}.json", "flags": "flags/{disease}.json", "overview": "overview/{disease}.json",
+                      "event": "events/{event_id}.json", "flags": "flags/{disease}.json", "overview": "overview/{disease}.json", "recent": "recent/{disease}.json",
                       "reconcile": "reconcile/{disease}.json", "quality": "quality.json", "snapshot": "snapshots/{snapshot_id}.json",
                       "weekly": "weekly/latest.json", "catalog": "catalog/dcat.jsonld", "datapackage": "catalog/datapackage.json"}}
     write_json(out / "manifest.json", manifest, compact=False)

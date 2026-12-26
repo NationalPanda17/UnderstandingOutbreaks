@@ -2138,5 +2138,17 @@
  "placesum.rangeUpTo.M": "Sur les 12 mois jusqu’à sa dernière déclaration, le mois le plus élevé a été {hiPeriod} ({hi}) et le plus bas {loPeriod} ({lo}).",
  "placesum.rangeUpTo.Y": "Sur les 10 années jusqu’à sa dernière déclaration, l’année la plus élevée a été {hiPeriod} ({hi}) et la plus basse {loPeriod} ({lo}).",
  "chart.unitPer100k": "{unit} pour 100 000 personnes",
- "overview.activeMore": "Autres flambées récemment signalées"
+ "overview.activeMore": "Autres flambées récemment signalées",
+ "chain.week_start_monday": "Chaque semaine a été désignée par son lundi. Quelques semaines datées d’un autre jour par la source ont été ramenées au lundi de la même semaine.",
+ "recent.title": "{disease} : rapports hebdomadaires récents, tous les pays déclarants",
+ "recent.placeTitle": "{disease}, {name} : rapports récents",
+ "recent.byCountry": "Derniers rapports par pays",
+ "recent.sub": "{n} pays ayant publié un rapport hebdomadaire ou mensuel au cours des 12 derniers mois, du plus récent au plus ancien. Les périodes diffèrent : ce tableau ne permet pas de classer les pays.",
+ "recent.weeks": "{n} semaines à partir de : {from}",
+ "recent.yearBefore": "Même période un an plus tôt",
+ "recent.means": "Un vide signifie une absence de rapport, et non zéro cas. Les périodes récentes sont souvent révisées.",
+ "recent.all": "Afficher les {n} pays",
+ "recent.fewer": "Afficher moins",
+ "recent.titleAwd": "Choléra et diarrhée aqueuse aiguë : rapports hebdomadaires récents, tous les pays déclarants",
+ "recent.awdNote": "Les chiffres hebdomadaires couvrent davantage que le chiffre annuel du choléra. Ils comprennent des cas suspects, et certains pays, comme l’Afghanistan, déclarent la diarrhée aqueuse aiguë, qui a aussi d’autres causes. Ne comparez pas les deux."
 }

@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from uo import connectors as C, core, events as E, signals as S, timeseries as T
+from uo import checks, connectors as C, core, events as E, publish, signals as S, timeseries as T
 from uo.core import PipelineError, SchemaChange
 
 REF = {"iso2_to_iso3": {"KE": "KEN", "BI": "BDI", "FR": "FRA"}, "iso3_set": {"KEN", "BDI", "FRA", "COD", "BTN", "AFG"}}
@@ -1590,3 +1590,78 @@ def test_a_rejected_file_does_not_replace_the_record_of_the_last_good_one():
     src = (core.ROOT / "pipeline" / "uo" / "build.py").read_text(encoding="utf-8")
     body = src[src.index("# ---- time series"):src.index("# ---- revision history")]
     assert body.index("validate_dataset") < body.index("_save_fetches(dsid, fetches)")
+
+
+# ----------------------------------------------------------------------------- weekly cholera, recent reports, printed totals
+
+def _ms(day: str) -> int:
+    return int(dt.datetime.fromisoformat(day + "T00:00:00+00:00").timestamp() * 1000)
+
+
+def _cholera_ds():
+    return next(d for d in core.load_datasets() if d["id"] == "who_cholera_weekly")
+
+
+def test_weekly_cholera_uses_the_date_and_leaves_blanks_out():
+    rows = [{"iso_3_code": "MOZ", "date_wk": _ms("2026-03-23"), "cases": 10, "deaths": 1, "epiwk": 12},
+            {"iso_3_code": "MOZ", "date_wk": _ms("2024-10-27"), "cases": 5, "deaths": None, "epiwk": 44},   # a Sunday
+            {"iso_3_code": "MOZ", "date_wk": _ms("2024-07-06"), "cases": None, "deaths": 0, "epiwk": 27}]   # a Saturday
+    df = C.parse_who_cholera_awd(_cholera_ds(), json.dumps({"features": [{"attributes": r} for r in rows]}).encode(), "f", {})
+    got = {(r.period, r.metric): r.value for r in df.itertuples()}
+    assert got == {("2026-03-23", "cases"): 10, ("2026-03-23", "deaths"): 1, ("2024-10-28", "cases"): 5, ("2024-07-01", "deaths"): 0}
+    assert set(df.case_definition) == {"notified"} and "watery" in df.case_definition_detail.iloc[0]
+    with pytest.raises(SchemaChange):
+        C.parse_who_cholera_awd(_cholera_ds(), b'{"features": []}', "f", {})
+
+
+def test_arcgis_table_is_read_whole_and_in_a_stable_order():
+    table = [{"iso_3_code": c, "date_wk": i, "cases": i} for i in range(3) for c in ("B", "A")]
+
+    def service(rows, count=None):
+        def get(url):
+            if "returnCountOnly" in url:
+                return json.dumps({"count": len(rows) if count is None else count}).encode(), {}
+            o = int(url.rsplit("=", 1)[1])
+            return json.dumps({"features": [{"attributes": {**r, "ObjectId": o + i}} for i, r in enumerate(rows[o:o + 4])]}).encode(), {}
+        return get
+    a = C.fetch_arcgis_table("https://x", 4, service(table))
+    assert a == C.fetch_arcgis_table("https://x", 4, service(table[::-1])) and b"ObjectId" not in a and len(json.loads(a)["features"]) == 6
+    with pytest.raises(SchemaChange):     # the table changed while it was read
+        C.fetch_arcgis_table("https://x", 4, service(table, count=9))
+
+
+def test_totals_the_source_printed_are_compared():
+    df = pd.DataFrame({"iso3": ["AAA", "BBB", "AAA"], "period": ["2026-01-05", "2026-01-12", "2026-02-02"], "metric": "cases", "value": [600.0, 460.0, 999.0]})
+    doc = lambda v: {"tell": 0.05, "hold": 0.15, "min_difference": 50, "totals": [{"dataset": "x", "metric": "cases", "from": "2026-01-01", "to": "2026-01-31", "value": v, "url": "u"}]}  # noqa: E731
+    assert checks.against_published_totals(df, "x", doc(1040)) == ([], [])
+    assert [len(x) for x in checks.against_published_totals(df, "x", doc(1160))] == [1, 0]
+    assert [len(x) for x in checks.against_published_totals(df, "x", doc(2000))] == [0, 1]
+    assert checks.against_published_totals(df, "other", doc(2000)) == ([], [])
+    real = core.load_yaml(core.CONFIG / "published_totals.yaml")
+    ids = {d["id"] for d in core.load_datasets()}
+    assert all(t["dataset"] in ids and t["url"].startswith("https://") and t["from"] <= t["to"] for t in real["totals"])
+
+
+def test_recent_reports_keep_to_what_was_reported():
+    def rows(iso3, ptype, vals, skey):
+        return [{"iso3": iso3, "period": p, "value": v, "skey": skey, "dataset_id": "d", "metric": "cases", "period_type": ptype, "case_definition": "notified"} for p, v in vals]
+    wk = lambda day, n: [((dt.date.fromisoformat(day) + dt.timedelta(days=7 * i)).isoformat(), 10.0) for i in range(n)]  # noqa: E731
+    df = pd.DataFrame(rows("AAA", "W", wk("2025-01-06", 100), "w") + rows("BBB", "M", [("2025-10-01", 7.0), ("2026-10-01", 3.0)], "m")
+                      + rows("CCC", "W", [("2026-11-02", 1.0), ("2026-11-16", 5.0)], "w") + rows("DDD", "M", [("2024-01-01", 9.0)], "m") + rows("EEE", "W", [("2025-01-06", 2.0)], "w"))
+    meta = df.groupby("skey", as_index=False).agg(dataset_id=("dataset_id", "first"), metric=("metric", "first"), case_definition=("case_definition", "first"),
+                                                  period_type=("period_type", "first"), n_places=("iso3", "nunique")).assign(source_id="s")
+    got = publish.recent_reports(df, meta, {"datasets": ["d"], "total": True}, {"d|W": {"incomplete_from": "2026-11-16"}, "d|M": {"incomplete_from": "2026-10-01"}}, dt.date(2026, 12, 26))
+    p = got["places"]
+    assert (p["AAA"]["value"], p["AAA"]["year_before"], p["AAA"]["n_periods"]) == (40, 40, 4)
+    assert (p["BBB"]["value"], p["BBB"]["year_before"], p["BBB"]["period_type"]) == (3, 7, "M")
+    assert (p["CCC"]["value"], p["CCC"]["n_periods"], p["CCC"]["year_before"]) == (5, 1, None)   # a week is missing: no four-week sum
+    assert "DDD" not in p and got["total"]["period_type"] == "W"
+
+
+def test_a_newer_release_is_noticed():
+    from types import SimpleNamespace as N
+    from uo.build import address_changed, newer_release
+    assert address_changed({"release": "V2", "url": "b"}, [N(url="a")]) and not address_changed({"release": "V2", "url": "b"}, [N(url="b")])
+    assert not address_changed({"url": "b?{start}"}, [N(url="a")]) and not address_changed({"release": "V2", "url": "b"}, None)
+    assert newer_release(["V1.0", "V1.4", "V1.3.1", "README.md"], "V1.4") is None
+    assert newer_release(["V1.4", "V1.4.1", "V1.10"], "V1.4") == "V1.10"
