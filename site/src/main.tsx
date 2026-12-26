@@ -10,7 +10,7 @@ import { AppCtx } from './components/SourceChip';
 import { TourHost } from './components/Tour';
 import { DiseasePage, Diseases } from './pages/DiseasePages';
 import { Explorer } from './pages/Explorer';
-import { About, Changes, Cite, GlossaryPage, Methodology, Quality, ReportersGuide, Researchers, SourceStatus, Sources } from './pages/InfoPages';
+import { About, Changes, Cite, Corrections, GlossaryPage, Methodology, Quality, ReportersGuide, Researchers, SourceStatus, Sources } from './pages/InfoPages';
 import { MapPage } from './pages/MapPage';
 import { Outbreak, Outbreaks, StoryKit } from './pages/OutbreakPages';
 import { Overview } from './pages/Overview';
@@ -39,8 +39,8 @@ function Page({ parts }: { parts: string[] }) {
     case 'explorer': return <Explorer />;
     case 'changes': return <Changes />;
     case 'data-quality': return <Quality />;
-    // two pages that no longer exist: their addresses lead to the page that says how to report an error
-    case 'changelog': case 'corrections': return <About />;
+    case 'corrections': return <Corrections />;
+    case 'changelog': return <About />;   // no longer a page of its own
     case 'methodology': return <Methodology />;
     case 'about': return <About />;
     case 'glossary': return <GlossaryPage />;

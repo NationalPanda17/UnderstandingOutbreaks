@@ -1,0 +1,37 @@
+# How this site draws countries: the conventions of United Nations maps, applied to the public-domain shapes of Natural Earth.
+#
+# Natural Earth's own files show who holds an area in practice. The United Nations' boundary files may not be republished as open
+# data, so the shapes are changed here instead. Which country each area belongs to was compared on 26 December 2026
+# with the World Health Organization's boundary service, which follows United Nations practice. The result is this site's own
+# drawing. It is not a United Nations map, and the United Nations has not seen or approved it.
+#
+# `areas` are names in Natural Earth's file of disputed areas (BRK_NAME); `units` are codes in its country file (ADM0_A3).
+# A name that Natural Earth no longer has stops the build, so that an area never moves without notice.
+source_checked: "2026-12-26"
+
+# Drawn as part of the country named here, whoever holds the area.
+belongs_to:
+  - {area: "Crimea", to: UKR}
+  - {area: "Golan Heights", to: SYR}
+  - {area: "W. Sahara", to: ESH}
+  - {unit: SOL, to: SOM}     # Somaliland
+  - {unit: CYN, to: CYP}     # Northern Cyprus
+
+# Belong to no country on these maps: neutral fill, dashed outline, no figure.
+undetermined:
+  - name: "Jammu and Kashmir"
+    areas: ["Jammu and Kashmir", "Gilgit-Baltistan", "Siachen Glacier", "Shaksam Valley"]
+    note: "India and Pakistan have not agreed on the final status. The dashed line inside the area is roughly the Line of Control."
+  - name: "Aksai Chin"
+    areas: ["Aksai Chin"]
+    note: "Administered by China and claimed by India."
+  - name: "Abyei"
+    areas: ["Abyei"]
+    note: "Sudan and South Sudan have not agreed on the final status."
+
+# Keep the colour of a country or area and get a dashed outline.
+outlined:
+  - {area: "W. Sahara", name: "Western Sahara", note: "On the United Nations list of Non-Self-Governing Territories."}
+  - {area: "Arunachal Pradesh", name: "Arunachal Pradesh", note: "Administered by India and claimed by China."}
+  - {area: "Ilemi Triangle", name: "Ilemi Triangle", note: "Administered by Kenya and claimed by South Sudan."}
+  - {unit: KOS, name: "Kosovo", note: "References to Kosovo are to be understood in the context of United Nations Security Council resolution 1244 (1999). Shown with its own figures because sources report it separately."}

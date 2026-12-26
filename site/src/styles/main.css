@@ -139,6 +139,7 @@ body.embed .wrap { padding: 8px 10px; }
 @media print { header.site, footer.site, .persist, .btnrow, .tools { display: none !important; } .card { box-shadow: none; break-inside: avoid; } }
 [dir="rtl"] .panel { box-shadow: 4px 0 24px rgba(0, 0, 0, .15); }
 [dir="rtl"] .overlay { justify-content: flex-start; }
+.maplegend .sw.few { background-image: repeating-linear-gradient(135deg, transparent 0 3px, #fff 3px 4.6px); }
 .maplegend .sw.pending { background: radial-gradient(circle at 25% 25%, #b89b3c 0 1.1px, transparent 1.4px) 0 0 / 6px 6px, radial-gradient(circle at 75% 75%, #b89b3c 0 1.1px, transparent 1.4px) 0 0 / 6px 6px, #fbf6e6; }
 .mapgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
 .mapgrid figure { margin: 0; }
@@ -206,7 +207,7 @@ header.site .strip .asof { white-space: nowrap; font-weight: 600; color: var(--i
 .detailbar { display: flex; justify-content: flex-end; margin: -8px 0 6px; }
 .detailtoggle { font-size: .95rem; }
 .detailtoggle[aria-pressed="true"] { font-weight: 600; }
-@media (max-width: 1040px) {
+@media (max-width: 1140px) {
   header.site .bar { flex-wrap: wrap; }
   .menubtn { display: inline-block; margin-inline-start: auto; }
   nav.main { display: none; flex-basis: 100%; flex-direction: column; align-items: stretch; order: 5; padding: 4px 0 8px; }
@@ -258,7 +259,7 @@ footer.site .cols { gap: 8px 28px; }
   footer.site { border: 0; padding-top: 8pt; }
 }
 .summarylist q.quote, .brieflist q.quote { display: inline; border: 0; padding: 0; margin: 0; background: none; font-style: normal; font-weight: 600; }
-@media (max-width: 1040px) { .brand { flex: 1 1 0; min-width: 0; } .menubtn { flex: none; margin-inline-start: 0; } }
+@media (max-width: 1140px) { .brand { flex: 1 1 0; min-width: 0; } .menubtn { flex: none; margin-inline-start: 0; } }
 @media (max-width: 420px) { .wordmark { font-size: 1.02rem; } .brand svg { width: 24px; height: 24px; } header.site .bar { gap: 8px 10px; } }
 
 /* ---- context table with bars; country summary context line ---- */
@@ -275,7 +276,7 @@ table.bars tr.now .bar { background: var(--accent); } table.bars tr.now th, tabl
 @media (max-width: 560px) { .kitfacts { grid-template-columns: 1fr; gap: 2px; } .kitfacts dd { margin-bottom: 8px; } }
 @media print { .kit .chipline, .kit .btnrow { display: none !important; } .kit a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 9pt; overflow-wrap: anywhere; } }
 #static .brand { text-decoration: none; } #static nav.main { display: flex; }
-@media (max-width: 1040px) { #static nav.main { display: none; } }
+@media (max-width: 1140px) { #static nav.main { display: none; } }
 
 /* ---- dark appearance ----
    Follows the device setting unless the reader chooses otherwise (footer: Appearance). Page chrome and text go dark;
@@ -469,7 +470,7 @@ table.data tbody th { background: none; color: var(--ink); }
 .nf-code { font-size: 4.5rem; line-height: 1; margin: 0; font-weight: 700; letter-spacing: -.03em; }
 .tablewrap { border-inline: 0; border-radius: 0; } table.data thead th { border-bottom-color: var(--ink-3); }
 footer.site { border-top: 4px solid var(--navy); background: var(--wash); padding: 28px 0 40px; margin-top: 40px; font-size: .9375rem; color: var(--ink-2); }
-@media (max-width: 1040px) {
+@media (max-width: 1140px) {
   header.site .bar { gap: 10px; padding-block: 10px; } nav.main > a, .moremenu > button { padding: 11px 0; border: 0; border-top: 1px solid rgba(255, 255, 255, .25); }
   nav.main > a[aria-current="page"], .moremenu > button.on { box-shadow: none; text-decoration: underline; text-decoration-color: var(--signal); text-decoration-thickness: 3px; text-underline-offset: 6px; }
   nav.main > a:hover, .moremenu > button:hover { box-shadow: none; text-decoration: underline; }
@@ -512,13 +513,18 @@ html { scroll-padding-top: 76px; }
 }
 .mapswap:focus-visible, :root[data-theme="dark"] .mapswap:focus-visible { outline-color: #0b4c9e; outline-offset: 2px; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mapswap:focus-visible { outline-color: #0b4c9e; } }
-@media (max-width: 1040px) { html { scroll-padding-top: 124px; } header.site { max-height: 100vh; max-height: 100dvh; overflow-y: auto; } header.site:has(.search li) { overflow: visible; } }
+@media (max-width: 1140px) { html { scroll-padding-top: 124px; } header.site { max-height: 100vh; max-height: 100dvh; overflow-y: auto; } header.site:has(.search li) { overflow: visible; } }
 @media (max-width: 760px) { .register .when .phonelabel { display: inline !important; } }
 @media (max-width: 360px) { .wordmark { font-size: .9375rem; white-space: normal; line-height: 1.15; } }
 @media (forced-colors: active) {
   .seg button[aria-pressed="true"], .search li.on { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .maplegend .sw { forced-color-adjust: none; } nav.main > a[aria-current="page"], .moremenu > button.on { text-decoration: underline; }
 }
+/* outbreak page: where a figure applies, whose words, and what a mark means */
+.tablewrap.full { max-height: none; }
+.readouts b.scope, .facts b.scope, b.scope { display: inline; font-size: inherit; line-height: inherit; font-weight: 600; margin: 0; color: var(--ink); }
+.dotlegend { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; } .dotlegend span { white-space: nowrap; } .dotlegend svg { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; }
+.whosays { margin: 0; } .whosays > div + div { margin-top: 12px; } .whosays dt { font-weight: 600; } .whosays dt .muted { font-weight: 400; } .whosays dd { margin: 2px 0 0; }
 /* paper is white, whatever the screen */
 @media print {
   :root, :root[data-theme="dark"], :root:not([data-theme="light"]) { --accent: #1a3a7a; --accent-ink: #0b4c9e; --ink: #1b1b1b; --ink-2: #4b4f54; --ink-3: #63676d; --line: #d3d6da; --line-2: #e8eaec; --rule: #1b1b1b; --bg: #fff; --card: #fff; --paper: #fff; --wash: #fff; --note: #fff9dc; --note-line: #e3cf7a; color-scheme: light; }

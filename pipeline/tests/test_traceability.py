@@ -155,6 +155,37 @@ def test_events_flags_and_derived_views_carry_sources(reg):
         assert doc.get("origin_type") in ORIGINS and set(doc["source_ids"]) <= set(reg), name
 
 
+def _counts_in(node, path=""):
+    """Every case or death figure of an event anywhere in a published file, as (path, object)."""
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k in ("cases", "deaths") and isinstance(v, dict) and "value" in v:
+                yield f"{path}/{k}", v
+            else:
+                yield from _counts_in(v, f"{path}/{k}")
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            yield from _counts_in(v, f"{path}/{i}")
+
+
+def test_no_count_from_a_notice_is_published_before_a_person_checked_it():
+    files = [p for p in (D / "events").glob("*.json")] + list((D / "weekly").glob("*-W*.json"))
+    assert files
+    for p in files:
+        for where, c in _counts_in(json.loads(p.read_text(encoding="utf-8"))):
+            assert c.get("review") or c.get("checked"), (p.name, where)
+    audit = pd.read_csv(Path(__file__).parent / "fixtures" / "count_audit_2026-12-26.csv")
+    wrong = {(r.event_id, r.field, int(r.value)) for r in audit.itertuples() if r.verdict == "wrong"}
+    assert len(wrong) == 68
+    bulk = pd.read_parquet(D / "bulk" / "events" / "events.parquet")
+    assert not {(r.event_id, k, int(getattr(r, k))) for r in bulk.itertuples() for k in ("cases", "deaths") if not pd.isna(getattr(r, k))} & wrong
+    for e in J("events/index.json")["events"]:
+        full = J(f"events/{e['event_id']}.json")
+        for k in ("cases", "deaths"):
+            shown = {h[k] for h in full["history"] if h[k] is not None} | ({e[k]["value"]} if e[k] else set())
+            assert not {(e["event_id"], k, v) for v in shown} & wrong, e["event_id"]
+
+
 def test_an_event_is_over_only_when_every_country_in_it_has_a_quoted_ending():
     for e in J("events/index.json")["events"]:
         if e["status"] != "declared_over":
@@ -294,3 +325,42 @@ def test_update_history_is_published_and_well_formed():
         assert all(f["dataset_id"] and "error" in f for f in r["failed"]), r
         assert last is None or r["at"] >= last, "runs are listed oldest first"
         last = r["at"]
+
+
+def test_outbreak_tables_join_and_count_each_outbreak_once():
+    """The three outbreak tables match their dictionary, share their ids, and never repeat a total."""
+    tables = {n: pd.read_parquet(D / "bulk" / "events" / f"{n}.parquet") for n in ("events", "event_locations", "event_counts")}
+    dictionary = J("catalog/dictionary.json")["tables"]
+    for name, df in tables.items():
+        assert list(df.columns) == [c["name"] for c in dictionary[name]], name
+    ev = tables["events"]
+    idx = {e["event_id"]: e for e in J("events/index.json")["events"]}
+    assert ev["event_id"].is_unique and set(ev["event_id"]) == set(idx)
+    assert ev["cases"].sum() == sum(e["cases"]["value"] for e in idx.values() if e["cases"])
+    assert set(tables["event_locations"]["event_id"]) <= set(idx) and set(tables["event_counts"]["event_id"]) <= set(idx)
+    places = J("places.json")["places"]
+    codes = set(places) if isinstance(places, dict) else {p["iso3"] for p in places}
+    assert set(tables["event_locations"]["location_iso3"].dropna()) <= codes
+
+
+def test_every_label_point_lies_in_its_own_country():
+    from uo.reference import _polys, point_in
+    shapes = {f["properties"]["iso3"]: f["geometry"] for f in J("boundaries.geojson")["features"]}
+    places = J("places.json")["places"]
+    rows = places.values() if isinstance(places, dict) else places
+    def near(g, x, y):   # islands a few kilometres wide lose their shape when coordinates are rounded for the map
+        return any(abs(px - x) < 0.05 and abs(py - y) < 0.05 for poly in _polys(g) for ring in poly for px, py in ring)
+    out = [p["iso3"] for p in rows if p.get("centroid") and p["iso3"] in shapes
+           and not point_in(shapes[p["iso3"]], *p["centroid"]) and not near(shapes[p["iso3"]], *p["centroid"])]
+    assert not out, out
+
+
+def test_published_maps_follow_the_boundary_policy():
+    from uo.reference import point_in
+    shapes = {f["properties"]["iso3"]: f["geometry"] for f in J("boundaries.geojson")["features"]}
+    def at(x, y):
+        return [c for c, g in shapes.items() if point_in(g, x, y)]
+    assert [at(34.3, 45.2), at(35.8, 33.0), at(33.4, 35.3), at(44.5, 9.6), at(-13.5, 24.5)] == [["UKR"], ["SYR"], ["CYP"], ["SOM"], ["ESH"]]
+    assert at(74.8, 34.1) == at(74.3, 35.9) == at(79.3, 35.1) == at(28.4, 9.6) == []
+    grey = [f for f in J("disputed.geojson")["features"] if f["properties"]["kind"] == "undetermined"]
+    assert {f["properties"]["name"] for f in grey} == {"Jammu and Kashmir", "Aksai Chin", "Abyei"}

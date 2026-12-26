@@ -339,7 +339,7 @@ def test_geocoding_precision_is_explicit_and_conservative():
     no_centroid = g.locate(["TUV"], "")
     assert no_centroid[0]["precision"] == "country" and no_centroid[0]["lon"] is None
     for l in with_admin + city:
-        assert l["method"] == "gazetteer_match" and l["method_version"] == "2" and l["source_ids"]
+        assert l["method"] == "gazetteer_match" and l["method_version"] == "3" and l["source_ids"]
 
 
 def test_counts_are_taken_only_from_the_text_with_the_exact_quote():
@@ -456,13 +456,13 @@ def test_count_review_queue_lists_tables_and_unreviewed_readings():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     rep = {"report_id": "who_don:1", "title": "Cholera - A and B", "url": "https://example.invalid/1", "published": "2026-01-02", "countries": ["KEN", "BDI"],
-           "counts": {"cases": {"value": 10, "quote": "10 cases"}, "deaths": {"value": 1, "quote": "1 deaths", "review": {"action": "confirmed"}}},
-           "country_counts": {"KEN": {"cases": {"value": 7, "quote": "a total of 7 cases in Kenya"}}},
+           "unchecked": [{"field": "cases", "country": None, "value": 10, "quote": "10 cases", "hold": ["earlier-year"]},
+                         {"field": "cases", "country": "KEN", "value": 7, "quote": "a total of 7 cases in Kenya", "hold": []}],
            "table_images": [{"label": "Table 1", "src": "https://example.invalid/t.png"}]}
     tables, readings = mod.queue([{"event_id": "e", "reports": [rep]}])
     assert len(tables) == 1 and [(r["field"], r["country"], r["value"]) for r in readings] == [("cases", None, 10), ("cases", "KEN", 7)]
     text = mod.render(tables, readings)
-    assert "report_id: who_don:1" in text and "country: KEN" in text and "| cases | KEN | 7 |" in text
+    assert "report_id: who_don:1" in text and "country: KEN" in text and "| cases | KEN | 7 | — |" in text and "| 10 | earlier-year |" in text
 
 
 def test_rki_state_years_are_complete_years_only():
@@ -692,13 +692,12 @@ def test_countryless_notice_is_not_merged_when_two_outbreaks_could_be_meant():
     assert sorted(len(e["reports"]) for e in ev) == [1, 1, 1] and sum(1 for e in ev if not e["countries"]) == 1
 
 
-def test_headline_counts_are_suppressed_for_many_countries_or_unknown_definitions():
-    one = _events([_rep("a", "Cholera", "Kenya", "2026-11-01", "A total of 120 confirmed cases and 3 deaths were reported.")], today=dt.date(2026, 11, 5))[0][0]
-    assert one["cases"]["value"] == 120 and one["counts_suppressed"] is None
-    vague = _events([_rep("a", "Cholera", "Kenya", "2026-11-01", "A total of 120 cases were reported.")], today=dt.date(2026, 11, 5))[0][0]
-    assert vague["cases"]["value"] == 120 and vague["counts_suppressed"] == "definition-unknown"
-    nowhere = _events([_rep("a", "Cholera", "", "2026-11-01", "A total of 120 confirmed cases were reported.")], today=dt.date(2026, 11, 5))[0][0]
-    assert nowhere["counts_suppressed"] == "multi-country" and "counts-not-shown-as-headline" in nowhere["quality_flags"]
+def test_a_checked_count_without_a_definition_is_not_a_headline():
+    ok = [{"report_id": "who_don:g1", "field": "cases", "action": "confirm", "value": 120, "reviewed": "2026-11-02"}]
+    one, _ = _gate_event([("2026-11-01", "A total of 120 confirmed cases and 3 deaths were reported.")], ok)
+    assert one["cases"]["value"] == 120 and one["counts_suppressed"] is None and one["deaths"] is None and "deaths" in one["counts_withheld"]
+    vague, _ = _gate_event([("2026-11-01", "A total of 120 cases were reported.")], ok)
+    assert vague["cases"]["value"] == 120 and vague["counts_suppressed"] == "definition-unknown" and "counts-not-shown-as-headline" in vague["quality_flags"]
 
 
 def test_every_dataset_states_its_date_basis():
@@ -863,11 +862,15 @@ def test_a_review_confirms_corrects_rejects_or_adds_a_reading_and_reports_what_d
     assert E.apply_count_reviews(r, [{"field": "deaths", "action": "reject", "reviewed": "2026-11-25"}]) == []
     assert "deaths" not in r["counts"] and r["rejected_counts"][0]["value"] == 12
     r = rep()
-    assert E.apply_count_reviews(r, [{"field": "deaths", "country": "KEN", "action": "correct", "value": 3, "quote": "Kenya: 3 deaths (Table 1)", "reviewed": "2026-11-25"}]) == []
+    assert E.apply_count_reviews(r, [{"field": "deaths", "country": "KEN", "action": "correct", "value": 3, "quote": "Kenya: 3 deaths (Table 1)", "quote_from": "table", "reviewed": "2026-11-25"}]) == []
     assert r["country_counts"]["KEN"]["deaths"]["method"] == "human_review" and r["country_counts"]["KEN"]["deaths"]["review"]["action"] == "added"
     r = rep()
     bad = E.apply_count_reviews(r, [{"field": "cases", "action": "confirm", "value": 99}, {"field": "deaths", "country": "KEN", "action": "confirm"}, {"field": "cases", "action": "correct"}])
     assert len(bad) == 3 and r == rep()         # nothing changes when a review does not match
+    r = {**rep(), "text": "Kenya reported\n three deaths."}
+    bad = E.apply_count_reviews(r, [{"field": "deaths", "country": "KEN", "action": "correct", "value": 3, "quote": "Kenya reported 3 deaths."}])
+    assert "word for word" in bad[0] and "KEN" not in r["country_counts"]
+    assert E.apply_count_reviews(r, [{"field": "deaths", "country": "KEN", "action": "correct", "value": 3, "quote": "Kenya reported three deaths."}]) == []
 
 
 def test_us_state_figures_take_the_last_week_of_each_completed_year_and_only_complete_sums():
@@ -1569,7 +1572,8 @@ def test_world_totals_are_compared_among_places_that_reported_both():
     dd = pd.DataFrame([(c, "a", 10.0) for c in "ABCDEF"] + [(c, "b", 20.0) for c in "ABCDEF"] + [("G", "b", 1.0)], columns=["iso3", "period", "value"])
     r = publish.same_places(dd, "b", "a", "previous")
     assert (r["value"], r["other_value"], r["n"]) == (120, 60, 6)
-    assert publish.same_places(pd.concat([dd, pd.DataFrame([("H", "b", 500.0)], columns=dd.columns)]), "b", "a", "previous") is None
+    r = publish.same_places(pd.concat([dd, pd.DataFrame([("H", "b", 500.0)], columns=dd.columns)]), "b", "a", "previous")
+    assert (r["value"], r["n"], r["share"]) == (120, 6, 0.1932)      # a small share is stated, not hidden
 
 
 def test_a_flag_is_new_once_and_a_change_of_method_makes_none_new(tmp_path, monkeypatch):
@@ -1722,3 +1726,264 @@ def test_counts_written_as_words_are_only_suggested(text, want):
     got = E.suggest_count(text, "2026-12-20")
     assert (got and (got["value"], got["case_definition"])) == want
     assert "cases" not in E.extract_counts(text)          # never published as a reading
+
+
+# ----------------------------------------------------------------------------- counts are published only after a person checked them
+
+def _gate_event(texts, reviews=(), title="Cholera - Kenya", prefix="who_don:g"):
+    g = _geo_two()
+    reps = [{"report_id": f"{prefix}{i}", "source_id": "who_don", "dataset_id": "who_don_api", "title": title, "url": f"https://example.invalid/{i}",
+             "published": day, "last_modified": day, "text": text, "fetch_id": "f", "raw_record_ref": "r", "countries_hint": None, "source_weight": 1.0}
+            for i, (day, text) in enumerate(texts, 1)]
+    problems = []
+    reps, _ = E.normalize_reports(reps, E.DiseaseNormalizer(core.load_diseases()), g, list(reviews), problems)
+    return E.group_events(reps, {}, dt.date(2026, 11, 20))[0], problems
+
+
+def test_an_unreviewed_count_is_never_published_as_a_number():
+    e, _ = _gate_event([("2026-11-01", "Kenya is affected. In 2019 there were 4 000 confirmed cases. As of 30 October 2026, 120 confirmed cases including 5 deaths were reported.")])
+    assert e["cases"] is None and e["deaths"] is None and e["country_counts"] == {}
+    w = e["counts_withheld"]["cases"]
+    assert "value" not in w and w["quote"] == "In 2019 there were 4 000 confirmed cases." and w["report_id"] == "who_don:g1"
+    assert e["reports"][0]["counts"] == {} and "value" not in json.dumps(e["counts_withheld"])
+    assert e["rank"]["components"]["cases"] == 0 and "counts-not-checked" in e["quality_flags"]
+    assert E.event_fingerprint(e)["cases"] is None
+
+
+def test_a_reviewed_count_is_published_with_its_data_date_and_the_newest_reviewed_one_wins():
+    texts = [("2026-10-01", "As of 28 September 2026, 100 confirmed cases were reported."), ("2026-11-01", "As of 30 October 2026, 120 confirmed cases were reported."),
+             ("2026-11-10", "As of 8 November 2026, 9 999 confirmed cases were reported in the world.")]
+    ok = lambda i, v: {"report_id": f"who_don:g{i}", "field": "cases", "action": "confirm", "value": v, "reviewed": "2026-11-12"}  # noqa: E731
+    e, problems = _gate_event(texts, [ok(1, 100), ok(2, 120)])
+    assert problems == [] and (e["cases"]["value"], e["cases"]["as_of"], e["cases"]["data_as_of"]) == (120, "2026-11-01", "2026-10-30")
+    assert e["counts_withheld"]["cases"]["report_id"] == "who_don:g3"          # a newer figure is waiting, and the page can say so
+    assert e["counts_suppressed"] is None
+
+
+def test_a_total_can_be_labelled_with_the_one_country_it_covers():
+    rv = [{"report_id": "who_don:g1", "field": "cases", "action": "confirm", "value": 900, "scope": ["COD"], "data_as_of": "2026-10-29", "reviewed": "2026-11-12"}]
+    e, problems = _gate_event([("2026-11-01", "A total of 900 confirmed cases were reported.")], rv, title="Cholera - Kenya, Democratic Republic of the Congo")
+    assert problems == [] and e["cases"]["scope"] == ["COD"] and e["cases"]["data_as_of"] == "2026-10-29"
+    assert e["country_counts"]["COD"]["cases"]["value"] == 900 and "KEN" not in e["country_counts"]
+
+
+@pytest.mark.parametrize("sentence,published,reason", [
+    ("A total of 830 deaths has been reported, including two in Uganda.", "2026-07-17", "part-of-total"),
+    ("In 2018, 54 confirmed cases were reported.", "2022-04-28", "earlier-year"),
+    ("Since the previous outbreak, 40 cases were reported.", "2026-01-01", "other-time"),
+    ("Of these, 12 cases were severe.", "2026-01-01", "part-of-total"),
+])
+def test_doubtful_sentences_carry_a_reason_for_the_reviewer(sentence, published, reason):
+    assert reason in E.hold_reasons(sentence, published)
+    assert E.hold_reasons("A total of 12 confirmed cases were reported.", "2026-01-01") == []
+
+
+def _country_review(**over):
+    return {"event_id": over.pop("eid"), "country": "UGA", "status": "ended", "date": "2026-10-28", "quote": "Uganda declared the end of the outbreak.",
+            "report_id": "who_don:g1", "reviewed": "2026-11-12", **over}
+
+
+def _two_country_event():
+    texts = [("2026-11-01", "Uganda declared the end of the outbreak. Kenya still reports cases."), ("2026-11-10", "Transmission remains sustained in Kenya.")]
+    e, _ = _gate_event(texts, title="Cholera - Kenya and Uganda")
+    reports = [{"report_id": f"who_don:g{i}", "text": t, "context_text": "WHO advises against travel restrictions." if i == 2 else ""} for i, (_, t) in enumerate(texts, 1)]
+    return e, reports
+
+
+def test_each_country_keeps_its_own_status_and_only_a_person_can_say_ongoing():
+    from uo import reviews as RV
+    e, reports = _two_country_event()
+    assert RV.apply_country_status([e], reports, []) == [] and e["country_status"] == {}
+    was = e["status"]
+    problems = RV.apply_country_status([e], reports, [_country_review(eid=e["event_id"])])
+    assert problems == [] and e["country_status"]["UGA"]["status"] == "ended" and e["country_status"]["UGA"]["published"] == "2026-11-01"
+    assert e["status"] == was and "KEN" not in e["country_status"]          # one country's end does not close the event
+    RV.apply_country_status([e], reports, [_country_review(eid=e["event_id"], country="KEN", status="ongoing", quote="Transmission remains sustained in Kenya.", report_id="who_don:g2")])
+    assert e["status"] == "ongoing" and e["status_quote"] == "Transmission remains sustained in Kenya."
+
+
+def test_a_country_status_that_is_not_in_the_notice_is_left_out_and_reported():
+    from uo import reviews as RV
+    e, reports = _two_country_event()
+    bad = [_country_review(eid=e["event_id"], quote="Uganda is free of cholera."), _country_review(eid=e["event_id"], status="over"), _country_review(eid="nothing"),
+           _country_review(eid=e["event_id"], report_id="who_don:x"), _country_review(eid=e["event_id"], reviewed="YYYY-MM-DD"), "text"]
+    assert len(RV.apply_country_status([e], reports, bad)) == 6 and e["country_status"] == {}
+
+
+def test_a_who_statement_reaches_an_event_only_through_a_reviewed_entry_with_its_exact_words():
+    from uo import reviews as RV
+    e, reports = _two_country_event()
+    ok = {"event_id": e["event_id"], "type": "travel_advice", "quote": "WHO advises against travel restrictions.", "report_id": "who_don:g2", "reviewed": "2026-11-12"}
+    assert RV.apply_statements([e], reports, []) == [] and e["who_statements"] == []
+    assert len(RV.apply_statements([e], reports, [{**ok, "quote": "WHO advises travel restrictions."}, {**ok, "type": "alert"}, {**ok, "reviewed": None}])) == 3 and e["who_statements"] == []
+    assert RV.apply_statements([e], reports, [ok]) == []
+    assert [(s["type"], s["published"]) for s in e["who_statements"]] == [("travel_advice", "2026-11-10")]
+
+
+def test_who_context_text_is_kept_apart_from_the_text_that_is_read():
+    row = {"DonId": "2026-DON1", "Title": "Cholera - Kenya", "PublicationDate": "2026-11-01T00:00:00Z", "UrlName": "x", "Summary": "<p>Cases.</p>", "Overview": "", "Assessment": "<p>999 deaths. Risk is high.</p>", "Advice": None}
+    r = E.parse_who_don({"source_id": "who_don", "id": "d", "item_url": "u/{UrlName}"}, json.dumps({"value": [row]}).encode(), "f")[0]
+    assert "999" not in r["text"] and r["context_text"].startswith("999 deaths.")
+
+
+def test_the_review_files_in_the_repository_can_be_read():
+    from uo import reviews as RV
+    rows, bad = RV.read_review_list(core.CONFIG / "status_reviews.yaml", "countries")
+    st, bad2 = RV.read_review_list(core.CONFIG / "who_statements.yaml", "statements")
+    assert bad == bad2 == [] and all(r["status"] in RV.COUNTRY_STATUSES for r in rows) and all(s["type"] in RV.STATEMENT_TYPES for s in st)
+    assert {r["country"]: r["status"] for r in rows if r["event_id"].startswith("ebola")}["KEN"] == "countdown"   # no declaration, so not "ended"
+
+
+def test_event_tables_count_each_outbreak_once_and_join_on_its_id():
+    from uo import event_tables as T
+    ok = lambda i, f, v: {"report_id": f"who_don:g{i}", "field": f, "action": "confirm", "value": v, "reviewed": "2026-11-12"}  # noqa: E731
+    texts = [("2026-10-01", "As of 28 September 2026, 100 confirmed cases were reported. Cases were reported in Nairobi city."), ("2026-11-01", "120 confirmed cases were reported.")]
+    e, problems = _gate_event(texts, [ok(1, "cases", 100)])
+    e["locations"] = [{"iso3": "KEN", "precision": "country", "name": "Kenya", "lon": 38.0, "lat": 0.5}, {"iso3": "KEN", "precision": "admin1", "name": "A", "lon": 37.0, "lat": 1.0, "admin1_code": "KE.01"},
+                      {"iso3": "KEN", "precision": "admin1", "name": "B", "lon": 36.0, "lat": 1.0, "admin1_code": "KE.02"}]
+    unplaced = {**e, "event_id": "x-unplaced", "locations": [], "countries": []}
+    t = T.build([e, unplaced], {"who_don": {"license": "L"}}, "S")
+    assert list(t["events"]["event_id"]) == [e["event_id"], "x-unplaced"] or len(t["events"]) == 2
+    assert t["events"]["cases"].sum() == 200 and t["events"]["event_id"].is_unique          # once per outbreak, not once per place
+    assert list(t["event_locations"]["location_precision"]) == ["admin1", "admin1"] and not {"cases", "deaths"} & set(t["event_locations"])
+    c = t["event_counts"][t["event_counts"]["event_id"] == e["event_id"]]
+    assert c["value"].dropna().tolist() == [100] and c["review_status"].tolist() == ["confirmed", "unreviewed"] and set(c["location_iso3"]) == {"KEN"}
+    assert t["events"]["first_report"].iloc[0] == dt.date(2026, 10, 1)
+    for name, spec in T.TABLES.items():
+        assert [n for n, _, _ in spec] == list(t[name].columns)
+    gj = T.geojson([e, unplaced], t["event_locations"], {})
+    assert len(gj["features"]) == 3 and gj["features"][-1]["geometry"] is None and "120" not in json.dumps(gj) and "cases" not in json.dumps(gj)
+
+
+def test_a_city_is_not_also_found_inside_a_longer_city_name():
+    pl = {"ARG": {"name": "Argentina", "centroid": [-64, -34]}}
+    city = lambda i, n: {"geonameid": i, "name": n, "ascii": n, "lon": 0, "lat": 0}  # noqa: E731
+    g = E.Geocoder(pl, {}, {"admin1": {}, "cities": {"ARG": [city(1, "San Miguel"), city(2, "San Miguel de Tucuman")]}})
+    names = lambda t: [l["name"] for l in g.locate(["ARG"], t) if l["precision"] == "point"]  # noqa: E731
+    assert names("Cases occurred in the city of San Miguel de Tucuman.") == ["San Miguel de Tucuman"]
+    assert names("Cases occurred in the city of San Miguel.") == ["San Miguel"]
+
+
+def _shapezip(rows):
+    import io, zipfile, shapefile
+    shp, dbf, shx = io.BytesIO(), io.BytesIO(), io.BytesIO()
+    w = shapefile.Writer(shp=shp, dbf=dbf, shx=shx)
+    for f in ("ADM0_A3", "ISO_A3_EH", "NAME", "BRK_NAME"):
+        w.field(f, "C", 40)
+    for adm, iso, name, polys in rows:
+        w.poly(polys)
+        w.record(adm, iso, name, name)
+    w.close()
+    z = io.BytesIO()
+    with zipfile.ZipFile(z, "w") as f:
+        f.writestr("x.shp", shp.getvalue()), f.writestr("x.dbf", dbf.getvalue())
+    return z.getvalue()
+
+
+def test_map_shapes_are_one_per_country_code_and_overseas_parts_with_a_code_stand_alone():
+    from uo import reference as R
+    sq = lambda x, y, n: [[x, y], [x, y + n], [x + n, y + n], [x + n, y], [x, y]]  # noqa: E731
+    horseshoe = [[100, 0], [100, 10], [110, 10], [110, 9], [101, 9], [101, 1], [110, 1], [110, 0], [100, 0]]
+    countries = _shapezip([("AUS", "AUS", "Australia", [sq(130, -30, 10)]), ("ATC", "AUS", "Ashmore and Cartier Is.", [sq(123, -12, 1)]),
+                           ("FRA", "FRA", "France", [sq(0, 45, 5), sq(-54, 3, 2)]), ("KOS", "-99", "Kosovo", [sq(20, 42, 1)]), ("VNM", "VNM", "Horseshoe", [horseshoe])])
+    units = _shapezip([("FRA", "FRA", "France", [sq(0, 45, 5)]), ("FRA", "GUF", "French Guiana", [sq(-54, 3, 2)]), ("GBR", "GBR", "Scotland", [sq(-5, 55, 1)]), ("GBR", "FRA", "Wales", [sq(-5, 51, 1)])])
+    fc = R.parse_natural_earth(countries, units=units)
+    by = {f["id"]: f for f in fc["features"]}
+    assert len(by) == len(fc["features"]) and "KOS" not in by and by["XKX"]["properties"]["name"] == "Kosovo"
+    assert by["AUS"]["properties"]["name"] == "Australia" and R.polygon_centroid(by["AUS"]["geometry"]) == (135.0, -25.0)      # not the reef in the Timor Sea
+    assert R.point_in(by["GUF"]["geometry"], -53, 4) and not R.point_in(by["FRA"]["geometry"], -53, 4)
+    for f in fc["features"]:
+        assert R.point_in(f["geometry"], *R.polygon_centroid(f["geometry"])), f["id"]
+
+
+def test_a_change_is_listed_in_the_week_its_period_first_counts_as_complete():
+    from uo.publish import weekly_movers
+    m = {"disease": "covid19", "iso3": "THA", "value": 500.0, "prev_value": 100.0, "change_pct": 400.0, "abs_change": 400.0, "period": "2026-12-07", "prev_period": "2026-11-30", "period_type": "W", "skey": "covid19.who.cases.c.s.W"}
+    # the source published the week on 14 December, when it was still incomplete; its newest week then was 7 December, now it is 14 December
+    hist = pd.DataFrame([{"series_id": "covid19.who.cases.c.s.W.THA", "period": p, "snapshot_id": sn, "value": 500.0} for p, sn in
+                         (("2026-11-23", "20261130T000000Z"), ("2026-11-30", "20261207T000000Z"), ("2026-12-07", "20261214T000000Z"), ("2026-12-14", "20261222T000000Z"))])
+    lags = {"who|W": {"lag_periods": 1}}
+    assert weekly_movers([m], hist, "2026-12-21") == []                                        # the old rule: published earlier, so never listed
+    assert [x["iso3"] for x in weekly_movers([m], hist, "2026-12-21", end="2026-12-27", lags=lags)] == ["THA"]
+    later = pd.concat([hist, pd.DataFrame([{"series_id": "covid19.who.cases.c.s.W.THA", "period": "2026-12-21", "snapshot_id": "20261229T000000Z", "value": 5.0}])])
+    assert weekly_movers([m], later, "2027-01-04", end="2027-01-10", lags=lags) == []          # and only once
+
+
+def test_a_comparison_of_the_same_places_is_always_given_with_its_share():
+    from uo.publish import same_places
+    rows = [{"iso3": f"A{i:02d}", "period": p, "value": v} for i in range(6) for p, v in (("2023-01-01", 100), ("2024-01-01", 90))] + [{"iso3": "ZZZ", "period": "2023-01-01", "value": 400}]
+    c = same_places(pd.DataFrame(rows), "2024-01-01", "2023-01-01", "previous")
+    assert (c["value"], c["other_value"], c["n"], c["share"], c["other_share"]) == (540, 600, 6, 1.0, 0.6)
+
+
+def test_a_zero_from_a_place_that_usually_has_cases_is_marked_unconfirmed():
+    from uo.publish import unconfirmed_zero
+    months = [f"2026-{m:02d}-01" for m in range(4, 11)]
+    col = lambda *v: pd.Series(v, index=months)  # noqa: E731
+    nan = float("nan")
+    assert unconfirmed_zero(col(300, 280, 250, 260, 240, 200, 0), ["2026-10-01"], "M")
+    assert not unconfirmed_zero(col(0, 0, 1, 0, 0, 0, 0), ["2026-10-01"], "M")                 # few cases before: a zero is no surprise
+    assert not unconfirmed_zero(col(300, 280, 250, 260, 240, 200, 5), ["2026-10-01"], "M")
+    assert not unconfirmed_zero(col(300, 280, 250, 260, 240, 200, nan), ["2026-10-01"], "M")   # no report is not a zero
+    assert not unconfirmed_zero(col(300, nan, nan, nan, nan, 200, 0), ["2026-10-01"], "M")
+
+
+def test_weekly_briefings_run_from_monday_to_sunday_and_miss_no_notice(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from uo import publish as P
+    monkeypatch.setattr(P, "STATE", tmp_path)
+    ev = lambda i, first, last: {"event_id": i, "first_report": first, "last_report": last, "source_ids": ["who_don"]}  # noqa: E731
+    idx = [ev("sun", "2026-12-20", "2026-12-20"), ev("mon", "2026-12-21", "2026-12-21"), ev("both", "2026-12-01", "2026-12-22")]
+    ctx = SimpleNamespace(now=dt.datetime(2026, 12, 22, tzinfo=dt.timezone.utc), event_history={}, history=None, snapshot_id="S", report_days={"both": ["2026-12-01", "2026-12-18", "2026-12-22"]})
+    now = P.build_weekly(ctx, idx, [], [], None)
+    assert (now["week"], now["from"], now["to"], now["week_ends"]) == ("2026-W52", "2026-12-21", "2026-12-22", "2026-12-27")
+    before = P.build_weekly(ctx, idx, [], [], None, day=dt.date(2026, 12, 15), kept={"movers": ["m"], "new_flags": []})
+    assert (before["from"], before["to"]) == ("2026-12-14", "2026-12-20") and before["movers"] == ["m"]
+    assert [e["event_id"] for e in now["new_events"]] == ["mon"] and [e["event_id"] for e in before["new_events"]] == ["sun"]
+    assert [e["event_id"] for e in now["updated_events"]] == ["both"] == [e["event_id"] for e in before["updated_events"]]
+
+
+def test_last_weeks_briefing_never_shows_a_later_notice():
+    """Rewritten in the following week, a briefing gains late notices of its own week and nothing newer."""
+    from types import SimpleNamespace
+    from uo import publish as P
+    fig = lambda v, d: {"value": v, "as_of": d, "quote": "q", "report_id": "r", "review": {"action": "confirmed"}}  # noqa: E731
+    now = {"event_id": "x", "first_report": "2026-12-22", "last_report": "2026-12-30", "n_reports": 2, "status": "ongoing", "cases": fig(500, "2026-12-30"), "deaths": None,
+           "source_ids": ["who_don"], "what": {"quote": "new", "published": "2026-12-30"}, "country_counts": {"COD": {"cases": {"value": 500, "as_of": "2026-12-30", "checked": True}}}, "country_status": {"COD": {"status": "ongoing", "published": "2026-12-30"}}}
+    then = {**now, "last_report": "2026-12-22", "n_reports": 1, "cases": fig(40, "2026-12-22"), "status": "reported"}
+    late = {**now, "event_id": "late"}
+    ctx = SimpleNamespace(now=dt.datetime(2026, 12, 31, tzinfo=dt.timezone.utc), history=None, snapshot_id="S2", report_days={"x": ["2026-12-22", "2026-12-30"], "late": ["2026-12-22", "2026-12-30"]},
+                          event_history={"late": [{"snapshot_id": "20261227T040000Z", "status": "reported"}, {"snapshot_id": "20261231T040000Z", "status": "ongoing"}]})
+    week = P.build_weekly(ctx, [now, late], [], [], None, day=dt.date(2026, 12, 24), kept={"new_events": [then], "updated_events": []})
+    got = {e["event_id"]: e for e in week["new_events"]}
+    assert got["x"]["cases"]["value"] == 40 and got["x"]["last_report"] == "2026-12-22"
+    assert (got["late"]["cases"], got["late"]["what"], got["late"]["n_reports"], got["late"]["last_report"], got["late"]["status"]) == (None, None, 1, "2026-12-22", "reported")
+    assert not got["late"]["country_counts"] and not got["late"]["country_status"]
+
+
+def test_a_checked_count_carries_the_day_its_sentence_states():
+    from uo import event_tables as T, events as E
+    c = {"value": 13, "quote": "As of 2 July, 13 cases", "case_definition": "confirmed", "review": {"action": "confirmed"}}
+    r = {"report_id": "a", "source_id": "who_don", "published": "2026-07-04", "url": "u", "countries": ["ARG"], "counts": {"cases": c}, "country_counts": {}, "unchecked": []}
+    assert E.public_reports({"reports": [r]})[0]["counts"]["cases"]["data_as_of"] == "2026-07-02"
+    assert "data_as_of" not in c
+
+
+def test_the_boundary_policy_moves_joins_and_leaves_out_areas():
+    from uo import reference as R
+    from uo.core import CONFIG, SchemaChange, load_yaml
+    sq = lambda x, y, n, m=None: [[x, y], [x, y + (m or n)], [x + n, y + (m or n)], [x + n, y], [x, y]]  # noqa: E731
+    countries = _shapezip([("RUS", "RUS", "Russia", [sq(40, 40, 10), sq(30, 30, 2)]), ("UKR", "UKR", "Ukraine", [sq(30, 32.005, 5)]), ("SOM", "SOM", "Somalia", [sq(0, 0, 5)]), ("SOL", "-99", "Somaliland", [sq(0, 5, 5)]),
+                           ("IND", "IND", "India", [sq(70, 0, 10)]), ("KOS", "-99", "Kosovo", [sq(20, 60, 1)])])
+    disputed = _shapezip([("RUS", "RUS", "Crimea", [sq(30, 30, 2)]), ("IND", "IND", "J and K", [sq(72, 8, 2)])])
+    policy = {"belongs_to": [{"area": "Crimea", "to": "UKR"}, {"unit": "SOL", "to": "SOM"}], "undetermined": [{"name": "JK", "areas": ["J and K"], "note": "n"}], "outlined": [{"unit": "KOS", "name": "Kosovo", "note": "n"}]}
+    fc = R.parse_natural_earth(countries, disputed=disputed, policy=policy)
+    by = {f["id"]: f["geometry"] for f in fc["features"]}
+    assert R.point_in(by["UKR"], 31, 31) and not R.point_in(by["RUS"], 31, 31) and R.point_in(by["RUS"], 45, 45)
+    assert len(R._polys(by["UKR"])) == 1 and "SOL" not in by and R.point_in(by["SOM"], 2, 7) and len(R._polys(by["SOM"])) == 1      # joined, with no line between
+    assert not R.point_in(by["IND"], 73, 9) and R.point_in(by["IND"], 71, 1) and "XKX" in by
+    assert [(f["properties"]["name"], f["properties"]["kind"]) for f in fc["disputed"]["features"]] == [("JK", "undetermined"), ("Kosovo", "outlined")]
+    with pytest.raises(SchemaChange):      # a renamed area stops the build; a border never moves silently
+        R.parse_natural_earth(countries, disputed=disputed, policy={**policy, "belongs_to": [{"area": "Krym", "to": "UKR"}]})
+    real = load_yaml(CONFIG / "boundary_policy.yaml")
+    assert {r.get("area") or r["unit"]: r["to"] for r in real["belongs_to"]} == {"Crimea": "UKR", "Golan Heights": "SYR", "W. Sahara": "ESH", "SOL": "SOM", "CYN": "CYP"}

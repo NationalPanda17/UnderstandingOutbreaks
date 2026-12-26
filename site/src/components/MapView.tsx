@@ -10,21 +10,25 @@ import { point as turfPoint, polygon as turfPolygon } from '@turf/helpers';
 import { SITE, dataUrl } from '../lib/app';
 import { locale, smart, t } from '../lib/i18n';
 
-import { DENSITY_RAMP, RAMP, colorFor, quantileBreaks, type MapProps } from './mapUtil';
+import { DENSITY_RAMP, RAMP, UNDETERMINED, colorFor, quantileBreaks, type MapProps } from './mapUtil';
 export { DENSITY_RAMP, RAMP, colorFor, quantileBreaks };
 export type { MapPoint, MapProps } from './mapUtil';
 
 maplibregl.setWorkerUrl(workerUrl);
+/** Water is a neutral grey: the basemap's own blue is close to a class of the colour scale, and would read as a value. */
+const WATER = '#e9eef0';
 let protocolAdded = false;
 async function buildStyle(): Promise<any> {
-  const style: any = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#e9f0f2' } }] };
+  const style: any = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': WATER } }] };
   if (SITE.basemapUrl) {
     try {
       const [{ Protocol }, basemaps] = await Promise.all([import('pmtiles'), import('@protomaps/basemaps')]);
       if (!protocolAdded) { maplibregl.addProtocol('pmtiles', new Protocol().tile); protocolAdded = true; }
       style.sources.protomaps = { type: 'vector', url: 'pmtiles://' + SITE.basemapUrl, attribution: '' };
       const glyphs = (SITE as any).basemapGlyphsUrl as string | undefined;
-      let layers = (basemaps as any).layers('protomaps', (basemaps as any).namedFlavor('light'), { lang: locale() });
+      let layers = (basemaps as any).layers('protomaps', { ...(basemaps as any).namedFlavor('light'), water: WATER }, { lang: locale() });
+      // The basemap's own borders follow other rules than this site's (config/boundary_policy.yaml): only one set is drawn.
+      layers = layers.filter((l: any) => l['source-layer'] !== 'boundaries');
       if (!glyphs) layers = layers.filter((l: any) => l.type !== 'symbol'); else style.glyphs = glyphs;
       if ((SITE as any).basemapSpriteUrl) style.sprite = (SITE as any).basemapSpriteUrl;
       style.layers = layers;
@@ -52,6 +56,15 @@ function dots(): ImageData {
   return g.getImageData(0, 0, 8, 8);
 }
 
+/** White stripes drawn over the colour of an area whose value rests on few samples. */
+function stripes(): ImageData {
+  const c = document.createElement('canvas'); c.width = 8; c.height = 8;
+  const g = c.getContext('2d')!;
+  g.strokeStyle = '#ffffff'; g.lineWidth = 1.7;
+  g.beginPath(); g.moveTo(-2, 10); g.lineTo(10, -2); g.moveTo(-6, 6); g.lineTo(6, -6); g.moveTo(2, 14); g.lineTo(14, 2); g.stroke();
+  return g.getImageData(0, 0, 8, 8);
+}
+
 export default function MapView(props: MapProps) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -76,14 +89,18 @@ export default function MapView(props: MapProps) {
       mapRef.current = map;
       map.on('load', () => {
         if (dead) return;
-        try { map.addImage('uo-hatch', hatch() as any); map.addImage('uo-dots', dots() as any); } catch { /* image already present */ }
+        try { map.addImage('uo-hatch', hatch() as any); map.addImage('uo-dots', dots() as any); map.addImage('uo-few', stripes() as any); } catch { /* image already present */ }
         map.addSource('countries', { type: 'geojson', data: dataUrl('boundaries.geojson'), promoteId: 'iso3' } as any);
         // With a basemap, shaded areas go underneath its place labels so country and city names stay readable.
         const below = map.getStyle().layers?.find((l: any) => l.type === 'symbol')?.id;
-        map.addLayer({ id: 'c-fill', type: 'fill', source: 'countries', paint: { 'fill-color': ['to-color', ['coalesce', ['feature-state', 'color'], '#f4f4f4']], 'fill-opacity': ['case', ['boolean', ['feature-state', 'has'], false], hasBasemap ? 0.78 : 1, 0] } } as any, below);
-        map.addLayer({ id: 'c-missing', type: 'fill', source: 'countries', paint: { 'fill-pattern': 'uo-hatch', 'fill-opacity': ['case', ['boolean', ['feature-state', 'has'], false], 0, ['boolean', ['feature-state', 'pending'], false], 0, hasBasemap ? 0.6 : 1] } } as any, below);
-        map.addLayer({ id: 'c-pending', type: 'fill', source: 'countries', paint: { 'fill-pattern': 'uo-dots', 'fill-opacity': ['case', ['boolean', ['feature-state', 'has'], false], 0, ['boolean', ['feature-state', 'pending'], false], hasBasemap ? 0.7 : 1, 0] } } as any, below);
+        map.addLayer({ id: 'c-fill', type: 'fill', source: 'countries', paint: { 'fill-color': ['to-color', ['coalesce', ['feature-state', 'color'], '#f4f4f4']], 'fill-opacity': ['case', ['boolean', ['feature-state', 'has'], false], 1, 0] } } as any, below);
+        map.addLayer({ id: 'c-few', type: 'fill', source: 'countries', paint: { 'fill-pattern': 'uo-few', 'fill-opacity': ['case', ['boolean', ['feature-state', 'few'], false], 1, 0] } } as any, below);
+        map.addLayer({ id: 'c-missing', type: 'fill', source: 'countries', paint: { 'fill-pattern': 'uo-hatch', 'fill-opacity': ['case', ['boolean', ['feature-state', 'has'], false], 0, ['boolean', ['feature-state', 'pending'], false], 0, 1] } } as any, below);
+        map.addLayer({ id: 'c-pending', type: 'fill', source: 'countries', paint: { 'fill-pattern': 'uo-dots', 'fill-opacity': ['case', ['boolean', ['feature-state', 'has'], false], 0, ['boolean', ['feature-state', 'pending'], false], 1, 0] } } as any, below);
         map.addLayer({ id: 'c-line', type: 'line', source: 'countries', paint: { 'line-color': '#8fa1a5', 'line-width': 0.6 } }, below);
+        map.addSource('disputed', { type: 'geojson', data: dataUrl('disputed.geojson') } as any);
+        map.addLayer({ id: 'x-fill', type: 'fill', source: 'disputed', filter: ['==', ['get', 'kind'], 'undetermined'], paint: { 'fill-color': UNDETERMINED } } as any, below);
+        map.addLayer({ id: 'x-line', type: 'line', source: 'disputed', paint: { 'line-color': '#3b4346', 'line-width': 1.1, 'line-dasharray': [3, 2] } } as any, below);
         map.addLayer({ id: 'c-sel', type: 'line', source: 'countries', paint: { 'line-color': '#1b1b1b', 'line-width': ['case', ['boolean', ['feature-state', 'sel'], false], 2.2, 0] } } as any, below);
         map.addSource('lines', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         map.addLayer({ id: 'l-line', type: 'line', source: 'lines', paint: { 'line-color': '#6a3d9a', 'line-opacity': 0.45, 'line-width': ['get', 'w'], 'line-dasharray': [2, 2] } });
@@ -98,8 +115,10 @@ export default function MapView(props: MapProps) {
         const p = latest.current; const iso3 = f.properties.iso3;
         const val = p.values?.[iso3];
         map.getCanvas().style.cursor = p.onSelect ? 'pointer' : '';
-        setTip({ x: e.point.x, y: e.point.y, html: (<><b>{p.names?.[iso3] ?? f.properties.name}</b>{p.context && <div class="muted">{p.context}</div>}<div>{val === null || val === undefined ? (p.missingLabel?.[iso3] ?? t('chart.noData')) : `${p.valueLabel ? p.valueLabel + ': ' : ''}${smart(val)}`}</div>{p.sourceLabel && <div class="muted">{t('map.source')}: {p.sourceLabel}</div>}</>) });
+        setTip({ x: e.point.x, y: e.point.y, html: (<><b>{p.names?.[iso3] ?? f.properties.name}</b>{p.context && <div class="muted">{p.context}</div>}<div>{val === null || val === undefined ? (p.missingLabel?.[iso3] ?? t('chart.noData')) : `${p.valueLabel ? p.valueLabel + ': ' : ''}${smart(val)}`}</div>{p.notes?.[iso3] && <div>{p.notes[iso3]}</div>}{p.sourceLabel && <div class="muted">{t('map.source')}: {p.sourceLabel}</div>}</>) });
       });
+      map.on('mousemove', 'x-fill', (e: any) => { const f = e.features?.[0]; if (f) setTip({ x: e.point.x, y: e.point.y, html: (<><b>{f.properties.name}</b><div>{t('map.undetermined')}</div></>) }); });
+      map.on('mouseleave', 'x-fill', () => setTip(null));
       map.on('mouseleave', 'c-fill', () => { setTip(null); map.getCanvas().style.cursor = ''; });
       map.on('click', (e: any) => {
         const p = latest.current;
@@ -148,13 +167,13 @@ export default function MapView(props: MapProps) {
       const ids = new Set([...Object.keys(vals), ...Object.keys(miss), ...applied.current]);
       ids.forEach((iso3) => {
         const c = colorFor(vals[iso3], breaks, ramp);
-        map.setFeatureState({ source: 'countries', id: iso3 }, { color: c ?? '#f4f4f4', has: c !== null, pending: c === null && miss[iso3] === 'pending', sel: !!props.selected?.includes(iso3) });
+        map.setFeatureState({ source: 'countries', id: iso3 }, { color: c ?? '#f4f4f4', has: c !== null, few: c !== null && !!props.few?.[iso3], pending: c === null && miss[iso3] === 'pending', sel: !!props.selected?.includes(iso3) });
       });
       (props.selected ?? []).forEach((iso3) => { if (!ids.has(iso3)) map.setFeatureState({ source: 'countries', id: iso3 }, { sel: true }); ids.add(iso3); });
       applied.current = ids;
     };
     if (map.isSourceLoaded('countries')) apply(); else { const on = (e: any) => { if (e.sourceId === 'countries' && map.isSourceLoaded('countries')) { apply(); map.off('sourcedata', on); } }; map.on('sourcedata', on); }
-  }, [ready, props.values, props.missing, props.breaks, (props.selected ?? []).join(',')]);
+  }, [ready, props.values, props.missing, props.few, props.breaks, (props.selected ?? []).join(',')]);
 
   // points / clusters / heat
   useEffect(() => {
@@ -167,6 +186,8 @@ export default function MapView(props: MapProps) {
     const srcIds = Array.from(new Set(pts.flatMap((p) => p.sources)));
     const clusterProperties: Record<string, any> = {};
     srcIds.forEach((s) => { clusterProperties['s_' + s] = ['+', ['case', ['in', s, ['get', 'src']], 1, 0]]; });
+    // one event can name many places, so the events in a cluster are counted by their identifiers
+    clusterProperties.ids = [['concat', ['accumulated'], ['get', 'ids']], ['concat', ['get', 'id'], ' ']];
     map.addSource('points', {
       type: 'geojson', cluster: mode === 'clusters', clusterRadius: 40, clusterMaxZoom: 6, clusterProperties,
       data: { type: 'FeatureCollection', features: pts.map((p) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lon, p.lat] }, properties: { id: p.id, label: p.label, precision: p.precision ?? '', src: p.sources.join(','), w: p.weight ?? 1, color: p.color ?? '#4d3900', r: p.radius ?? 6, sub: p.sub ?? '' } })) },
@@ -183,7 +204,7 @@ export default function MapView(props: MapProps) {
         map.getCanvas().style.cursor = 'pointer';
         if (f.properties.cluster) {
           const names = srcIds.filter((s) => f.properties['s_' + s] > 0);
-          setTip({ x: e.point.x, y: e.point.y, html: (<><b>{t('map.cluster', { n: f.properties.point_count })}</b><div class="muted">{t('map.source')}: {names.map((s) => latest.current.names?.['src:' + s] ?? s).join(', ')}</div></>) });
+          setTip({ x: e.point.x, y: e.point.y, html: (<><b>{t('map.clusterEvents', { n: new Set(String(f.properties.ids).trim().split(' ')).size })}</b><div class="muted">{t('map.source')}: {names.map((s) => latest.current.names?.['src:' + s] ?? s).join(', ')}</div></>) });
         } else {
           setTip({ x: e.point.x, y: e.point.y, html: (<><b>{f.properties.label}</b>{f.properties.sub && <div>{f.properties.sub}</div>}{f.properties.precision && <div>{t('map.precision')}: {t('precision.' + f.properties.precision)}</div>}<div class="muted">{t('map.source')}: {String(f.properties.src).split(',').map((s: string) => latest.current.names?.['src:' + s] ?? s).join(', ')}</div></>) });
         }

@@ -77,6 +77,19 @@ function PastYears({ o, measure }: { o: Ov; measure: string }) {
   );
 }
 
+/** Diseases that countries count in too many different ways for a ranking to mean anything. */
+const BY_NAME = new Set(['dengue']);
+/** The places a table lists: the highest values, without places with fewer than 20 cases (a handful of cases in a small
+ *  population makes a high rate by chance), which are named apart. Percentages are left as they are. */
+export function rankedPlaces(o: Pick<Ov, 'latest' | 'map_metric' | 'disease'>, nameOf: (iso3: string) => string, limit = 15) {
+  const all = Object.entries(o.latest).filter(([, r]) => r.metric_value !== null);
+  const few = (r: Ov['latest'][string]) => o.map_metric !== 'percent_positive' && (r.value ?? 0) < 20;
+  const big = all.filter(([, r]) => !few(r));
+  const byName = BY_NAME.has(o.disease);
+  big.sort((a, b) => (byName ? nameOf(a[0]).localeCompare(nameOf(b[0])) : (b[1].metric_value as number) - (a[1].metric_value as number)));
+  return { top: byName ? big : big.slice(0, limit), small: all.filter(([, r]) => few(r) && (r.value ?? 0) > 0).map(([k]) => k).sort((a, b) => nameOf(a).localeCompare(nameOf(b))) };
+}
+
 export function DiseasePage({ id }: { id: string }) {
   const { core, route } = useApp();
   const d = core.diseaseById[id];
@@ -96,7 +109,8 @@ export function DiseasePage({ id }: { id: string }) {
   const panel = o?.global_panel && o.global_panel.n_panel > 0 ? o.global_panel : null;
   const panelSeries: SeriesData | null = o && panel ? { id: 'panel', label: t('panel.label', { n: panel.n_panel }), p: panel.p, v: panel.v as number[], n: panel.n, ptype: o.period_type as PType, incompleteFrom: o.incomplete_from } : null;
   const nLatest = o ? o.global.n[o.global.p.indexOf(o.anchor)] : undefined;
-  const top = o ? Object.entries(o.latest).filter(([, r]) => r.metric_value !== null).sort((a, b) => (b[1].metric_value as number) - (a[1].metric_value as number)).slice(0, 15) : [];
+  const { top, small } = o ? rankedPlaces(o, (k) => placeName(core, k)) : { top: [], small: [] };
+  const byName = !!o && BY_NAME.has(id);
   const rec = core.reconciliation[id];
   const byWeek = weekly.data?.diseases[id] ?? {};
   const regionList: Record<string, { years: [number, number]; latest_year: number | null }> = { ...(regions.data?.countries ?? {}) };
@@ -118,21 +132,23 @@ export function DiseasePage({ id }: { id: string }) {
               return <> <CiteButton inline title={t('disease.globalTitle', { name })} prov={{ title: t('disease.globalTitle', { name }), origin: 'site-derived', sourceIds: [meta.source_id], asOf: meta.retrieved_at?.slice(0, 10) ?? null, snapshotId: route.snapshot ?? o.snapshot_id, series: [{ skey: o.skey }], method: { name: 'sum_reporting_countries', version: '1' }, caseDefinitions: [meta.case_definition] }}
                 statement={globalStatement(name, periodLabel(o.anchor, o.period_type), num(v), `${measureLabel(meta.metric, meta.case_definition)}`, nLatest, o.global.n_total)} /></>; })()}</p>
           {!!o.global.same_places?.length && <ul class="plainlist" data-testid="same-places">{o.global.same_places.map((c) => (
-            <li key={c.kind}>{t('same.' + o.period_type, { n: c.n, a: num(c.value), b: num(c.other_value), period: periodInSentence(c.period, o.period_type), other: periodInSentence(c.other, o.period_type) })}</li>
+            <li key={c.kind}>{t('same.' + o.period_type, { n: c.n, a: num(c.value), b: num(c.other_value), period: periodInSentence(c.period, o.period_type), other: periodInSentence(c.other, o.period_type) })}{c.share !== undefined && c.other_share !== undefined && <> {t('same.share', { a: Math.round(c.share * 100), b: Math.round(c.other_share * 100), period: periodInSentence(c.period, o.period_type), other: periodInSentence(c.other, o.period_type) })}</>}</li>
           ))}</ul>}
+          {!!o.global.zeros_unconfirmed?.length && <p class="small" data-testid="zeros-unconfirmed">{t('zeros.unconfirmed', { n: o.global.zeros_unconfirmed.length, places: o.global.zeros_unconfirmed.map((k) => placeName(core, k)).join(', ') })}</p>}
           <Breakdown g={o.global} ptype={o.period_type} />
           <PastYears o={o} measure={measureLabel(meta.metric, meta.case_definition)} />
           {meta.case_definition === 'mixed' && <div class="notice warn" role="note">{t('warn.mixedSeries')}</div>}
           <RecentReports disease={id} />
           <CountrySpread disease={id} />
           <section class="card">
-            <header><h2>{t('disease.top', { metric: mapMetricLabel(core, id, o.method.window_periods, o.period_type) })}</h2>
+            <header><h2>{t(byName ? 'disease.values' : 'disease.top', { metric: mapMetricLabel(core, id, o.method.window_periods, o.period_type) })}</h2>
               <SourceChip compact prov={{ title: t('disease.top', { metric: mapMetricLabel(core, id, o.method.window_periods, o.period_type) }), origin: 'site-derived', sourceIds: o.source_ids, asOf: meta.retrieved_at?.slice(0, 10) ?? null, snapshotId: route.snapshot ?? o.snapshot_id, series: [{ skey: o.skey }], method: { name: o.method.name, version: o.method.version, params: { window_periods: o.method.window_periods } } }} /></header>
-            <p class="sub">{periodLabel(o.anchor, o.period_type)} · {t('disease.topCaveat')}</p>
+            <p class="sub">{periodLabel(o.anchor, o.period_type)} · {t(byName ? 'disease.alphabetical' : 'disease.topCaveat')}</p>
             <div class="tablewrap" tabIndex={0}><table class="data">
               <thead><tr><th scope="col">{t('table.place')}</th><th scope="col" class="n">{mapMetricLabel(core, id, o.method.window_periods, o.period_type)}</th><th scope="col" class="n">{t('table.count')}</th>{rep.data && <th scope="col" title={t('health.explain')}>{t('health.title')}</th>}</tr></thead>
               <tbody>{top.map(([k, r]) => <tr key={k}><th scope="row"><a href={href(route, 'place/' + k, { d: id })}>{placeName(core, k)}</a></th><td class="n">{smart(r.metric_value)}</td><td class="n">{num(r.value)}</td>{rep.data && <td class="small" data-testid="reporting-badge">{reportingShort(rep.data, k) ?? '–'}</td>}</tr>)}</tbody>
             </table></div>
+            {small.length > 0 && <p class="small muted" data-testid="small-counts">{t('disease.small', { places: small.map((k) => placeName(core, k)).join(', ') })}</p>}
             <p class="small"><a href={href(route, '', { d: id })}>{t('disease.seeMap')}</a></p>
           </section>
         </>

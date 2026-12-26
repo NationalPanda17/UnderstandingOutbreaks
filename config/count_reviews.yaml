@@ -1,9 +1,10 @@
 # A person's review of the counts this site reads automatically from official notices.
 #
 # The program reads "N cases" and "N deaths" from a notice's text, and, for a notice about several countries, a figure
-# for one country when a single sentence states it and names only that country. Readings are labelled as automated
-# on the site. An entry here records that a person compared a reading with the notice, and what they found. Entries
-# are applied on every update and are never written by the pipeline.
+# for one country when a single sentence states it and names only that country. No reading is shown as a number until
+# an entry here confirms or corrects it; until then the site shows the notice's sentence. An entry records that a person
+# compared a reading with the notice, and what they found. Entries are applied on every update and are never written by
+# the pipeline.
 #
 #   - report_id: who_don:2026-DON625   # the notice (shown in the detailed view of an outbreak page)
 #     field: cases                     # cases | deaths
@@ -13,9 +14,458 @@
 #                                      # reject:  the notice does not state this; the reading is removed
 #     value: 10668                     # required for correct; optional for confirm (the review is ignored if the reading has changed)
 #     case_definition: confirmed       # optional, with correct on cases: confirmed | probable | suspected | notified
-#     quote: "..."                     # with correct, to add a figure the program missed: the notice's own words
+#     quote: "..."                     # with correct: the notice's own words that state the right figure (required to add one)
+#     scope: [COD]                     # optional: the countries a total covers, when an outbreak is about more than those
+#     data_as_of: "2026-12-15"         # optional: the day the figure refers to; read from "As of ..." when left out
 #     reviewed: "2026-11-25"           # the date of the review
 #     note: "Table 1 of the notice"    # optional
 #
 # An entry that matches nothing changes nothing and is reported as a GitHub issue.
-reviews: []
+reviews:
+  # Readings of current outbreaks, compared with the notice texts in the audit of 26 December 2026. The person who merges
+  # an entry is the reviewer: open the notice and check before merging.
+  - report_id: who_don:2026-DON636
+    field: cases
+    action: confirm
+    value: 13392
+    scope: [COD]
+    data_as_of: "2026-12-15"
+    reviewed: "2026-12-26"
+    note: "The eight provinces listed in the notice add up to this total, so it covers the Democratic Republic of the Congo only"
+  - report_id: who_don:2026-DON636
+    field: deaths
+    action: confirm
+    value: 6710
+    scope: [COD]
+    data_as_of: "2026-12-15"
+    reviewed: "2026-12-26"
+    note: "Democratic Republic of the Congo only, as for the cases"
+  - report_id: who_don:2026-DON612
+    field: cases
+    country: UGA
+    action: correct
+    value: 20
+    case_definition: confirmed
+    data_as_of: "2026-07-02"
+    quote: "As of 2 July, Uganda has reported 20 confirmed cases including two deaths, as well as one probable case who has died."
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON613
+    field: deaths
+    country: UGA
+    action: correct
+    value: 2
+    quote: "A total of 830 deaths has been reported, including two in Uganda."
+    reviewed: "2026-12-26"
+    note: "The program had given Uganda the total for all countries"
+  - report_id: who_don:2026-DON614
+    field: cases
+    country: UGA
+    action: correct
+    value: 20
+    case_definition: confirmed
+    quote: "Cumulatively, 3626 confirmed cases have been reported: 3605 in the Democratic Republic of the Congo (including two cases diagnosed in the Democratic Republic of the Congo and subsequently treated in Germany), 20 in Uganda and one in France."
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON614
+    field: deaths
+    country: UGA
+    action: correct
+    value: 2
+    quote: "A total of 1589 deaths have been reported, including two in Uganda."
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON617
+    field: cases
+    country: UGA
+    action: correct
+    value: 20
+    case_definition: confirmed
+    data_as_of: "2026-09-07"
+    quote: &don617 "As of 7 September 2026, a cumulative total of 6778 confirmed cases has been reported: 6757 in the Democratic Republic of the Congo (including two cases diagnosed in the Democratic Republic of the Congo and subsequently treated in Germany), 20 cases in Uganda and one case in France."
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON617
+    field: deaths
+    country: UGA
+    action: correct
+    value: 2
+    data_as_of: "2026-09-07"
+    quote: "Overall, 3269 deaths have been reported, including two in Uganda."
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON617
+    field: cases
+    country: FRA
+    action: correct
+    value: 1
+    case_definition: confirmed
+    data_as_of: "2026-09-07"
+    quote: *don617
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON630
+    field: cases
+    country: KEN
+    action: correct
+    value: 9
+    case_definition: confirmed
+    data_as_of: "2026-11-17"
+    quote: &don630 "As of 17 November 2026, the cumulative confirmed cases reported in Kenya are nine, including two deaths, with a crude CFR of 22.2%."
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON630
+    field: deaths
+    country: KEN
+    action: correct
+    value: 2
+    data_as_of: "2026-11-17"
+    quote: *don630
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON625
+    field: cases
+    country: NGA
+    action: correct
+    value: 1
+    case_definition: confirmed
+    data_as_of: "2026-10-20"
+    quote: "On 20 October 2026, Nigeria reported one laboratory-confirmed imported case of BVD in the Federal Capital Territory Abuja."
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON631
+    field: cases
+    action: correct
+    value: 327086
+    case_definition: notified
+    quote: "During the same period, 327 086 chikungunya cases, including 83 660 confirmed cases and 98 deaths, were reported from 38 countries and territories."
+    data_as_of: "2026-09-30"
+    reviewed: "2026-12-26"
+    note: "The program had read the dengue total in the sentence before, which also gives the period: 1 January to 30 September 2026"
+  - report_id: who_don:2026-DON631
+    field: deaths
+    action: correct
+    value: 98
+    quote: "During the same period, 327 086 chikungunya cases, including 83 660 confirmed cases and 98 deaths, were reported from 38 countries and territories."
+    data_as_of: "2026-09-30"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON634
+    field: cases
+    action: correct
+    value: 7
+    case_definition: confirmed
+    quote: "Between 7 and 17 December 2026, the National International Health Regulations (IHR) Focal Point of India notified WHO of seven laboratory-confirmed cases of NiV infection, including five deaths, in Jagtial and Karimnagar districts, Telangana State."
+    data_as_of: "2026-12-17"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON634
+    field: deaths
+    action: correct
+    value: 5
+    quote: "Between 7 and 17 December 2026, the National International Health Regulations (IHR) Focal Point of India notified WHO of seven laboratory-confirmed cases of NiV infection, including five deaths, in Jagtial and Karimnagar districts, Telangana State."
+    data_as_of: "2026-12-17"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON638
+    field: cases
+    action: correct
+    value: 3
+    case_definition: confirmed
+    quote: "On 18 December 2026, the National Disease Control and Prevention Administration of China notified WHO of three laboratory-confirmed MERS-CoV cases, including one death, in Urumqi, Xinjiang."
+    data_as_of: "2026-12-18"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON638
+    field: deaths
+    action: correct
+    value: 1
+    quote: "On 18 December 2026, the National Disease Control and Prevention Administration of China notified WHO of three laboratory-confirmed MERS-CoV cases, including one death, in Urumqi, Xinjiang."
+    data_as_of: "2026-12-18"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON611
+    field: cases
+    action: correct
+    value: 13
+    case_definition: notified
+    quote: "As of 2 July, a total of 13 cases (12 confirmed and one probable case), including three deaths (two confirmed and one probable), have been reported globally linked to the cruise ship."
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON611
+    field: deaths
+    action: correct
+    value: 3
+    quote: "As of 2 July, a total of 13 cases (12 confirmed and one probable case), including three deaths (two confirmed and one probable), have been reported globally linked to the cruise ship."
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON629
+    field: cases
+    action: correct
+    value: 3
+    case_definition: confirmed
+    quote: "Between 16 October and 4 November 2026, the United States of America, through its International Health Regulations (IHR) National Focal Point, notified WHO of three laboratory-confirmed human infections with influenza A(H5) virus in Washington State."
+    data_as_of: "2026-11-04"
+    reviewed: "2026-12-26"
+    note: "The program had read the national total since 2024"
+  - report_id: who_don:2026-DON629
+    field: deaths
+    action: correct
+    value: 1
+    quote: "On 4 November 2026, two additional laboratory-confirmed human infections in the same state, including one fatal case, were notified to WHO."
+    data_as_of: "2026-11-04"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON637
+    field: cases
+    action: confirm
+    value: 164
+    reviewed: "2026-12-26"
+    note: "Ten countries in the WHO African Region since 1 January 2026"
+  - report_id: who_don:2026-DON637
+    field: deaths
+    action: confirm
+    value: 43
+    reviewed: "2026-12-26"
+    note: "At least 43"
+
+  # The earlier notices of the Ebola outbreak, so that its timeline can be drawn. Every total is for the Democratic
+  # Republic of the Congo: suspected cases until 29 May 2026, confirmed cases after that.
+  - report_id: who_don:2026-DON602
+    field: cases
+    action: confirm
+    value: 246
+    scope: [COD]
+    data_as_of: "2026-05-15"
+    reviewed: "2026-12-26"
+    note: "The three health zones named are in the Democratic Republic of the Congo"
+  - report_id: who_don:2026-DON602
+    field: deaths
+    action: confirm
+    value: 80
+    scope: [COD]
+    data_as_of: "2026-05-15"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON603
+    field: cases
+    action: confirm
+    value: 746
+    scope: [COD]
+    data_as_of: "2026-05-21"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON603
+    field: deaths
+    action: confirm
+    value: 176
+    scope: [COD]
+    data_as_of: "2026-05-21"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON605
+    field: cases
+    action: confirm
+    value: 906
+    scope: [COD]
+    data_as_of: "2026-05-27"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON605
+    field: deaths
+    action: confirm
+    value: 223
+    scope: [COD]
+    data_as_of: "2026-05-27"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON606
+    field: cases
+    action: confirm
+    value: 515
+    scope: [COD]
+    data_as_of: "2026-06-06"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON606
+    field: deaths
+    action: confirm
+    value: 91
+    scope: [COD]
+    data_as_of: "2026-06-06"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON607
+    field: cases
+    action: confirm
+    value: 676
+    scope: [COD]
+    data_as_of: "2026-06-10"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON607
+    field: deaths
+    action: confirm
+    value: 136
+    scope: [COD]
+    data_as_of: "2026-06-10"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON608
+    field: cases
+    action: confirm
+    value: 896
+    scope: [COD]
+    data_as_of: "2026-06-17"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON608
+    field: deaths
+    action: confirm
+    value: 232
+    scope: [COD]
+    data_as_of: "2026-06-17"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON612
+    field: cases
+    action: confirm
+    value: 1460
+    scope: [COD]
+    data_as_of: "2026-07-01"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON612
+    field: deaths
+    action: confirm
+    value: 452
+    scope: [COD]
+    data_as_of: "2026-07-01"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON613
+    field: cases
+    action: confirm
+    value: 2124
+    scope: [COD]
+    data_as_of: "2026-07-15"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON613
+    field: deaths
+    action: confirm
+    value: 828
+    scope: [COD]
+    data_as_of: "2026-07-15"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON614
+    field: cases
+    action: confirm
+    value: 3605
+    scope: [COD]
+    data_as_of: "2026-07-30"
+    reviewed: "2026-12-26"
+    note: "The notice gives 3605 for the Democratic Republic of the Congo and 3626 for all countries"
+  - report_id: who_don:2026-DON614
+    field: deaths
+    action: confirm
+    value: 1587
+    scope: [COD]
+    data_as_of: "2026-07-30"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON615
+    field: cases
+    action: confirm
+    value: 4665
+    scope: [COD]
+    data_as_of: "2026-08-12"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON615
+    field: deaths
+    action: confirm
+    value: 2184
+    scope: [COD]
+    data_as_of: "2026-08-12"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON616
+    field: cases
+    action: confirm
+    value: 5794
+    scope: [COD]
+    data_as_of: "2026-08-26"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON616
+    field: deaths
+    action: confirm
+    value: 2786
+    scope: [COD]
+    data_as_of: "2026-08-26"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON617
+    field: cases
+    action: confirm
+    value: 6757
+    scope: [COD]
+    data_as_of: "2026-09-07"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON617
+    field: deaths
+    action: confirm
+    value: 3267
+    scope: [COD]
+    data_as_of: "2026-09-07"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON621
+    field: cases
+    action: confirm
+    value: 7890
+    scope: [COD]
+    data_as_of: "2026-09-23"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON621
+    field: deaths
+    action: confirm
+    value: 3799
+    scope: [COD]
+    data_as_of: "2026-09-23"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON619
+    field: cases
+    action: confirm
+    value: 8728
+    scope: [COD]
+    data_as_of: "2026-10-06"
+    reviewed: "2026-12-26"
+    note: "The notice also says 775 cases were added since the previous notice; the two totals differ by 838. Both are WHO figures"
+  - report_id: who_don:2026-DON619
+    field: deaths
+    action: confirm
+    value: 4205
+    scope: [COD]
+    data_as_of: "2026-10-06"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON622
+    field: cases
+    action: confirm
+    value: 9704
+    scope: [COD]
+    data_as_of: "2026-10-20"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON622
+    field: deaths
+    action: confirm
+    value: 4687
+    scope: [COD]
+    data_as_of: "2026-10-20"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON625
+    field: cases
+    action: confirm
+    value: 10668
+    scope: [COD]
+    data_as_of: "2026-11-03"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON625
+    field: deaths
+    action: confirm
+    value: 5198
+    scope: [COD]
+    data_as_of: "2026-11-03"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON630
+    field: cases
+    action: confirm
+    value: 11613
+    scope: [COD]
+    data_as_of: "2026-11-17"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON630
+    field: deaths
+    action: confirm
+    value: 5678
+    scope: [COD]
+    data_as_of: "2026-11-17"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON632
+    field: cases
+    action: confirm
+    value: 12550
+    scope: [COD]
+    data_as_of: "2026-12-02"
+    reviewed: "2026-12-26"
+  - report_id: who_don:2026-DON632
+    field: deaths
+    action: confirm
+    value: 6209
+    scope: [COD]
+    data_as_of: "2026-12-02"
+    reviewed: "2026-12-26"

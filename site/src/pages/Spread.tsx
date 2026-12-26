@@ -21,7 +21,7 @@ import { loadReporting, reportingText } from '../components/ReportingHealth';
 import { SourceChip, useApp } from '../components/SourceChip';
 import { FitMap } from '../components/StaticMap';
 
-interface Report { report_id: string; source_id: string; title: string; url: string; published: string; fetch_id: string; countries: string[]; broad?: boolean; counts?: { cases?: { quote: string; case_definition: string }; deaths?: { quote: string } }; route_quotes?: string[]; onset_quotes?: string[] }
+interface Report { report_id: string; source_id: string; title: string; url: string; published: string; fetch_id: string; countries: string[]; broad?: boolean; counts?: { cases?: { quote: string; sentence?: string; case_definition: string }; deaths?: { quote: string } }; route_quotes?: string[]; onset_quotes?: string[] }
 interface Loc { iso3: string; precision: string; lon: number | null; lat: number | null; name: string; report_id?: string; note?: string }
 
 const SHOWN = '#8f7fc0'; const NEWEST = '#451c7e'; const ADJ = 'url(#fm-adj)';
@@ -132,7 +132,7 @@ function Explorer({ id }: { id: string }) {
   const rings = regions.filter((l) => !l.report_id || !byId[l.report_id] || byId[l.report_id].published <= now)
     .map((l, i) => ({ id: l.name + i, lon: l.lon as number, lat: l.lat as number, solid: l.precision === 'point', label: `${l.name}, ${placeName(core, l.iso3)} · ${t('precision.' + l.precision)}${l.note ? ' · ' + l.note : ''}` }));
   // The count shown is the latest one a notice had stated by this date, in the notice's own words.
-  const stated = reports.filter((r) => r.published <= now && r.counts?.cases && !e.counts_suppressed).pop();
+  const stated = reports.filter((r) => r.published <= now && r.counts?.cases).pop();
   const reporting = (c: string) => (rep.data ? reportingText(rep.data, c) : null);
 
   // Sequence: one entry per notice that was the first to name at least one country.
@@ -242,8 +242,7 @@ function Explorer({ id }: { id: string }) {
           {regions.some((l) => l.precision === 'point') && <li>● {t('spread.legendPoint')}</li>}
         </ul>
         <p class="small" data-testid="spread-count">
-          {e.counts_suppressed ? t('spread.countSuppressed')
-            : stated ? <>{t('spread.statedBy', { date: date(stated.published) })} <q class="quote" lang="en">{stated.counts!.cases!.quote}</q> <span class="muted">({t('def.' + stated.counts!.cases!.case_definition)} · {t('event.auto')} · <Ext url={stated.url}>{t('event.originalNotice')}</Ext>)</span></>
+          {stated ? <>{t('spread.statedBy', { date: date(stated.published) })} <q class="quote" lang="en">{stated.counts!.cases!.sentence ?? stated.counts!.cases!.quote}</q> <span class="muted">({t('def.' + stated.counts!.cases!.case_definition)} · <Ext url={stated.url}>{t('event.originalNotice')}</Ext>)</span></>
               : t('spread.noCountYet')}
         </p>
         <p class="small muted">{t('spread.mapNote')}</p>
@@ -280,7 +279,7 @@ function Explorer({ id }: { id: string }) {
                   ? <div class="small">{t('spread.routeSays')} {g.r.route_quotes!.slice(0, 3).map((q, i) => <q key={i} class="quote" style={{ display: 'block', margin: '3px 0' }}>{q}</q>)}</div>
                   : <div class="small muted">{t('spread.noRoute')}</div>}
                 {(g.r.onset_quotes?.length ?? 0) > 0 && <div class="small">{t('spread.onsetSays')} {g.r.onset_quotes!.slice(0, 2).map((q, i) => <q key={i} class="quote" style={{ display: 'block', margin: '3px 0' }}>{q}</q>)}</div>}
-                {g.r.countries.length === 1 && g.r.counts?.cases && !e.counts_suppressed && <div class="small muted">{t('outbreak.stated')} <q class="quote" lang="en">{g.r.counts.cases.quote}</q></div>}
+                {g.r.countries.length === 1 && g.r.counts?.cases && <div class="small muted">{t('outbreak.stated')} <q class="quote" lang="en">{g.r.counts.cases.quote}</q></div>}
               </li>
             );
           })}

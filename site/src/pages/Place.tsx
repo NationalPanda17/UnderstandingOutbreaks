@@ -79,8 +79,9 @@ export function Place({ iso3 }: { iso3: string }) {
   const from = route.params.get('from'); const to = route.params.get('to');
 
   const events = useAsync(() => getJSON<{ events: EventIdx[] }>('events/index.json'), []);
-  const flags = useAsync(() => (disease ? getOptional<{ flags: Flag[] }>(`flags/${disease}.json`) : Promise.resolve(null)), [disease]);
-  const rec = useAsync(() => (disease ? getOptional<any>(`reconcile/${disease}.json`) : Promise.resolve(null)), [disease]);
+  const old = !!route.snapshot && route.snapshot !== core.manifest.snapshot_id;   // flags and source comparisons exist for the latest data only
+  const flags = useAsync(() => (disease && !old ? getOptional<{ flags: Flag[] }>(`flags/${disease}.json`) : Promise.resolve(null)), [disease, old]);
+  const rec = useAsync(() => (disease && !old ? getOptional<any>(`reconcile/${disease}.json`) : Promise.resolve(null)), [disease, old]);
   const revs = useAsync(() => (disease ? loadRevisions(disease, iso3) : Promise.resolve(null)), [disease, iso3]);
   const neigh = useAsync(async () => {
     if (!disease || !place) return [];
@@ -250,6 +251,7 @@ export function Place({ iso3 }: { iso3: string }) {
 
       <section class="card">
         <h2>{t('place.events', { name })}</h2>
+        {old && <p class="notice" role="note">{t('pin.listLatest')}</p>}
         <FeedLink kind="place" id={iso3} name={name} />
         {!myEvents.length && <p class="muted">{t('place.noEvents')}</p>}
         <ul class="list">{myEvents.slice(0, 10).map((e) => <EventRow key={e.event_id} e={e} />)}</ul>

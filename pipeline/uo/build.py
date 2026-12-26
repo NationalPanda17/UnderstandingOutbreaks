@@ -20,7 +20,7 @@ import traceback
 
 import pandas as pd
 
-from . import checks, connectors, events as ev, publish, reference, signals, subnational, timeseries as ts
+from . import checks, connectors, events as ev, publish, reference, reviews as reviews_mod, signals, subnational, timeseries as ts
 from .core import (http_get, CADENCE_DAYS, CONFIG, DATA_OUT, R2_OUT, STATE, Fetch, PipelineError, SchemaChange, iso, load_datasets,
                    load_diseases, load_registry, load_site, load_yaml, read_json, record_issue, utcnow, write_json)
 
@@ -156,7 +156,7 @@ def run(offline: bool = False, now: dt.datetime | None = None) -> dict:
     rb = lambda k: open(ref_fetches[k].raw_path, "rb").read()  # noqa: E731
     countryinfo = reference.parse_countryinfo(rb("geonames_countryinfo"))
     population = reference.parse_worldbank_population(rb("worldbank_population"))
-    boundaries = reference.parse_natural_earth(rb("ne_admin0_50m"))
+    boundaries = reference.parse_natural_earth(rb("ne_admin0_50m"), units=rb("ne_map_units_50m"), disputed=rb("ne_disputed_50m"), policy=load_yaml(CONFIG / "boundary_policy.yaml"))
     places = reference.build_places(countryinfo, population, boundaries)
     ref = reference.build_ref(places)
     gazetteer = reference.build_gazetteer(places, reference.parse_admin1(rb("geonames_admin1")),
@@ -393,6 +393,10 @@ def build_events(registry, diseases_doc, places, gazetteer, offline, now, status
     status_reviews, unreadable = checks.read_status_reviews(CONFIG / "status_reviews.yaml")
     held, bad_reviews = checks.hold_doubtful_closures(events, history, status_reviews)
     bad_reviews = unreadable + bad_reviews
+    country_entries, bad_country = reviews_mod.read_review_list(CONFIG / "status_reviews.yaml", "countries")
+    statements, bad_statements = reviews_mod.read_review_list(CONFIG / "who_statements.yaml", "statements")
+    bad_reviews += bad_country + reviews_mod.apply_country_status(events, reports, country_entries)
+    bad_reviews += bad_statements + reviews_mod.apply_statements(events, reports, statements)
     if held:
         record_issue("held-change", "Outbreak endings held for review",
                      "These outbreaks would now be shown as declared over, but their case counts were still rising. They stay open "
@@ -401,10 +405,23 @@ def build_events(registry, diseases_doc, places, gazetteer, offline, now, status
     doubts = checks.inconsistent_events(events) + checks.unplaced_titles(reports)
     if doubts or bad_reviews:
         record_issue("event-check", "Outbreak notices that need a look",
-                     "The place of these notices or events is unclear, or a review in `config/status_reviews.yaml` could not be applied. "
+                     "The place of these notices or events is unclear, or a review in `config/status_reviews.yaml` or `config/who_statements.yaml` could not be applied. "
                      "Nothing was changed automatically:\n\n" + "\n".join(f"- {d}" for d in doubts + bad_reviews), dedupe_key="event-checks")
+    # Readings nobody has checked are on no page. The full list stays in private state for scripts/count_review_queue.py;
+    # those of outbreaks still being reported also open one issue, because their pages show a sentence instead of a figure.
+    write_json(STATE / "count_review_queue.json", {"events": [
+        {"event_id": e["event_id"], "active": e["rank"]["active"], "reports": [
+            {k: r.get(k) for k in ("report_id", "title", "url", "published", "countries", "table_images", "unchecked")} for r in e["reports"]]} for e in events]}, compact=False)
+    unchecked = [(e, r, u) for e in events if e["rank"]["active"] for r in e["reports"][-1:] for u in r["unchecked"]]
+    if unchecked:
+        record_issue("count-check", "Counts in notices, waiting for a check",
+                     "The program read these figures in the newest notice of an outbreak that is still being reported. The site shows the sentence, not the number, until "
+                     "a person confirms or corrects it. Open each notice, compare, and copy the entry into `config/count_reviews.yaml`. "
+                     "In an audit of all readings, more than a third were wrong, so expect to correct some:\n\n"
+                     + "\n\n".join(f"- [{r['title']}]({r['url']}) ({r['published']}): “{u['quote']}”" + (f" Look twice: {', '.join(u['hold'])}." if u["hold"] else "")
+                                   + "\n\n```yaml\n" + ev.review_entry(r["report_id"], u) + "\n```" for e, r, u in unchecked), dedupe_key="count-checks")
     # Case counts that a notice writes as a word are listed for a person, never published by the program.
-    waiting = [(e, r, suggested[r["report_id"]]) for e in events if e["rank"]["active"] and not e["cases"] for r in e["reports"] if suggested.get(r["report_id"])]
+    waiting = [(e, r, suggested[r["report_id"]]) for e in events if e["rank"]["active"] and not e["cases"] and not e["counts_withheld"].get("cases") for r in e["reports"] if suggested.get(r["report_id"])]
     if waiting:
         record_issue("count-suggestion", "Case counts written as words, waiting for a check",
                      "These notices state a small number of cases in words. The site shows no count for them. Open each notice, compare, and copy the entry into "

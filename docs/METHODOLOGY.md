@@ -145,11 +145,19 @@ the larger value. Nothing is averaged or merged, and derived series are not comp
 
 ## Comparing world totals
 
-A world total moves when disease activity changes and also when more or fewer countries report. `same_places` v1 gives the
+A world total moves when disease activity changes and also when more or fewer countries report. `same_places` v2 gives the
 headline period beside the period before and the same period a year earlier, adding up only the countries that reported
-both. It is left out when these countries make up less than 90% of either full total. The "same countries" line
+both. It is always given, with the share of each full total that these countries make up, because a comparison that covers half of
+a total has to be read as one. The "same countries" line
 (`constant_panel_total` v1) keeps to countries that reported at least 90% of the complete periods shown. A period that one
 of them missed looks lower, so the number that reported is published with it.
+
+## Zeros that may be missing reports
+
+`unconfirmed_zero` v1. Some monthly and weekly figures are the difference between two running totals. When a country has not
+reported, the total stays the same and the difference is zero, which looks like "no cases". A zero is marked unconfirmed when the
+country reported in at least four of the six periods before, usually with cases, and 20 cases or more together. It stays zero in every total, is counted apart from other
+zeros, and is named on the disease page.
 
 ## Automated signal flags
 
@@ -213,8 +221,17 @@ flagged up to about 4 in 100 periods, so a single flag means little. "Recent" fl
   one that lists more than ten countries, never joins an event of named countries. A "multi-country" notice joins only
   an event that covers several. Event ids persist between runs. An id names a place, so when an event is split the
   part in that place keeps it, and otherwise the old address leads to the event the page was about.
-- **Counts** (`regex_count_extraction` v1): the first stated case and death counts in the notice text, with the exact
-  quoted phrase (at most 14 words) and the stated definition. Words are never converted to numbers.
+- **Counts** (`regex_count_extraction` v2, `single_country_sentence_count` v1, `count_review_gate` v1): a program reads the first stated case
+  and death counts, with the sentence and the definition. A reading is published as a number only when a person has confirmed or
+  corrected it in `config/count_reviews.yaml`. Until then the page gives the sentence. A reviewed figure states the countries it
+  covers (`scope`) and the day it refers to (`data_as_of`).
+- **Cases newly reported** (`checked_total_difference` v1): the difference between two checked totals with the same definition, the same countries and a
+  stated day each. It counts reports, not onsets, and is not given where one of these differs.
+- **What WHO says** (`who_statement_review` v1): up to three sentences per outbreak, on risk, emergency status and travel, copied unchanged
+  from WHO notices by a person into `config/who_statements.yaml`. A sentence that is not in its notice word for word is left out and reported.
+- **State per country** (`country_status_review` v1): ongoing, waiting period, imported cases only, declared over, or not read, entered by
+  a person with its sentence in `config/status_reviews.yaml`. The event as a whole is
+  ongoing while an entry quoted from its newest notice says so for one country; after a newer notice it is "reported" until a person has read that one.
 - **What happened** (`first_statement_quote` v1): one unchanged sentence from one of the three newest notices, the first
   that says something about cases, deaths, transmission or an outbreak and names the disease or gives a count. Sentences
   that name another disease or only other countries, lean on the sentence before, or are longer than 280 characters, about an
@@ -241,7 +258,8 @@ flagged up to about 4 in 100 periods, so a single flag means little. "Recent" fl
 
 ## Geocoding and precision
 
-`gazetteer_match` v2, offline only. Countries come from the notice title (or a feed's country list), matched
+`gazetteer_match` v3, offline only. The longest name is matched first and then taken out of the text, so "San Miguel de Tucumán" is not
+also read as "San Miguel". Countries come from the notice title (or a feed's country list), matched
 longest-name-first. A region or district is added when the notice calls it one, alone or in a list ("Ituri and Tshopo provinces",
 "districts of A and B", "eight provinces: A, B and C"), and its name fits exactly one place of the countries concerned; a city of
 100,000 or more when written as "city of X" or "X city". Sentences about an earlier year, another outbreak, or where a disease
@@ -295,7 +313,28 @@ first-level region, for the countries where OpenDengue reports at that level.
 - **Counts, not rates, on yearly maps.** Weekly maps use rates where an official regional population is recorded (see below).
 - **Not done.** Second-level (district, municipality) records are not added up into regions.
 - **Boundaries** are simplified (outline thinning at 0.01 degrees, three decimal places, islets below about 4 km²
-  dropped unless they are a region's only polygon). They are approximate and imply no position on any territory.
+  dropped unless they are a region's only polygon). They are approximate.
+
+## Country boundaries
+
+`un_boundary_conventions` v1. Maps follow the conventions of United Nations maps. The United Nations' own boundary files may not be republished as open
+data, so this site redraws the public-domain shapes of Natural Earth 1:50m by the list in `config/boundary_policy.yaml`. Each area was compared
+with the boundary service of the World Health Organization on 26 December 2026. The maps are this site's own; the United Nations has not approved
+them, and they imply no opinion on the legal status of any territory.
+
+- Crimea is drawn in Ukraine, the Golan Heights in Syria, Northern Cyprus in Cyprus, Somaliland in Somalia, and Western Sahara in one piece.
+- Jammu and Kashmir, Aksai Chin and Abyei belong to no country: grey, with a dashed outline and no figure. National totals can still include them.
+- Western Sahara, Arunachal Pradesh, the Ilemi Triangle and Kosovo get a dashed outline.
+- Kosovo, Taiwan, Hong Kong and Macao are drawn apart, unlike on WHO's maps, because some sources report them separately. Coloured as part of Serbia
+  or China they would show a figure that is not theirs.
+- The Hala'ib Triangle and Bir Tawil are not marked, because Natural Earth's file has no shape for them.
+- Regional maps show regions as sources report them, with the same dashed areas on top.
+
+Shapes are grouped by country code before a label point is
+chosen, and that point always lies inside the country's largest part. Overseas regions with their own code (French Guiana, Réunion,
+Mayotte, Guadeloupe, Martinique) have their own shapes and never take the colour of the country they belong to. The dashed areas are published in `disputed.geojson`.
+Water is neutral grey, because a blue sea looks like a class of the colour scale. White stripes mark an influenza percentage based on fewer than 100
+samples (below 50 over four weeks, or 20 in one week, none is given). Events without a position are named under the map.
 
 ## Weekly regional maps, spread and clusters
 
@@ -408,7 +447,7 @@ exclude incomplete periods; user overlays are labelled and left out of data expo
 ## Data quality page
 
 Built from pipeline outputs: last successful fetch, cadence, latest period and its age, completeness (share of
-ever-reporting places present in the most recent complete periods), revision rate, lag, link-check status, license.
+ever-reporting places present in the most recent complete periods, calculated on the series that the site shows, which is named), revision rate, lag, link-check status, license.
 A source is stale when its latest period is older than twice its cadence plus 14 days.
 
 ## Simulation engine

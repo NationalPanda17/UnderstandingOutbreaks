@@ -2,7 +2,7 @@
  *
  * Rule: no export leaves the site without provenance. Mixed-source tables keep per-row source_id and source_url.
  */
-import { SITE, absoluteUrl } from './app';
+import { SITE, absoluteUrl, pinSupport } from './app';
 import { snapLabel } from './i18n';
 import { markSvg } from './theme';
 import type { Core } from './data';
@@ -133,10 +133,16 @@ export function caption(core: Core, prov: Prov, title: string, subtitle?: string
 /** The one caveat that should travel with every chart of reported numbers, including when it is screenshotted. */
 export const CAVEAT = 'Reported numbers arrive late, miss cases that were never tested or reported, and use definitions that differ between sources.';
 
-/** Address of exactly this view, pinned to the snapshot it was drawn from, so the numbers cannot change under a citation. */
+/** Whether the page at this address can be rebuilt as it was at a snapshot. */
+export const canPin = (pathname: string, search = '') => {
+  const p = pathname.split('/').filter(Boolean);
+  return pinSupport(p[0] === 'embed' ? p : p.slice(1), new URLSearchParams(search)) !== 'latest';
+};
+
+/** Address of this view: pinned to the snapshot it was drawn from where the page can be rebuilt, plain where it cannot. */
 export function pinnedUrl(snapshotId: string): string {
   const u = new URL(window.location.href);
-  u.searchParams.set('snapshot', snapshotId);
+  if (canPin(u.pathname, u.search)) u.searchParams.set('snapshot', snapshotId); else u.searchParams.delete('snapshot');
   u.hash = '';
   return u.toString();
 }
@@ -154,7 +160,8 @@ export function citeText(core: Core, prov: Prov, title: string, subtitle?: strin
       : `${title}${subtitle ? ' (' + subtitle + ')' : ''}.${prov.asOf ? ' ' + asOfText(prov) + '.' : ''}`,
     `${sim ? 'Illustrative simulation: not a forecast, not fitted to data. References' : 'Source'}: ${src}${prov.origin === 'site-derived' ? `; calculated by ${SITE.name}` : ''}. Via ${SITE.name} (${SITE.shortUrl}).${lic ? ' License: ' + lic + '.' : ''}`,
     sim ? '' : CAVEAT,
-    `Link to exactly this version (data of ${snapLabel(prov.snapshotId)}): ${citeUrl(prov.snapshotId, url)}`,
+    /[?&]snapshot=/.test(citeUrl(prov.snapshotId, url)) ? `Link to this page as of the data of ${snapLabel(prov.snapshotId)}: ${citeUrl(prov.snapshotId, url)}`
+      : `From the data of ${snapLabel(prov.snapshotId)}. The page always shows the latest data: ${citeUrl(prov.snapshotId, url)}`,
   ].filter(Boolean).join('\n');
 }
 
@@ -162,7 +169,7 @@ export function citeText(core: Core, prov: Prov, title: string, subtitle?: strin
 export function citeUrl(snapshotId: string, url?: string): string {
   if (!url) return pinnedUrl(snapshotId);
   const u = new URL(url, window.location.origin);
-  u.searchParams.set('snapshot', snapshotId);
+  if (canPin(u.pathname, u.search)) u.searchParams.set('snapshot', snapshotId);
   return absoluteUrl(u.pathname + u.search);
 }
 
@@ -186,7 +193,7 @@ function wrap(text: string, max: number): string[] {
 }
 
 /** One entry of the key drawn into a downloaded image. The charts and maps on the page show theirs beside the picture. */
-export interface KeyEntry { label: string; color?: string; dash?: string; kind: 'line' | 'box' | 'hatch' | 'pending' | 'dot' }
+export interface KeyEntry { label: string; color?: string; dash?: string; kind: 'line' | 'box' | 'hatch' | 'pending' | 'dot' | 'few' }
 
 function keyRows(entries: KeyEntry[], width: number): { entry: KeyEntry; x: number; row: number }[] {
   let x = 0; let row = 0;
@@ -202,6 +209,7 @@ function keySwatch(e: KeyEntry, x: number, y: number): string {
   if (e.kind === 'dot') return `<circle cx="${x + 13}" cy="${y - 4}" r="5" fill="${e.color}"/>`;
   const box = (fill: string, inner = '') => `<rect x="${x + 4}" y="${y - 11}" width="20" height="13" fill="${fill}" stroke="#8fa1a5" stroke-width="0.8"/>${inner}`;
   if (e.kind === 'hatch') return box('#f4f4f4', `<path d="M${x + 4},${y - 3} l8,-8 M${x + 8},${y + 2} l13,-13 M${x + 16},${y + 2} l8,-8" stroke="#bdbdbd" stroke-width="1.6"/>`);
+  if (e.kind === 'few') return box(e.color ?? '#7fcdbb', `<path d="M${x + 4},${y - 3} l8,-8 M${x + 8},${y + 2} l13,-13 M${x + 16},${y + 2} l8,-8" stroke="#fff" stroke-width="1.6"/>`);
   if (e.kind === 'pending') return box('#fbf6e6', [8, 14, 20].map((dx) => `<circle cx="${x + dx}" cy="${y - 4.5}" r="1.2" fill="#b89b3c"/>`).join(''));
   return box(e.color ?? '#fff');
 }

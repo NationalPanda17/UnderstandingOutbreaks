@@ -19,7 +19,10 @@ HEADLINE_MAX_BEHIND = {"W": 4, "M": 2, "Y": 1}
 
 def cases_rising(event: dict) -> tuple[int, int] | None:
     """(previous, latest) case count when the newest notice with a count is clearly above the one before it."""
-    counts = [r["counts"]["cases"]["value"] for r in event["reports"] if (r.get("counts") or {}).get("cases")]
+    def read(r):   # checked or not: this only decides whether a person is asked
+        got = [(r.get("counts") or {}).get("cases")] + [u for u in r.get("unchecked", []) if u["field"] == "cases" and not u["country"]]
+        return next((c["value"] for c in got if c), None)
+    counts = [v for v in map(read, event["reports"]) if v is not None]
     if len(counts) < 2:
         return None
     a, b = counts[-2:]
@@ -27,17 +30,21 @@ def cases_rising(event: dict) -> tuple[int, int] | None:
 
 
 def read_status_reviews(path) -> tuple[list, list[str]]:
-    """(entries, problems) of the reviews file. A mistake in the file is reported and never stops an update."""
+    return read_review_list(path, "reviews")
+
+
+def read_review_list(path, key: str) -> tuple[list, list[str]]:
+    """(entries, problems) of one list in a reviews file. A mistake in the file is reported and never stops an update."""
     try:
         doc = load_yaml(path)
     except Exception as e:  # noqa: BLE001 - any unreadable file means the same: no reviews, and a person is told
         return [], [f"the file could not be read, so no review was applied ({type(e).__name__})"]
     if doc is None:
         return [], []
-    reviews = doc.get("reviews") if isinstance(doc, dict) else None
-    if reviews is None and isinstance(doc, dict) and "reviews" in doc:
+    reviews = doc.get(key) if isinstance(doc, dict) else None
+    if reviews is None and isinstance(doc, dict) and key in doc:
         return [], []
-    return (reviews, []) if isinstance(reviews, list) else ([], ["the file needs one list named `reviews`, so no review was applied"])
+    return (reviews, []) if isinstance(reviews, list) else ([], [f"the file needs one list named `{key}`, so no review was applied"])
 
 
 def hold_doubtful_closures(events: list[dict], history: dict, reviews: list[dict]) -> tuple[list[str], list[str]]:

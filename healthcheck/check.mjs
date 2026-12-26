@@ -9,6 +9,7 @@
 //
 // Exit code 0 = healthy, 1 = at least one check failed. A Markdown report is written to health-report.md.
 // It only reads the public site. It changes nothing.
+import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
@@ -133,6 +134,36 @@ await check('A page already opened still opens offline', async () => {
     await page.locator('[data-testid="offline-banner"]').waitFor({ timeout: 10000 });
   } finally { await ctx.setOffline(false); }
   return 'glossary opened with the network off, with the offline notice';
+});
+
+// Researchers load the files from scripts. Cloudflare can refuse a program's name (its "Browser Integrity Check") while
+// every browser still gets the file, so the names that pandas, R and the published example send are tried by themselves.
+await check('Data files load from Python and R', async () => {
+  const seen = [];
+  for (const ua of ['python-requests/2.32.3', 'understandingoutbreaks-example/1.0', 'libcurl/8.5.0 r-curl/5.2.1 httr2/1.0.0', 'R (4.4.1 x86_64-pc-linux-gnu)']) {
+    for (const path of ['/data/v1/sources.json', '/data/v1/bulk/events/events.parquet']) {
+      const r = await fetch(BASE + path, { headers: { 'User-Agent': ua, Range: 'bytes=0-99' } });
+      if (!r.ok) throw new Error(`${path} returned ${r.status} to "${ua}"`);
+      await r.arrayBuffer();
+    }
+    seen.push(ua.split('/')[0]);
+  }
+  return seen.join(', ');
+});
+
+await check('A data file that does not exist is an error', async () => {
+  const r = await fetch(`${BASE}/data/v1/ts/measles/XXX.json`, { headers: { 'User-Agent': 'understandingoutbreaks-example/1.0' } });
+  if (r.status !== 404) throw new Error(`returned ${r.status} (${r.headers.get('content-type')}) in place of 404`);
+  return '404';
+});
+
+// The example on the researchers page, copied from the page and run unchanged. Only where Python has pandas (UO_PYTHON).
+if (process.env.UO_PYTHON) await check('The published Python example runs unchanged', async () => {
+  await page.goto(`${BASE}/en/researchers`, { waitUntil: 'domcontentloaded' });
+  const code = await page.locator('pre', { hasText: 'import pandas' }).first().innerText({ timeout: 30000 });
+  const out = execFileSync(process.env.UO_PYTHON, ['-c', code], { timeout: 120000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  if (!/period/.test(out)) throw new Error('it printed no table');
+  return `${out.trim().split('\n').length} lines printed`;
 });
 
 await check(`Data was updated in the last ${MAX_DATA_AGE_DAYS} days`, async () => {

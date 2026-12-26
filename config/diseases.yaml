@@ -138,7 +138,7 @@ diseases:
      aliases: [crimean-congo haemorrhagic fever, crimean-congo hemorrhagic fever, cchf, crimean congo haemorrhagic fever]}
   - {id: rift_valley_fever, name: Rift Valley fever, icd11: "", mesh: D012295, data_type: events, aliases: [rift valley fever, rvf]}
   - {id: west_nile, name: West Nile virus infection, icd11: "", mesh: D014901, data_type: events, aliases: [west nile, west nile virus, west nile fever, west nile virus infection]}
-  - {id: hepatitis, name: Hepatitis (acute, outbreak reports), icd11: "", mesh: "", data_type: events,
+  - {id: hepatitis, name: "Hepatitis (acute, outbreak reports)", icd11: "", mesh: "", data_type: events,
      aliases: [hepatitis e, hepatitis a, acute hepatitis of unknown aetiology, severe acute hepatitis of unknown aetiology in children, severe acute hepatitis of unknown origin in children, acute hepatitis e, hepatitis e virus]}
   - {id: oropouche, name: Oropouche virus disease, icd11: "", mesh: "", data_type: events, aliases: [oropouche, oropouche virus disease, oropouche virus, oropouche fever]}
   - {id: hantavirus, name: Hantavirus disease, icd11: "", mesh: D018778, data_type: events, aliases: [hantavirus, hantavirus disease, hantavirus pulmonary syndrome, andes virus, hantavirus cardiopulmonary syndrome]}

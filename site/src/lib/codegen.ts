@@ -41,6 +41,7 @@ export function pythonCode(v: ViewSpec): string {
   L.push('# Requires: pip install pandas pyarrow (plus fsspec aiohttp to read over https)');
   L.push('import pandas as pd', '');
   L.push(`BASE = ${JSON.stringify(v.base)}`);
+  L.push('# The site refuses Python\'s default client name, so the request carries one of its own.', 'WEB = {"storage_options": {"User-Agent": "understandingoutbreaks-example/1.0"}} if BASE.startswith("http") else {}');
   L.push(`SNAPSHOT = ${JSON.stringify(v.snapshot)}`);
   L.push('SERIES = {  # series_id: population used for per-capita rates');
   for (const it of v.items) L.push(`    ${JSON.stringify(it.seriesId)}: ${it.population ?? 'None'},  # ${it.label}`);
@@ -51,7 +52,7 @@ export function pythonCode(v: ViewSpec): string {
     L.push('}');
   }
   L.push('');
-  L.push(`rev = pd.read_parquet(f"{BASE}/bulk/revisions/disease=${v.disease}/revisions.parquet")`);
+  L.push(`rev = pd.read_parquet(f"{BASE}/bulk/revisions/disease=${v.disease}/revisions.parquet", **WEB)`);
   L.push('rev = rev[(rev["snapshot_id"] <= SNAPSHOT) & rev["series_id"].isin(SERIES)]');
   L.push('# the value published at the snapshot = the last change at or before it');
   L.push('rev = rev.sort_values("snapshot_id", kind="stable").drop_duplicates(["series_id", "period"], keep="last").dropna(subset=["value"])');

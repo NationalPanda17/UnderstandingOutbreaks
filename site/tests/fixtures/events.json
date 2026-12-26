@@ -1,0 +1,1892 @@
+{
+ "ebola-cod-202605-69a17d": {
+  "event_id": "ebola-cod-202605-69a17d",
+  "disease": "ebola",
+  "name_in_source": "Ebola disease caused by Bundibugyo virus",
+  "pathogen": null,
+  "countries": [
+   "COD",
+   "UGA",
+   "KEN",
+   "NGA"
+  ],
+  "locations": [
+   {
+    "iso3": "COD",
+    "precision": "country",
+    "lon": 23.644,
+    "lat": -2.878,
+    "name": "Democratic Republic of the Congo",
+    "method": "gazetteer_match",
+    "method_version": "3",
+    "source_ids": [
+     "naturalearth",
+     "geonames"
+    ],
+    "gazetteer_ref": "country:COD",
+    "report_id": "who_don:2026-DON602"
+   },
+   {
+    "iso3": "UGA",
+    "precision": "country",
+    "lon": 32.37,
+    "lat": 1.276,
+    "name": "Uganda",
+    "method": "gazetteer_match",
+    "method_version": "3",
+    "source_ids": [
+     "naturalearth",
+     "geonames"
+    ],
+    "gazetteer_ref": "country:UGA",
+    "report_id": "who_don:2026-DON602"
+   },
+   {
+    "iso3": "KEN",
+    "precision": "country",
+    "lon": 37.796,
+    "lat": 0.599,
+    "name": "Kenya",
+    "method": "gazetteer_match",
+    "method_version": "3",
+    "source_ids": [
+     "naturalearth",
+     "geonames"
+    ],
+    "gazetteer_ref": "country:KEN",
+    "report_id": "who_don:2026-DON622"
+   },
+   {
+    "iso3": "NGA",
+    "precision": "country",
+    "lon": 8.089,
+    "lat": 9.594,
+    "name": "Nigeria",
+    "method": "gazetteer_match",
+    "method_version": "3",
+    "source_ids": [
+     "naturalearth",
+     "geonames"
+    ],
+    "gazetteer_ref": "country:NGA",
+    "report_id": "who_don:2026-DON622"
+   }
+  ],
+  "first_report": "2026-05-16",
+  "last_report": "2026-12-18",
+  "event_start_date": null,
+  "status": "ongoing",
+  "status_basis": "source-stated",
+  "status_quote": "Transmission remains sustained across several affected provinces",
+  "days_since_last_report": 8,
+  "countries_over": {
+   "NGA": {
+    "quote": "On 7 December 2026, Nigeria declared the end of its imported BVD outbreak after 42 consecutive days without a new confirmed case.",
+    "date": "2026-12-07",
+    "as_of": "2026-12-18",
+    "report_id": "who_don:2026-DON636",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON636"
+   }
+  },
+  "what": {
+   "quote": "As of 15 December 2026, a total of 13 392 confirmed cases, including 6710 deaths (crude case fatality ratio: 50.1%) and 3782 recoveries, had been reported across 69 health zones and 249 health areas in eight provinces.",
+   "published": "2026-12-18",
+   "report_id": "who_don:2026-DON636",
+   "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON636",
+   "source_id": "who_don",
+   "method": "first_statement_quote",
+   "method_version": "1"
+  },
+  "cases": {
+   "value": 13392,
+   "case_definition": "confirmed",
+   "quote": "As of 15 December 2026, a total of 13 392 confirmed cases, including 6710 deaths (crude case fatality ratio: 50.1%) and 3782 recoveries, had been reported across 69 health zones and 249 health areas in eight provinces.",
+   "sentence": "As of 15 December 2026, a total of 13 392 confirmed cases, including 6710 deaths (crude case fatality ratio: 50.1%) and 3782 recoveries, had been reported across 69 health zones and 249 health areas in eight provinces.",
+   "method": "regex_count_extraction",
+   "method_version": "2",
+   "review": {
+    "action": "confirmed",
+    "date": "2026-12-26",
+    "note": "The eight provinces listed in the notice add up to this total, so it covers the Democratic Republic of the Congo only"
+   },
+   "scope": [
+    "COD"
+   ],
+   "data_as_of": "2026-12-15",
+   "as_of": "2026-12-18",
+   "report_id": "who_don:2026-DON636",
+   "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON636"
+  },
+  "deaths": {
+   "value": 6710,
+   "quote": "As of 15 December 2026, a total of 13 392 confirmed cases, including 6710 deaths (crude case fatality ratio: 50.1%) and 3782 recoveries, had been reported across 69 health zones and 249 health areas in eight provinces.",
+   "sentence": "As of 15 December 2026, a total of 13 392 confirmed cases, including 6710 deaths (crude case fatality ratio: 50.1%) and 3782 recoveries, had been reported across 69 health zones and 249 health areas in eight provinces.",
+   "method": "regex_count_extraction",
+   "method_version": "2",
+   "review": {
+    "action": "confirmed",
+    "date": "2026-12-26",
+    "note": "Democratic Republic of the Congo only, as for the cases"
+   },
+   "scope": [
+    "COD"
+   ],
+   "data_as_of": "2026-12-15",
+   "as_of": "2026-12-18",
+   "report_id": "who_don:2026-DON636",
+   "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON636"
+  },
+  "counts_withheld": {},
+  "counts_suppressed": null,
+  "country_counts": {
+   "COD": {
+    "cases": {
+     "value": 13392,
+     "case_definition": "confirmed",
+     "quote": "As of 15 December 2026, a total of 13 392 confirmed cases, including 6710 deaths (crude case fatality ratio: 50.1%) and 3782 recoveries, had been reported across 69 health zones and 249 health areas in eight provinces.",
+     "sentence": "As of 15 December 2026, a total of 13 392 confirmed cases, including 6710 deaths (crude case fatality ratio: 50.1%) and 3782 recoveries, had been reported across 69 health zones and 249 health areas in eight provinces.",
+     "method": "regex_count_extraction",
+     "method_version": "2",
+     "review": {
+      "action": "confirmed",
+      "date": "2026-12-26",
+      "note": "The eight provinces listed in the notice add up to this total, so it covers the Democratic Republic of the Congo only"
+     },
+     "scope": [
+      "COD"
+     ],
+     "data_as_of": "2026-12-15",
+     "as_of": "2026-12-18",
+     "report_id": "who_don:2026-DON636",
+     "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON636"
+    },
+    "deaths": {
+     "value": 6710,
+     "quote": "As of 15 December 2026, a total of 13 392 confirmed cases, including 6710 deaths (crude case fatality ratio: 50.1%) and 3782 recoveries, had been reported across 69 health zones and 249 health areas in eight provinces.",
+     "sentence": "As of 15 December 2026, a total of 13 392 confirmed cases, including 6710 deaths (crude case fatality ratio: 50.1%) and 3782 recoveries, had been reported across 69 health zones and 249 health areas in eight provinces.",
+     "method": "regex_count_extraction",
+     "method_version": "2",
+     "review": {
+      "action": "confirmed",
+      "date": "2026-12-26",
+      "note": "Democratic Republic of the Congo only, as for the cases"
+     },
+     "scope": [
+      "COD"
+     ],
+     "data_as_of": "2026-12-15",
+     "as_of": "2026-12-18",
+     "report_id": "who_don:2026-DON636",
+     "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON636"
+    }
+   },
+   "UGA": {
+    "cases": {
+     "value": 20,
+     "quote": "As of 7 September 2026, a cumulative total of 6778 confirmed cases has been reported: 6757 in the Democratic Republic of the Congo (including two cases diagnosed in the Democratic Republic of the Congo and subsequently treated in Germany), 20 cases in Uganda and one case in France.",
+     "sentence": "As of 7 September 2026, a cumulative total of 6778 confirmed cases has been reported: 6757 in the Democratic Republic of the Congo (including two cases diagnosed in the Democratic Republic of the Congo and subsequently treated in Germany), 20 cases in Uganda and one case in France.",
+     "method": "human_review",
+     "method_version": "1",
+     "data_as_of": "2026-09-07",
+     "case_definition": "confirmed",
+     "review": {
+      "action": "added",
+      "date": "2026-12-26",
+      "note": ""
+     },
+     "as_of": "2026-09-10",
+     "report_id": "who_don:2026-DON617",
+     "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON617"
+    },
+    "deaths": {
+     "value": 2,
+     "quote": "Overall, 3269 deaths have been reported, including two in Uganda.",
+     "sentence": "Overall, 3269 deaths have been reported, including two in Uganda.",
+     "method": "human_review",
+     "method_version": "1",
+     "data_as_of": "2026-09-07",
+     "review": {
+      "action": "added",
+      "date": "2026-12-26",
+      "note": ""
+     },
+     "as_of": "2026-09-10",
+     "report_id": "who_don:2026-DON617",
+     "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON617"
+    }
+   },
+   "KEN": {
+    "cases": {
+     "value": 9,
+     "quote": "As of 17 November 2026, the cumulative confirmed cases reported in Kenya are nine, including two deaths, with a crude CFR of 22.2%.",
+     "sentence": "As of 17 November 2026, the cumulative confirmed cases reported in Kenya are nine, including two deaths, with a crude CFR of 22.2%.",
+     "method": "human_review",
+     "method_version": "1",
+     "data_as_of": "2026-11-17",
+     "case_definition": "confirmed",
+     "review": {
+      "action": "added",
+      "date": "2026-12-26",
+      "note": ""
+     },
+     "as_of": "2026-11-20",
+     "report_id": "who_don:2026-DON630",
+     "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON630"
+    },
+    "deaths": {
+     "value": 2,
+     "quote": "As of 17 November 2026, the cumulative confirmed cases reported in Kenya are nine, including two deaths, with a crude CFR of 22.2%.",
+     "sentence": "As of 17 November 2026, the cumulative confirmed cases reported in Kenya are nine, including two deaths, with a crude CFR of 22.2%.",
+     "method": "human_review",
+     "method_version": "1",
+     "data_as_of": "2026-11-17",
+     "review": {
+      "action": "added",
+      "date": "2026-12-26",
+      "note": ""
+     },
+     "as_of": "2026-11-20",
+     "report_id": "who_don:2026-DON630",
+     "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON630"
+    }
+   },
+   "NGA": {
+    "cases": {
+     "value": 1,
+     "quote": "On 20 October 2026, Nigeria reported one laboratory-confirmed imported case of BVD in the Federal Capital Territory Abuja.",
+     "sentence": "On 20 October 2026, Nigeria reported one laboratory-confirmed imported case of BVD in the Federal Capital Territory Abuja.",
+     "method": "human_review",
+     "method_version": "1",
+     "data_as_of": "2026-10-20",
+     "case_definition": "confirmed",
+     "review": {
+      "action": "added",
+      "date": "2026-12-26",
+      "note": ""
+     },
+     "as_of": "2026-11-06",
+     "report_id": "who_don:2026-DON625",
+     "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON625"
+    }
+   },
+   "FRA": {
+    "cases": {
+     "value": 1,
+     "quote": "As of 7 September 2026, a cumulative total of 6778 confirmed cases has been reported: 6757 in the Democratic Republic of the Congo (including two cases diagnosed in the Democratic Republic of the Congo and subsequently treated in Germany), 20 cases in Uganda and one case in France.",
+     "sentence": "As of 7 September 2026, a cumulative total of 6778 confirmed cases has been reported: 6757 in the Democratic Republic of the Congo (including two cases diagnosed in the Democratic Republic of the Congo and subsequently treated in Germany), 20 cases in Uganda and one case in France.",
+     "method": "human_review",
+     "method_version": "1",
+     "data_as_of": "2026-09-07",
+     "case_definition": "confirmed",
+     "review": {
+      "action": "added",
+      "date": "2026-12-26",
+      "note": ""
+     },
+     "as_of": "2026-09-10",
+     "report_id": "who_don:2026-DON617",
+     "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON617"
+    }
+   }
+  },
+  "source_ids": [
+   "who_don"
+  ],
+  "quality_flags": [
+   "counts-checked"
+  ],
+  "origin_type": "site-derived",
+  "methods": {
+   "grouping": {
+    "name": "group_by_disease_place_gap",
+    "version": "4",
+    "max_gap_days": 120,
+    "merge_countryless": true,
+    "max_notice_countries": 10,
+    "global_notices_stay_separate": true
+   },
+   "place": {
+    "name": "title_place",
+    "version": "2"
+   },
+   "status": {
+    "name": "status_from_notice",
+    "version": "2",
+    "ending_max_age_days": 45,
+    "closes_when": "every country of the event is stated to have ended"
+   },
+   "geocoding": {
+    "name": "gazetteer_match",
+    "version": "3"
+   },
+   "summary": {
+    "name": "template_summary",
+    "version": "1"
+   },
+   "counts": {
+    "name": "regex_count_extraction",
+    "version": "2"
+   },
+   "country_counts": {
+    "name": "single_country_sentence_count",
+    "version": "1",
+    "max_sentence_chars": 320,
+    "requires": "a totals phrase; no increment, subset or caption wording; no earlier year"
+   },
+   "review": {
+    "name": "count_review_gate",
+    "version": "1",
+    "publishes": "readings confirmed, corrected or added in config/count_reviews.yaml"
+   },
+   "what": {
+    "name": "first_statement_quote",
+    "version": "1",
+    "max_chars": 280,
+    "newest_notices": 3
+   },
+   "country_status": {
+    "name": "country_status_review",
+    "version": "1",
+    "source": "config/status_reviews.yaml"
+   },
+   "who_statements": {
+    "name": "who_statement_review",
+    "version": "1",
+    "source": "config/who_statements.yaml"
+   }
+  },
+  "reports": [
+   {
+    "report_id": "who_don:2026-DON602",
+    "source_id": "who_don",
+    "dataset_id": "who_don_api",
+    "title": "Ebola disease caused by Bundibugyo virus, Democratic Republic of the Congo & Uganda",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON602",
+    "published": "2026-05-16",
+    "countries": [
+     "COD",
+     "UGA"
+    ],
+    "broad": false,
+    "counts": {
+     "cases": {
+      "value": 246,
+      "case_definition": "suspected",
+      "quote": "As of 15 May, a total of 246 suspected cases and 80 deaths (four deaths among confirmed cases) have been reported from three HZ: Rwampara (six health areas affected), Mongbwalu (three health areas affected), and Bunia .",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-05-15"
+     },
+     "deaths": {
+      "value": 80,
+      "quote": "As of 15 May, a total of 246 suspected cases and 80 deaths (four deaths among confirmed cases) have been reported from three HZ: Rwampara (six health areas affected), Mongbwalu (three health areas affected), and Bunia .",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-05-15"
+     }
+    },
+    "country_counts": {},
+    "status_stated": "reported",
+    "status_quote": null,
+    "disease_name_in_source": "Ebola disease caused by Bundibugyo virus",
+    "route_quotes": [
+     "Concurrently, the Uganda Ministry of Health confirmed an outbreak of BVD following the identification of one imported case from DRC, a Congolese man who died in the capital city of Kampala.",
+     "A further case reported on 16 May, an individual returning from Ituri to Kinshasa, has tested NEGATIVE for Bundibugyo virus on confirmatory testing by the Institut National de la Recherche Biomédicale (INRB) of DRC, and is therefore not considered a confirmed …",
+     "On 15 May 2026, the Ministry of Health of Uganda confirmed an outbreak of BVD following the identification of an imported case from the DRC."
+    ],
+    "onset_quotes": [
+     "The first currently known suspected case, a health worker, reported onset of symptoms including fever, hemorrhaging, vomiting and intense malaise on 24 April 2026."
+    ],
+    "origin_type": "source-reported",
+    "unchecked": []
+   },
+   {
+    "report_id": "who_don:2026-DON603",
+    "source_id": "who_don",
+    "dataset_id": "who_don_api",
+    "title": "Ebola disease caused by Bundibugyo virus – Democratic Republic of the Congo",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON603",
+    "published": "2026-05-21",
+    "countries": [
+     "COD"
+    ],
+    "broad": false,
+    "counts": {
+     "cases": {
+      "value": 746,
+      "case_definition": "suspected",
+      "quote": "As of 21 May, 746 suspected cases and 176 deaths among suspected cases were reported in DRC.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-05-21"
+     },
+     "deaths": {
+      "value": 176,
+      "quote": "As of 21 May, 746 suspected cases and 176 deaths among suspected cases were reported in DRC.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-05-21"
+     }
+    },
+    "country_counts": {},
+    "status_stated": "reported",
+    "status_quote": null,
+    "disease_name_in_source": "Ebola disease caused by Bundibugyo virus",
+    "route_quotes": [
+     "Uganda has reported two imported cases with no confirmed local transmission.",
+     "Concurrently, on 15 May 2026, the Ministry of Health of Uganda confirmed an outbreak of BVD following the identification of an imported case from DRC.",
+     "Both cases were imported from the DRC."
+    ],
+    "onset_quotes": [
+     "Onset of symptoms was reported on 16 May and laboratory confirmation was received on 20 May."
+    ],
+    "origin_type": "source-reported",
+    "unchecked": []
+   },
+   {
+    "report_id": "who_don:2026-DON605",
+    "source_id": "who_don",
+    "dataset_id": "who_don_api",
+    "title": "Ebola disease caused by Bundibugyo virus, Democratic Republic of the Congo & Uganda",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON605",
+    "published": "2026-05-29",
+    "countries": [
+     "COD",
+     "UGA"
+    ],
+    "broad": false,
+    "counts": {
+     "cases": {
+      "value": 906,
+      "case_definition": "suspected",
+      "quote": "As of 27 May, a total of 906 suspected cases and 223 deaths among suspected cases have been reported in the Democratic Republic of the Congo.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-05-27"
+     },
+     "deaths": {
+      "value": 223,
+      "quote": "As of 27 May, a total of 906 suspected cases and 223 deaths among suspected cases have been reported in the Democratic Republic of the Congo.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-05-27"
+     }
+    },
+    "country_counts": {},
+    "status_stated": "reported",
+    "status_quote": null,
+    "disease_name_in_source": "Ebola disease caused by Bundibugyo virus",
+    "route_quotes": [
+     "… n driver who transported the first reported case, a Congolese health worker with linkage to the index case, a Congolese woman who travelled to Uganda for medical care, and two Ugandan health workers linked to earlier confirmed case. …"
+    ],
+    "onset_quotes": [],
+    "origin_type": "source-reported",
+    "unchecked": [
+     {
+      "field": "cases",
+      "country": "COD",
+      "quote": "As of 27 May, a total of 906 suspected cases and 223 deaths among suspected cases have been reported in the Democratic Republic of the Congo."
+     },
+     {
+      "field": "deaths",
+      "country": "COD",
+      "quote": "As of 27 May, a total of 906 suspected cases and 223 deaths among suspected cases have been reported in the Democratic Republic of the Congo."
+     },
+     {
+      "field": "cases",
+      "country": "UGA",
+      "quote": "As of 29 May, a total of 134 confirmed cases, including nine in Uganda, with 18 deaths among the confirmed cases, have been reported across both countries."
+     },
+     {
+      "field": "deaths",
+      "country": "UGA",
+      "quote": "As of 29 May, a total of 134 confirmed cases, including nine in Uganda, with 18 deaths among the confirmed cases, have been reported across both countries."
+     }
+    ]
+   },
+   {
+    "report_id": "who_don:2026-DON606",
+    "source_id": "who_don",
+    "dataset_id": "who_don_api",
+    "title": "Ebola disease caused by Bundibugyo virus, Democratic Republic of the Congo & Uganda",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON606",
+    "published": "2026-06-08",
+    "countries": [
+     "COD",
+     "UGA"
+    ],
+    "broad": false,
+    "counts": {
+     "cases": {
+      "value": 515,
+      "case_definition": "confirmed",
+      "quote": "As of 6 June, a total of 515 confirmed cases, with 91 deaths among these confirmed cases, have been reported from the Democratic Republic of the Congo;",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-06-06"
+     },
+     "deaths": {
+      "value": 91,
+      "quote": "As of 6 June, a total of 515 confirmed cases, with 91 deaths among these confirmed cases, have been reported from the Democratic Republic of the Congo;",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-06-06"
+     }
+    },
+    "country_counts": {},
+    "status_stated": "reported",
+    "status_quote": null,
+    "disease_name_in_source": "Ebola disease caused by Bundibugyo virus",
+    "route_quotes": [
+     "In Uganda, the outbreak remains epidemiologically linked to transmission originating in the Democratic Republic of the Congo, with evidence of both imported infections and secondary transmission among contacts and healthcare workers.",
+     "As of 6 June 2026, a total of 19 confirmed cases including two deaths in imported cases, and one probable case who has died, have been reported.",
+     "Of the total cases, 14 cases are imported and five are Ugandans."
+    ],
+    "onset_quotes": [],
+    "origin_type": "source-reported",
+    "unchecked": [
+     {
+      "field": "cases",
+      "country": "COD",
+      "quote": "As of 6 June 2026, a total of 515 confirmed cases including 91 deaths (CFR 17.7%) have been reported from the Democratic Republic of Congo."
+     },
+     {
+      "field": "deaths",
+      "country": "COD",
+      "quote": "As of 6 June 2026, a total of 515 confirmed cases including 91 deaths (CFR 17.7%) have been reported from the Democratic Republic of Congo."
+     }
+    ]
+   },
+   {
+    "report_id": "who_don:2026-DON607",
+    "source_id": "who_don",
+    "dataset_id": "who_don_api",
+    "title": "Ebola disease caused by Bundibugyo virus, Democratic Republic of the Congo & Uganda",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON607",
+    "published": "2026-06-13",
+    "countries": [
+     "COD",
+     "UGA"
+    ],
+    "broad": false,
+    "counts": {
+     "cases": {
+      "value": 676,
+      "case_definition": "confirmed",
+      "quote": "As of 10 June, a cumulative of 676 confirmed cases, including 136 deaths, have been reported from the Democratic Republic of the Congo.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-06-10"
+     },
+     "deaths": {
+      "value": 136,
+      "quote": "As of 10 June, a cumulative of 676 confirmed cases, including 136 deaths, have been reported from the Democratic Republic of the Congo.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-06-10"
+     }
+    },
+    "country_counts": {},
+    "status_stated": "reported",
+    "status_quote": null,
+    "disease_name_in_source": "Ebola disease caused by Bundibugyo virus",
+    "route_quotes": [
+     "In Uganda, the outbreak remains epidemiologically linked to transmission originating in the Democratic Republic of the Congo, with evidence of both imported infections and secondary transmission among contacts and healthcare workers.",
+     "As of 10 June 2026, a cumulative of 19 confirmed cases including two deaths in imported cases, and one probable case who has died, have been reported.",
+     "Of the confirmed cases, 14 cases are imported and five are secondary transmission among contacts and health workers following cases imported from the Democratic Republic of the Congo."
+    ],
+    "onset_quotes": [],
+    "origin_type": "source-reported",
+    "unchecked": [
+     {
+      "field": "cases",
+      "country": "COD",
+      "quote": "As of 10 June, a cumulative of 676 confirmed cases, including 136 deaths, have been reported from the Democratic Republic of the Congo."
+     },
+     {
+      "field": "deaths",
+      "country": "COD",
+      "quote": "As of 10 June, a cumulative of 676 confirmed cases, including 136 deaths, have been reported from the Democratic Republic of the Congo."
+     },
+     {
+      "field": "cases",
+      "country": "UGA",
+      "quote": "As of 11 June, Uganda has reported 19 confirmed cases including two deaths, as well as one probable case who has died."
+     }
+    ]
+   },
+   {
+    "report_id": "who_don:2026-DON608",
+    "source_id": "who_don",
+    "dataset_id": "who_don_api",
+    "title": "Ebola disease caused by Bundibugyo virus, Democratic Republic of the Congo & Uganda",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON608",
+    "published": "2026-06-19",
+    "countries": [
+     "COD",
+     "UGA"
+    ],
+    "broad": false,
+    "counts": {
+     "cases": {
+      "value": 896,
+      "case_definition": "confirmed",
+      "quote": "As of 17 June, a cumulative of 896 confirmed cases, including 232 deaths, have been reported from the Democratic Republic of the Congo.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-06-17"
+     },
+     "deaths": {
+      "value": 232,
+      "quote": "As of 17 June, a cumulative of 896 confirmed cases, including 232 deaths, have been reported from the Democratic Republic of the Congo.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-06-17"
+     }
+    },
+    "country_counts": {},
+    "status_stated": "reported",
+    "status_quote": null,
+    "disease_name_in_source": "Ebola disease caused by Bundibugyo virus",
+    "route_quotes": [
+     "In Uganda, the outbreak remains epidemiologically linked to transmission originating in the Democratic Republic of the Congo, with evidence of both imported infections and secondary transmission among contacts and healthcare workers.",
+     "As of 18 June 2026, a cumulative of 19 confirmed cases including two deaths in imported cases (reported on 15 May and 5 June), and one probable case who has died, have been reported.",
+     "Of the confirmed cases, 14 cases are imported and five are secondary transmission among contacts and health workers following cases imported from the Democratic Republic of the Congo."
+    ],
+    "onset_quotes": [],
+    "origin_type": "source-reported",
+    "unchecked": [
+     {
+      "field": "cases",
+      "country": "COD",
+      "quote": "As of 17 June, a cumulative of 896 confirmed cases, including 232 deaths, have been reported from the Democratic Republic of the Congo."
+     },
+     {
+      "field": "deaths",
+      "country": "COD",
+      "quote": "As of 17 June, a cumulative of 896 confirmed cases, including 232 deaths, have been reported from the Democratic Republic of the Congo."
+     },
+     {
+      "field": "cases",
+      "country": "UGA",
+      "quote": "As of 18 June, Uganda has reported 19 confirmed cases including two deaths, as well as one probable case who has died."
+     }
+    ]
+   },
+   {
+    "report_id": "who_don:2026-DON612",
+    "source_id": "who_don",
+    "dataset_id": "who_don_api",
+    "title": "Ebola disease caused by Bundibugyo virus, Democratic Republic of the Congo & Uganda",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON612",
+    "published": "2026-07-03",
+    "countries": [
+     "COD",
+     "UGA"
+    ],
+    "broad": false,
+    "counts": {
+     "cases": {
+      "value": 1460,
+      "case_definition": "confirmed",
+      "quote": "As of 1 July, a cumulative of 1460 confirmed cases, including 452 deaths, have been reported from the Democratic Republic of the Congo.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-07-01"
+     },
+     "deaths": {
+      "value": 452,
+      "quote": "As of 1 July, a cumulative of 1460 confirmed cases, including 452 deaths, have been reported from the Democratic Republic of the Congo.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-07-01"
+     }
+    },
+    "country_counts": {
+     "UGA": {
+      "cases": {
+       "value": 20,
+       "case_definition": "confirmed",
+       "quote": "As of 2 July, Uganda has reported 20 confirmed cases including two deaths, as well as one probable case who has died.",
+       "sentence": "As of 2 July, Uganda has reported 20 confirmed cases including two deaths, as well as one probable case who has died.",
+       "method": "single_country_sentence_count",
+       "method_version": "1",
+       "review": {
+        "action": "corrected",
+        "previous_value": 20,
+        "date": "2026-12-26",
+        "note": ""
+       },
+       "data_as_of": "2026-07-02"
+      }
+     }
+    },
+    "status_stated": "reported",
+    "status_quote": null,
+    "disease_name_in_source": "Ebola disease caused by Bundibugyo virus",
+    "route_quotes": [
+     "In addition, on 24 June 2026, French authorities notified WHO of a laboratory-confirmed case of Ebola disease caused by Bundibugyo virus in a medical doctor returning from the Democratic Republic of the Congo.",
+     "In Uganda, the outbreak remains epidemiologically linked to transmission originating in the Democratic Republic of the Congo, with evidence of both imported infections and secondary transmission among contacts and healthcare workers.",
+     "Following epidemiological investigations, three confirmed cases with travel history from Nia Nia health zone in Ituri province have been reported on 30 June in Wamba health zone in Haut Uele Province and Kisangani in Tshopo province."
+    ],
+    "onset_quotes": [],
+    "origin_type": "source-reported",
+    "unchecked": [
+     {
+      "field": "cases",
+      "country": "COD",
+      "quote": "As of 1 July, a cumulative of 1460 confirmed cases, including 452 deaths, have been reported from the Democratic Republic of the Congo."
+     },
+     {
+      "field": "deaths",
+      "country": "COD",
+      "quote": "As of 1 July, a cumulative of 1460 confirmed cases, including 452 deaths, have been reported from the Democratic Republic of the Congo."
+     }
+    ]
+   },
+   {
+    "report_id": "who_don:2026-DON613",
+    "source_id": "who_don",
+    "dataset_id": "who_don_api",
+    "title": "Ebola disease caused by Bundibugyo virus, Democratic Republic of the Congo & Uganda",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON613",
+    "published": "2026-07-17",
+    "countries": [
+     "COD",
+     "UGA"
+    ],
+    "broad": false,
+    "counts": {
+     "cases": {
+      "value": 2124,
+      "case_definition": "confirmed",
+      "quote": "As of 15 July 2026, a cumulative total of 2124 confirmed cases, including 828 deaths, have been reported from the Democratic Republic of the Congo.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-07-15"
+     },
+     "deaths": {
+      "value": 828,
+      "quote": "As of 15 July 2026, a cumulative total of 2124 confirmed cases, including 828 deaths, have been reported from the Democratic Republic of the Congo.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-07-15"
+     }
+    },
+    "country_counts": {
+     "UGA": {
+      "deaths": {
+       "value": 2,
+       "quote": "A total of 830 deaths has been reported, including two in Uganda.",
+       "sentence": "A total of 830 deaths has been reported, including two in Uganda.",
+       "method": "single_country_sentence_count",
+       "method_version": "1",
+       "review": {
+        "action": "corrected",
+        "previous_value": 830,
+        "date": "2026-12-26",
+        "note": "The program had given Uganda the total for all countries"
+       }
+      }
+     }
+    },
+    "status_stated": "ongoing",
+    "status_quote": "ongoing outbreak in the Democratic Republic of the Congo",
+    "disease_name_in_source": "Ebola disease caused by Bundibugyo virus",
+    "route_quotes": [
+     "On 13 July 2026, German authorities informed WHO of a laboratory-confirmed case of Ebola disease caused by Bundibugyo virus in a humanitarian worker from the United States of America who was medically evacuated from the Democratic Republic of the Congo.",
+     "As of 14 July 2026, a cumulative total of 20 confirmed cases have been reported, including two deaths in imported cases (reported on 15 May and 5 June) and one probable case resulting in death.",
+     "Of the confirmed cases, 15 were imported cases and five were secondary cases among contacts and health workers linked to imported cases from the Democratic Republic of the Congo."
+    ],
+    "onset_quotes": [],
+    "origin_type": "source-reported",
+    "unchecked": [
+     {
+      "field": "cases",
+      "country": "COD",
+      "quote": "As of 15 July 2026, a cumulative total of 2124 confirmed cases, including 828 deaths, have been reported from the Democratic Republic of the Congo."
+     },
+     {
+      "field": "deaths",
+      "country": "COD",
+      "quote": "As of 15 July 2026, a cumulative total of 2124 confirmed cases, including 828 deaths, have been reported from the Democratic Republic of the Congo."
+     }
+    ]
+   },
+   {
+    "report_id": "who_don:2026-DON614",
+    "source_id": "who_don",
+    "dataset_id": "who_don_api",
+    "title": "Ebola disease caused by Bundibugyo virus - Democratic Republic of the Congo",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON614",
+    "published": "2026-08-01",
+    "countries": [
+     "COD"
+    ],
+    "broad": false,
+    "counts": {
+     "cases": {
+      "value": 3605,
+      "case_definition": "confirmed",
+      "quote": "As of 30 July 2026, a total of 3605 confirmed cases, including 1587 deaths, have been reported, corresponding to a crude case fatality ratio (CFR) of 44%.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-07-30"
+     },
+     "deaths": {
+      "value": 1587,
+      "quote": "As of 30 July 2026, a total of 3605 confirmed cases, including 1587 deaths, have been reported, corresponding to a crude case fatality ratio (CFR) of 44%.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-07-30"
+     }
+    },
+    "country_counts": {
+     "UGA": {
+      "cases": {
+       "value": 20,
+       "quote": "Cumulatively, 3626 confirmed cases have been reported: 3605 in the Democratic Republic of the Congo (including two cases diagnosed in the Democratic Republic of the Congo and subsequently treated in Germany), 20 in Uganda and one in France.",
+       "sentence": "Cumulatively, 3626 confirmed cases have been reported: 3605 in the Democratic Republic of the Congo (including two cases diagnosed in the Democratic Republic of the Congo and subsequently treated in Germany), 20 in Uganda and one in France.",
+       "method": "human_review",
+       "method_version": "1",
+       "case_definition": "confirmed",
+       "review": {
+        "action": "added",
+        "date": "2026-12-26",
+        "note": ""
+       }
+      },
+      "deaths": {
+       "value": 2,
+       "quote": "A total of 1589 deaths have been reported, including two in Uganda.",
+       "sentence": "A total of 1589 deaths have been reported, including two in Uganda.",
+       "method": "human_review",
+       "method_version": "1",
+       "review": {
+        "action": "added",
+        "date": "2026-12-26",
+        "note": ""
+       }
+      }
+     }
+    },
+    "status_stated": "ongoing",
+    "status_quote": "ongoing transmission in neighbouring Democratic Republic of",
+    "disease_name_in_source": "Ebola disease caused by Bundibugyo virus",
+    "route_quotes": [
+     "The most recent imported case was discharged from a treatment centre on 16 July after two negative tests results.",
+     "Uganda remains at risk of imported cases and re-introduction of BVD, due to ongoing transmission in neighbouring Democratic Republic of the Congo."
+    ],
+    "onset_quotes": [],
+    "origin_type": "source-reported",
+    "unchecked": []
+   },
+   {
+    "report_id": "who_don:2026-DON615",
+    "source_id": "who_don",
+    "dataset_id": "who_don_api",
+    "title": "Ebola disease caused by Bundibugyo virus - Democratic Republic of the Congo",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON615",
+    "published": "2026-08-14",
+    "countries": [
+     "COD"
+    ],
+    "broad": false,
+    "counts": {
+     "cases": {
+      "value": 4665,
+      "case_definition": "confirmed",
+      "quote": "As of 12 August 2026, a total of 4665 confirmed cases, including 2184 deaths, have been reported, corresponding to a crude case fatality ratio (CFR) of 46.8%.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-08-12"
+     },
+     "deaths": {
+      "value": 2184,
+      "quote": "As of 12 August 2026, a total of 4665 confirmed cases, including 2184 deaths, have been reported, corresponding to a crude case fatality ratio (CFR) of 46.8%.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-08-12"
+     }
+    },
+    "country_counts": {},
+    "status_stated": "ongoing",
+    "status_quote": "ongoing transmission in neighbouring Democratic Republic of",
+    "disease_name_in_source": "Ebola disease caused by Bundibugyo virus",
+    "route_quotes": [
+     "The most recently affected Bas-Uélé province recorded one confirmed case in Buta health zone with travel history to Haut-Uélé and onset of symptoms on 4 August.",
+     "France has reported no secondary transmission following an imported case detected on 24 June 2026.",
+     "In Uganda the most recent imported case was discharged from a treatment centre on 16 July, and the 42-day enhanced monitoring period will cease on 27 August."
+    ],
+    "onset_quotes": [
+     "The most recently affected Bas-Uélé province recorded one confirmed case in Buta health zone with travel history to Haut-Uélé and onset of symptoms on 4 August.",
+     "The case had a travel history to Haut-Uélé, with symptom onset on 4 August."
+    ],
+    "origin_type": "source-reported",
+    "unchecked": []
+   },
+   {
+    "report_id": "who_don:2026-DON616",
+    "source_id": "who_don",
+    "dataset_id": "who_don_api",
+    "title": "Ebola disease caused by Bundibugyo virus - Democratic Republic of the Congo",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON616",
+    "published": "2026-08-28",
+    "countries": [
+     "COD"
+    ],
+    "broad": false,
+    "counts": {
+     "cases": {
+      "value": 5794,
+      "case_definition": "confirmed",
+      "quote": "As of 26 August 2026, a total of 5794 confirmed cases, including 2786 deaths, have been reported, corresponding to a crude case fatality ratio (CFR) of 48.1%.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-08-26"
+     },
+     "deaths": {
+      "value": 2786,
+      "quote": "As of 26 August 2026, a total of 5794 confirmed cases, including 2786 deaths, have been reported, corresponding to a crude case fatality ratio (CFR) of 48.1%.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-08-26"
+     }
+    },
+    "country_counts": {},
+    "status_stated": "ongoing",
+    "status_quote": "ongoing outbreak remains a Public Health Emergency of In",
+    "disease_name_in_source": "Ebola disease caused by Bundibugyo virus",
+    "route_quotes": [
+     "… crossings; however, movement through informal border crossing routes may occur, presenting an ongoing risk of virus exportation, importation and onward transmission. …"
+    ],
+    "onset_quotes": [],
+    "origin_type": "source-reported",
+    "unchecked": []
+   },
+   {
+    "report_id": "who_don:2026-DON617",
+    "source_id": "who_don",
+    "dataset_id": "who_don_api",
+    "title": "Ebola disease caused by Bundibugyo virus - Democratic Republic of the Congo",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON617",
+    "published": "2026-09-10",
+    "countries": [
+     "COD"
+    ],
+    "broad": false,
+    "counts": {
+     "cases": {
+      "value": 6757,
+      "case_definition": "confirmed",
+      "quote": "As of 7 September 2026, the Democratic Republic of the Congo has reported 6757 confirmed cases, including 3267 deaths, resulting in a crude case fatality ratio (CFR) of 48.3%.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-09-07"
+     },
+     "deaths": {
+      "value": 3267,
+      "quote": "As of 7 September 2026, the Democratic Republic of the Congo has reported 6757 confirmed cases, including 3267 deaths, resulting in a crude case fatality ratio (CFR) of 48.3%.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-09-07"
+     }
+    },
+    "country_counts": {
+     "UGA": {
+      "cases": {
+       "value": 20,
+       "quote": "As of 7 September 2026, a cumulative total of 6778 confirmed cases has been reported: 6757 in the Democratic Republic of the Congo (including two cases diagnosed in the Democratic Republic of the Congo and subsequently treated in Germany), 20 cases in Uganda and one case in France.",
+       "sentence": "As of 7 September 2026, a cumulative total of 6778 confirmed cases has been reported: 6757 in the Democratic Republic of the Congo (including two cases diagnosed in the Democratic Republic of the Congo and subsequently treated in Germany), 20 cases in Uganda and one case in France.",
+       "method": "human_review",
+       "method_version": "1",
+       "data_as_of": "2026-09-07",
+       "case_definition": "confirmed",
+       "review": {
+        "action": "added",
+        "date": "2026-12-26",
+        "note": ""
+       }
+      },
+      "deaths": {
+       "value": 2,
+       "quote": "Overall, 3269 deaths have been reported, including two in Uganda.",
+       "sentence": "Overall, 3269 deaths have been reported, including two in Uganda.",
+       "method": "human_review",
+       "method_version": "1",
+       "data_as_of": "2026-09-07",
+       "review": {
+        "action": "added",
+        "date": "2026-12-26",
+        "note": ""
+       }
+      }
+     },
+     "FRA": {
+      "cases": {
+       "value": 1,
+       "quote": "As of 7 September 2026, a cumulative total of 6778 confirmed cases has been reported: 6757 in the Democratic Republic of the Congo (including two cases diagnosed in the Democratic Republic of the Congo and subsequently treated in Germany), 20 cases in Uganda and one case in France.",
+       "sentence": "As of 7 September 2026, a cumulative total of 6778 confirmed cases has been reported: 6757 in the Democratic Republic of the Congo (including two cases diagnosed in the Democratic Republic of the Congo and subsequently treated in Germany), 20 cases in Uganda and one case in France.",
+       "method": "human_review",
+       "method_version": "1",
+       "data_as_of": "2026-09-07",
+       "case_definition": "confirmed",
+       "review": {
+        "action": "added",
+        "date": "2026-12-26",
+        "note": ""
+       }
+      }
+     }
+    },
+    "status_stated": "reported",
+    "status_quote": null,
+    "disease_name_in_source": "Ebola disease caused by Bundibugyo virus",
+    "route_quotes": [
+     "Health screening and surveillance activities remain operational at airports, ports, and official land border crossings; however, travel through informal crossing routes persists and may facilitate virus exportation, importation, and subsequent transmission."
+    ],
+    "onset_quotes": [],
+    "origin_type": "source-reported",
+    "unchecked": []
+   },
+   {
+    "report_id": "who_don:2026-DON621",
+    "source_id": "who_don",
+    "dataset_id": "who_don_api",
+    "title": "Ebola disease caused by Bundibugyo virus - Democratic Republic of the Congo",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON621",
+    "published": "2026-09-25",
+    "countries": [
+     "COD"
+    ],
+    "broad": false,
+    "counts": {
+     "cases": {
+      "value": 7890,
+      "case_definition": "confirmed",
+      "quote": "As of 23 September 2026, the Democratic Republic of the Congo has reported 7890 confirmed cases, including 3799 deaths, resulting in a crude case fatality ratio (CFR) of 48.1%.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-09-23"
+     },
+     "deaths": {
+      "value": 3799,
+      "quote": "As of 23 September 2026, the Democratic Republic of the Congo has reported 7890 confirmed cases, including 3799 deaths, resulting in a crude case fatality ratio (CFR) of 48.1%.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-09-23"
+     }
+    },
+    "country_counts": {},
+    "status_stated": "reported",
+    "status_quote": null,
+    "disease_name_in_source": "Ebola disease caused by Bundibugyo virus",
+    "route_quotes": [],
+    "onset_quotes": [],
+    "origin_type": "source-reported",
+    "unchecked": []
+   },
+   {
+    "report_id": "who_don:2026-DON619",
+    "source_id": "who_don",
+    "dataset_id": "who_don_api",
+    "title": "Ebola disease caused by Bundibugyo virus - Democratic Republic of the Congo",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON619",
+    "published": "2026-10-08",
+    "countries": [
+     "COD"
+    ],
+    "broad": false,
+    "counts": {
+     "cases": {
+      "value": 8728,
+      "case_definition": "confirmed",
+      "quote": "As of 6 October 2026, the country has recorded 8728 confirmed cases and 4205 confirmed deaths, corresponding to a crude case fatality ratio (CFR) of 48.2%.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-10-06"
+     },
+     "deaths": {
+      "value": 4205,
+      "quote": "As of 6 October 2026, the country has recorded 8728 confirmed cases and 4205 confirmed deaths, corresponding to a crude case fatality ratio (CFR) of 48.2%.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-10-06"
+     }
+    },
+    "country_counts": {},
+    "status_stated": "reported",
+    "status_quote": null,
+    "disease_name_in_source": "Ebola disease caused by Bundibugyo virus",
+    "route_quotes": [
+     "On 5 October 2026, WHO was informed about a laboratory-confirmed imported case of Bundibugyo virus disease (BVD) in Kenya with travel history from the Democratic Republic of the Congo.",
+     "The patient travelled from the Democratic Republic of the Congo to Kenya through Uganda.",
+     "On 1 October, the Netherlands reported the medical evacuation of a healthcare worker who tested positive by PCR for Bundibugyo virus (BDBV) in the Democratic Republic of the Congo."
+    ],
+    "onset_quotes": [],
+    "origin_type": "source-reported",
+    "unchecked": []
+   },
+   {
+    "report_id": "who_don:2026-DON622",
+    "source_id": "who_don",
+    "dataset_id": "who_don_api",
+    "title": "Ebola disease caused by Bundibugyo virus - Democratic Republic of the Congo, Kenya and Nigeria",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON622",
+    "published": "2026-10-23",
+    "countries": [
+     "COD",
+     "KEN",
+     "NGA"
+    ],
+    "broad": false,
+    "counts": {
+     "cases": {
+      "value": 9704,
+      "case_definition": "confirmed",
+      "quote": "As of 20 October 2026, a total of 9704 confirmed cases, including 4687 deaths (crude case fatality ratio: 48.3%), have been reported across 66 health zones in eight provinces.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-10-20"
+     },
+     "deaths": {
+      "value": 4687,
+      "quote": "As of 20 October 2026, a total of 9704 confirmed cases, including 4687 deaths (crude case fatality ratio: 48.3%), have been reported across 66 health zones in eight provinces.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-10-20"
+     }
+    },
+    "country_counts": {},
+    "status_stated": "ongoing",
+    "status_quote": "ongoing outbreak, highlighting the continued risk of cro",
+    "disease_name_in_source": "Ebola disease caused by Bundibugyo virus",
+    "route_quotes": [
+     "… panded geographically in the Democratic Republic of the Congo, as well as in the African Region, with Kenya and Nigeria reporting imported cases. …",
+     "On 6 October 2026, the Ministry of Health of Kenya reported the first laboratory-confirmed imported case of BVD in Kenya in an individual who had travelled from the Democratic Republic of the Congo to Kenya via Uganda.",
+     "The eight additional cases are all known contacts of the first imported case."
+    ],
+    "onset_quotes": [
+     "All new cases were under quarantine at the time of symptom onset and are currently in isolation and receiving appropriate supportive care and treatment at two designated facilities.",
+     "The case developed symptoms on 7 October, four days after arriving in Nigeria, sought care in Abuja on 11 October and tested positive for Bundibugyo virus on 20 October 2026."
+    ],
+    "origin_type": "source-reported",
+    "unchecked": []
+   },
+   {
+    "report_id": "who_don:2026-DON625",
+    "source_id": "who_don",
+    "dataset_id": "who_don_api",
+    "title": "Ebola disease caused by Bundibugyo virus - Democratic Republic of the Congo, Kenya and Nigeria",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON625",
+    "published": "2026-11-06",
+    "countries": [
+     "COD",
+     "KEN",
+     "NGA"
+    ],
+    "broad": false,
+    "counts": {
+     "cases": {
+      "value": 10668,
+      "case_definition": "confirmed",
+      "quote": "As of 3 November 2026, a total of 10 668 confirmed cases, including 5198 deaths (crude case fatality ratio: 48.7%), have been reported across 67 health zones in eight provinces, with active transmission ongoing in 51 health zones.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-11-03"
+     },
+     "deaths": {
+      "value": 5198,
+      "quote": "As of 3 November 2026, a total of 10 668 confirmed cases, including 5198 deaths (crude case fatality ratio: 48.7%), have been reported across 67 health zones in eight provinces, with active transmission ongoing in 51 health zones.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-11-03"
+     }
+    },
+    "country_counts": {
+     "NGA": {
+      "cases": {
+       "value": 1,
+       "quote": "On 20 October 2026, Nigeria reported one laboratory-confirmed imported case of BVD in the Federal Capital Territory Abuja.",
+       "sentence": "On 20 October 2026, Nigeria reported one laboratory-confirmed imported case of BVD in the Federal Capital Territory Abuja.",
+       "method": "human_review",
+       "method_version": "1",
+       "data_as_of": "2026-10-20",
+       "case_definition": "confirmed",
+       "review": {
+        "action": "added",
+        "date": "2026-12-26",
+        "note": ""
+       }
+      }
+     }
+    },
+    "status_stated": "reported",
+    "status_quote": null,
+    "disease_name_in_source": "Ebola disease caused by Bundibugyo virus",
+    "route_quotes": [
+     "No new country has reported cases since the last Disease Outbreak News was published, however, two countries have medically evacuated confirmed cases among citizens: Switzerland and the United Kingdom of Great Britain and Northern Ireland.",
+     "On 5 November 2026, the United Kingdom of Great Britain and Northern Ireland reported the medical evacuation of one confirmed case (a health and care worker) from the Democratic Republic of the Congo; the case is now receiving medical care in London.",
+     "All eight secondary cases are epidemiologically linked to the imported index case and associated with one cluster (four family members of the index case and four health and care workers)."
+    ],
+    "onset_quotes": [],
+    "origin_type": "source-reported",
+    "unchecked": []
+   },
+   {
+    "report_id": "who_don:2026-DON630",
+    "source_id": "who_don",
+    "dataset_id": "who_don_api",
+    "title": "Ebola disease caused by Bundibugyo virus- Democratic Republic of the Congo, Kenya and Nigeria",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON630",
+    "published": "2026-11-20",
+    "countries": [
+     "COD",
+     "KEN",
+     "NGA"
+    ],
+    "broad": false,
+    "counts": {
+     "cases": {
+      "value": 11613,
+      "case_definition": "confirmed",
+      "quote": "As of 17 November 2026, a total of 11 613 confirmed cases, including 5678 deaths (crude case fatality ratio: 48.9%), have been reported across 68 health zones in eight provinces, with active transmission ongoing in 48 health zones.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-11-17"
+     },
+     "deaths": {
+      "value": 5678,
+      "quote": "As of 17 November 2026, a total of 11 613 confirmed cases, including 5678 deaths (crude case fatality ratio: 48.9%), have been reported across 68 health zones in eight provinces, with active transmission ongoing in 48 health zones.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-11-17"
+     }
+    },
+    "country_counts": {
+     "KEN": {
+      "cases": {
+       "value": 9,
+       "quote": "As of 17 November 2026, the cumulative confirmed cases reported in Kenya are nine, including two deaths, with a crude CFR of 22.2%.",
+       "sentence": "As of 17 November 2026, the cumulative confirmed cases reported in Kenya are nine, including two deaths, with a crude CFR of 22.2%.",
+       "method": "human_review",
+       "method_version": "1",
+       "data_as_of": "2026-11-17",
+       "case_definition": "confirmed",
+       "review": {
+        "action": "added",
+        "date": "2026-12-26",
+        "note": ""
+       }
+      },
+      "deaths": {
+       "value": 2,
+       "quote": "As of 17 November 2026, the cumulative confirmed cases reported in Kenya are nine, including two deaths, with a crude CFR of 22.2%.",
+       "sentence": "As of 17 November 2026, the cumulative confirmed cases reported in Kenya are nine, including two deaths, with a crude CFR of 22.2%.",
+       "method": "human_review",
+       "method_version": "1",
+       "data_as_of": "2026-11-17",
+       "review": {
+        "action": "added",
+        "date": "2026-12-26",
+        "note": ""
+       }
+      }
+     }
+    },
+    "status_stated": "ongoing",
+    "status_quote": "ongoing outbreak remains a PHEIC",
+    "disease_name_in_source": "Ebola disease caused by Bundibugyo virus",
+    "route_quotes": [
+     "… as they count down to 42 days, completing two maximum incubation periods since the last confirmed cases were either discharged or medically evacuated from the country. …",
+     "On 26 October 2026, Switzerland reported the medical evacuation of the case, who received medical care in Geneva, Switzerland.",
+     "On 18 November 2026, the United Kingdom of Great Britain and Northern Ireland reported that a medically evacuated health and care worker from the Democratic Republic of the Congo had recovered and been discharged from hospital."
+    ],
+    "onset_quotes": [],
+    "origin_type": "source-reported",
+    "unchecked": []
+   },
+   {
+    "report_id": "who_don:2026-DON632",
+    "source_id": "who_don",
+    "dataset_id": "who_don_api",
+    "title": "Ebola disease caused by Bundibugyo virus- Democratic Republic of the Congo",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON632",
+    "published": "2026-12-04",
+    "countries": [
+     "COD"
+    ],
+    "broad": false,
+    "counts": {
+     "cases": {
+      "value": 12550,
+      "case_definition": "confirmed",
+      "quote": "As of 2 December 2026, 12 550 confirmed cases, including 6209 confirmed deaths (crude case fatality ratio: 49.5%) and 3512 recoveries, had been reported across 69 health zones and 249 health areas in eight provinces.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-12-02"
+     },
+     "deaths": {
+      "value": 6209,
+      "quote": "As of 2 December 2026, 12 550 confirmed cases, including 6209 confirmed deaths (crude case fatality ratio: 49.5%) and 3512 recoveries, had been reported across 69 health zones and 249 health areas in eight provinces.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-12-02"
+     }
+    },
+    "country_counts": {},
+    "status_stated": "reported",
+    "status_quote": null,
+    "disease_name_in_source": "Ebola disease caused by Bundibugyo virus",
+    "route_quotes": [],
+    "onset_quotes": [],
+    "origin_type": "source-reported",
+    "unchecked": []
+   },
+   {
+    "report_id": "who_don:2026-DON636",
+    "source_id": "who_don",
+    "dataset_id": "who_don_api",
+    "title": "Ebola disease caused by Bundibugyo virus- Democratic Republic of the Congo",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON636",
+    "published": "2026-12-18",
+    "countries": [
+     "COD"
+    ],
+    "broad": false,
+    "counts": {
+     "cases": {
+      "value": 13392,
+      "case_definition": "confirmed",
+      "quote": "As of 15 December 2026, a total of 13 392 confirmed cases, including 6710 deaths (crude case fatality ratio: 50.1%) and 3782 recoveries, had been reported across 69 health zones and 249 health areas in eight provinces.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-12-15"
+     },
+     "deaths": {
+      "value": 6710,
+      "quote": "As of 15 December 2026, a total of 13 392 confirmed cases, including 6710 deaths (crude case fatality ratio: 50.1%) and 3782 recoveries, had been reported across 69 health zones and 249 health areas in eight provinces.",
+      "scope": [
+       "COD"
+      ],
+      "data_as_of": "2026-12-15"
+     }
+    },
+    "country_counts": {},
+    "status_stated": "reported",
+    "status_quote": null,
+    "disease_name_in_source": "Ebola disease caused by Bundibugyo virus",
+    "route_quotes": [
+     "On 7 December 2026, Nigeria declared the end of its imported BVD outbreak after 42 consecutive days without a new confirmed case."
+    ],
+    "onset_quotes": [],
+    "origin_type": "source-reported",
+    "unchecked": []
+   }
+  ],
+  "source_weight": 1.0,
+  "rank": {
+   "score": 0.8484,
+   "components": {
+    "recency": 0.7659,
+    "cases": 0.8254,
+    "deaths": 0.9567,
+    "countries": 0.8,
+    "source_type": 1.0
+   },
+   "active": true,
+   "method": "active_rank",
+   "method_version": "2"
+  },
+  "supersedes": [],
+  "country_status": {
+   "COD": {
+    "status": "ongoing",
+    "date": null,
+    "quote": "Transmission remains sustained across several affected provinces",
+    "report_id": "who_don:2026-DON636",
+    "published": "2026-12-18",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON636",
+    "source_id": "who_don",
+    "reviewed": "2026-12-26"
+   },
+   "UGA": {
+    "status": "ended",
+    "date": "2026-07-28",
+    "quote": "On 28 July, the Ministry of Health of Uganda declared the end of the BVD outbreak in the country, following 42 days without a new confirmed locally transmitted case after the last confirmed case was discharged from care on 16 June 2026.",
+    "report_id": "who_don:2026-DON614",
+    "published": "2026-08-01",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON614",
+    "source_id": "who_don",
+    "reviewed": "2026-12-26"
+   },
+   "KEN": {
+    "status": "countdown",
+    "date": "2026-11-12",
+    "quote": "Kenya started its 42 days countdown on 12 November and will be declared free of Ebola on 23 December 2026 if no new case is recorded during that period.",
+    "report_id": "who_don:2026-DON636",
+    "published": "2026-12-18",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON636",
+    "source_id": "who_don",
+    "reviewed": "2026-12-26"
+   },
+   "NGA": {
+    "status": "ended",
+    "date": "2026-12-07",
+    "quote": "On 7 December 2026, Nigeria declared the end of its imported BVD outbreak after 42 consecutive days without a new confirmed case.",
+    "report_id": "who_don:2026-DON636",
+    "published": "2026-12-18",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON636",
+    "source_id": "who_don",
+    "reviewed": "2026-12-26"
+   },
+   "FRA": {
+    "status": "imported_only",
+    "date": "2026-08-27",
+    "quote": "As of 27 August, the 42-day enhanced monitoring period, as per international guidance, has been completed in both France and Uganda",
+    "report_id": "who_don:2026-DON616",
+    "published": "2026-08-28",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON616",
+    "source_id": "who_don",
+    "reviewed": "2026-12-26"
+   }
+  },
+  "who_statements": [
+   {
+    "type": "risk",
+    "quote": "The risk in the Democratic Republic of the Congo, the only State Party with currently documented community transmission, remains very high , reflecting the intensity and geographic expansion of the outbreak, ongoing undetected transmission, community deaths, health-care transmission, insecurity, laboratory constraints, gaps in community engagement and funding, and the continued potential for national spread.",
+    "level": "very high",
+    "geography": [
+     "COD"
+    ],
+    "published": "2026-12-18",
+    "report_id": "who_don:2026-DON636",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON636",
+    "reviewed": "2026-12-26"
+   },
+   {
+    "type": "emergency_status",
+    "quote": "On 18 November 2026, the Director-General of WHO, concurring with the advice of the IHR Emergency Committee formulated at its third meeting, on 17 November 2026, determined that the event continues to constitute a public health emergency of international concern (PHEIC).",
+    "level": null,
+    "geography": [],
+    "published": "2026-11-20",
+    "report_id": "who_don:2026-DON630",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON630",
+    "reviewed": "2026-12-26"
+   },
+   {
+    "type": "travel_advice",
+    "quote": "WHO advises against restrictions on travel to, or trade with, countries experiencing or responding to the event.",
+    "level": null,
+    "geography": [],
+    "published": "2026-12-18",
+    "report_id": "who_don:2026-DON636",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON636",
+    "reviewed": "2026-12-26"
+   }
+  ],
+  "snapshot_id": "20261226T041106Z",
+  "history": [
+   {
+    "snapshot_id": "20261110T181909Z",
+    "status": "reported",
+    "cases": 10668,
+    "deaths": 5198,
+    "n_reports": 13,
+    "last_report": "2026-11-06",
+    "countries": [
+     "COD",
+     "UGA",
+     "KEN",
+     "NGA"
+    ]
+   },
+   {
+    "snapshot_id": "20261111T015903Z",
+    "status": "reported",
+    "cases": 10668,
+    "deaths": 5198,
+    "n_reports": 21,
+    "last_report": "2026-11-06",
+    "countries": [
+     "COD",
+     "UGA",
+     "KEN",
+     "NGA"
+    ]
+   },
+   {
+    "snapshot_id": "20261117T142310Z",
+    "status": "reported",
+    "cases": 10668,
+    "deaths": 5198,
+    "n_reports": 22,
+    "last_report": "2026-11-17",
+    "countries": [
+     "COD",
+     "UGA",
+     "KEN",
+     "NGA"
+    ]
+   },
+   {
+    "snapshot_id": "20261121T010038Z",
+    "status": "ongoing",
+    "cases": 11613,
+    "deaths": 5678,
+    "n_reports": 23,
+    "last_report": "2026-11-20",
+    "countries": [
+     "COD",
+     "UGA",
+     "KEN",
+     "NGA"
+    ]
+   },
+   {
+    "snapshot_id": "20261204T091719Z",
+    "status": "reported",
+    "cases": 11613,
+    "deaths": 5678,
+    "n_reports": 24,
+    "last_report": "2026-12-04",
+    "countries": [
+     "COD",
+     "UGA",
+     "KEN",
+     "NGA"
+    ]
+   },
+   {
+    "snapshot_id": "20261205T020753Z",
+    "status": "reported",
+    "cases": 12550,
+    "deaths": 6209,
+    "n_reports": 25,
+    "last_report": "2026-12-04",
+    "countries": [
+     "COD",
+     "UGA",
+     "KEN",
+     "NGA"
+    ]
+   },
+   {
+    "snapshot_id": "20261218T192009Z",
+    "status": "declared_over",
+    "cases": 13392,
+    "deaths": 6710,
+    "n_reports": 26,
+    "last_report": "2026-12-18",
+    "countries": [
+     "COD",
+     "UGA",
+     "KEN",
+     "NGA"
+    ]
+   },
+   {
+    "snapshot_id": "20261225T001016Z",
+    "status": "reported",
+    "cases": 13392,
+    "deaths": 6710,
+    "n_reports": 26,
+    "last_report": "2026-12-18",
+    "countries": [
+     "COD",
+     "UGA",
+     "KEN",
+     "NGA"
+    ]
+   }
+  ],
+  "linked_series": []
+ },
+ "yellow-fever-multi-202611-0b0ef2": {
+  "event_id": "yellow-fever-multi-202611-0b0ef2",
+  "disease": "yellow_fever",
+  "name_in_source": "Yellow fever",
+  "pathogen": null,
+  "countries": [],
+  "locations": [],
+  "first_report": "2026-11-06",
+  "last_report": "2026-12-18",
+  "event_start_date": null,
+  "status": "ongoing",
+  "status_basis": "source-stated",
+  "status_quote": "ongoing outbreaks affecting Burkina Faso, Côte d’Ivoire,",
+  "days_since_last_report": 8,
+  "countries_over": {},
+  "what": {
+   "quote": "Yellow fever transmission continues in the WHO African Region with recent or ongoing outbreaks affecting Burkina Faso, Côte d’Ivoire, Ghana and South Sudan.",
+   "published": "2026-12-18",
+   "report_id": "who_don:2026-DON637",
+   "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON637",
+   "source_id": "who_don",
+   "method": "first_statement_quote",
+   "method_version": "1"
+  },
+  "cases": {
+   "value": 164,
+   "case_definition": "confirmed",
+   "quote": "Based on the latest available country reports, 164 confirmed cases, including at least 43 deaths, had been recorded since 1 January 2026 across 10 countries: Burkina Faso, Cameroon, the Central African Republic, Côte d’Ivoire, Ghana, Guinea, Liberia, Nigeria, South Sudan and Togo.",
+   "sentence": "Based on the latest available country reports, 164 confirmed cases, including at least 43 deaths, had been recorded since 1 January 2026 across 10 countries: Burkina Faso, Cameroon, the Central African Republic, Côte d’Ivoire, Ghana, Guinea, Liberia, Nigeria, South Sudan and Togo.",
+   "method": "regex_count_extraction",
+   "method_version": "2",
+   "review": {
+    "action": "confirmed",
+    "date": "2026-12-26",
+    "note": "Ten countries in the WHO African Region since 1 January 2026"
+   },
+   "data_as_of": null,
+   "as_of": "2026-12-18",
+   "report_id": "who_don:2026-DON637",
+   "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON637"
+  },
+  "deaths": {
+   "value": 43,
+   "quote": "Based on the latest available country reports, 164 confirmed cases, including at least 43 deaths, had been recorded since 1 January 2026 across 10 countries: Burkina Faso, Cameroon, the Central African Republic, Côte d’Ivoire, Ghana, Guinea, Liberia, Nigeria, South Sudan and Togo.",
+   "sentence": "Based on the latest available country reports, 164 confirmed cases, including at least 43 deaths, had been recorded since 1 January 2026 across 10 countries: Burkina Faso, Cameroon, the Central African Republic, Côte d’Ivoire, Ghana, Guinea, Liberia, Nigeria, South Sudan and Togo.",
+   "method": "regex_count_extraction",
+   "method_version": "2",
+   "review": {
+    "action": "confirmed",
+    "date": "2026-12-26",
+    "note": "At least 43"
+   },
+   "data_as_of": null,
+   "as_of": "2026-12-18",
+   "report_id": "who_don:2026-DON637",
+   "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON637"
+  },
+  "counts_withheld": {},
+  "counts_suppressed": null,
+  "country_counts": {},
+  "source_ids": [
+   "who_don"
+  ],
+  "quality_flags": [
+   "counts-checked",
+   "no-country-in-title"
+  ],
+  "origin_type": "site-derived",
+  "methods": {
+   "grouping": {
+    "name": "group_by_disease_place_gap",
+    "version": "4",
+    "max_gap_days": 120,
+    "merge_countryless": true,
+    "max_notice_countries": 10,
+    "global_notices_stay_separate": true
+   },
+   "place": {
+    "name": "title_place",
+    "version": "2"
+   },
+   "status": {
+    "name": "status_from_notice",
+    "version": "2",
+    "ending_max_age_days": 45,
+    "closes_when": "every country of the event is stated to have ended"
+   },
+   "geocoding": {
+    "name": "gazetteer_match",
+    "version": "3"
+   },
+   "summary": {
+    "name": "template_summary",
+    "version": "1"
+   },
+   "counts": {
+    "name": "regex_count_extraction",
+    "version": "2"
+   },
+   "country_counts": {
+    "name": "single_country_sentence_count",
+    "version": "1",
+    "max_sentence_chars": 320,
+    "requires": "a totals phrase; no increment, subset or caption wording; no earlier year"
+   },
+   "review": {
+    "name": "count_review_gate",
+    "version": "1",
+    "publishes": "readings confirmed, corrected or added in config/count_reviews.yaml"
+   },
+   "what": {
+    "name": "first_statement_quote",
+    "version": "1",
+    "max_chars": 280,
+    "newest_notices": 3
+   }
+  },
+  "reports": [
+   {
+    "report_id": "who_don:2026-DON624",
+    "source_id": "who_don",
+    "dataset_id": "who_don_api",
+    "title": "Yellow fever - WHO African Region",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON624",
+    "published": "2026-11-06",
+    "countries": [],
+    "broad": false,
+    "counts": {},
+    "country_counts": {},
+    "status_stated": "reported",
+    "status_quote": null,
+    "disease_name_in_source": "Yellow fever",
+    "route_quotes": [],
+    "onset_quotes": [],
+    "origin_type": "source-reported",
+    "unchecked": [
+     {
+      "field": "cases",
+      "country": null,
+      "quote": "Between 1 January and 12 October 2026, 67 confirmed cases, including 18 deaths, were recorded in nine countries in the Region: Burkina Faso, Cameroon, the Central African Republic, Côte d’Ivoire, Ghana, Guinea, Liberia, Nigeria and Togo."
+     },
+     {
+      "field": "deaths",
+      "country": null,
+      "quote": "Between 1 January and 12 October 2026, 67 confirmed cases, including 18 deaths, were recorded in nine countries in the Region: Burkina Faso, Cameroon, the Central African Republic, Côte d’Ivoire, Ghana, Guinea, Liberia, Nigeria and Togo."
+     }
+    ]
+   },
+   {
+    "report_id": "who_don:2026-DON637",
+    "source_id": "who_don",
+    "dataset_id": "who_don_api",
+    "title": "Yellow fever - WHO African Region",
+    "url": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON637",
+    "published": "2026-12-18",
+    "countries": [],
+    "broad": false,
+    "counts": {
+     "cases": {
+      "value": 164,
+      "case_definition": "confirmed",
+      "quote": "164 confirmed cases",
+      "sentence": "Based on the latest available country reports, 164 confirmed cases, including at least 43 deaths, had been recorded since 1 January 2026 across 10 countries: Burkina Faso, Cameroon, the Central African Republic, Côte d’Ivoire, Ghana, Guinea, Liberia, Nigeria, South Sudan and Togo."
+     },
+     "deaths": {
+      "value": 43,
+      "quote": "43 deaths",
+      "sentence": "Based on the latest available country reports, 164 confirmed cases, including at least 43 deaths, had been recorded since 1 January 2026 across 10 countries: Burkina Faso, Cameroon, the Central African Republic, Côte d’Ivoire, Ghana, Guinea, Liberia, Nigeria, South Sudan and Togo."
+     }
+    },
+    "country_counts": {},
+    "status_stated": "ongoing",
+    "status_quote": "ongoing outbreaks affecting Burkina Faso, Côte d’Ivoire,",
+    "disease_name_in_source": "Yellow fever",
+    "route_quotes": [
+     "Additional cases with no documented travel history were identified in districts near the borders with Côte d’Ivoire and Ghana."
+    ],
+    "onset_quotes": [
+     "Symptom onset among these 10 cases ranged from 23 September to 4 November 2026."
+    ],
+    "origin_type": "source-reported",
+    "unchecked": []
+   }
+  ],
+  "source_weight": 1.0,
+  "rank": {
+   "score": 0.6583,
+   "components": {
+    "recency": 0.7659,
+    "cases": 0.4435,
+    "deaths": 0.4109,
+    "countries": 0.0,
+    "source_type": 1.0
+   },
+   "active": true,
+   "method": "active_rank",
+   "method_version": "2"
+  },
+  "supersedes": [],
+  "country_status": {},
+  "who_statements": [],
+  "snapshot_id": "20261226T041106Z",
+  "history": [
+   {
+    "snapshot_id": "20261110T181909Z",
+    "status": "reported",
+    "cases": null,
+    "deaths": null,
+    "n_reports": 1,
+    "last_report": "2026-11-06",
+    "countries": [],
+    "not_checked": [
+     "cases",
+     "deaths"
+    ]
+   },
+   {
+    "snapshot_id": "20261125T202943Z",
+    "status": "reported",
+    "cases": null,
+    "deaths": null,
+    "n_reports": 2,
+    "last_report": "2026-11-25",
+    "countries": [],
+    "not_checked": [
+     "cases",
+     "deaths"
+    ]
+   },
+   {
+    "snapshot_id": "20261218T192009Z",
+    "status": "ongoing",
+    "cases": 164,
+    "deaths": 43,
+    "n_reports": 3,
+    "last_report": "2026-12-18",
+    "countries": []
+   },
+   {
+    "snapshot_id": "20261225T001016Z",
+    "status": "ongoing",
+    "cases": 164,
+    "deaths": 43,
+    "n_reports": 2,
+    "last_report": "2026-12-18",
+    "countries": []
+   }
+  ],
+  "linked_series": []
+ }
+}

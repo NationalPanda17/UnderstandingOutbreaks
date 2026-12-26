@@ -3,6 +3,8 @@ import type { KeyEntry } from '../lib/exporters';
 import { useEffect, useRef } from 'preact/hooks';
 import { smart, t } from '../lib/i18n';
 
+/** Fill of an area that belongs to no country on these maps (config/boundary_policy.yaml). */
+export const UNDETERMINED = '#c6cacc';
 export const RAMP = ['#ffffcc', '#c7e9b4', '#7fcdbb', '#41b6c4', '#1d91c0', '#225ea8', '#0c2c84'];
 /** Reporting completeness: a different hue from disease rates, so the two layers are never mistaken for each other. */
 export const REPORT_RAMP = ['#ffffff', '#e6e1f0', '#c3bbdd', '#9b8fc7', '#7059aa', '#451c7e'];
@@ -17,6 +19,10 @@ export interface MapProps {
   missing?: Record<string, Missing>;
   /** Tooltip text for an area without a value (for example "Not yet reported; last report March 2026"). */
   missingLabel?: Record<string, string>;
+  /** Areas whose value rests on few samples: drawn with white stripes over the colour. */
+  few?: Record<string, boolean>;
+  /** An extra tooltip line per area, e.g. the number of samples tested. */
+  notes?: Record<string, string>;
   projection?: 'mercator' | 'globe';
   /** What the colours show, for tooltips: disease and period, e.g. "Measles · Aug 2026". */
   context?: string;
@@ -81,19 +87,20 @@ export function classifyMissing(grid: Record<string, (number | null)[]>, ti: num
 }
 
 /** The same key as a list, for downloaded images. */
-export function mapKey(breaks: number[], o: { ramp?: string[]; pending?: boolean; zero?: string; points?: boolean } = {}): KeyEntry[] {
+export function mapKey(breaks: number[], o: { ramp?: string[]; pending?: boolean; zero?: string; points?: boolean; few?: boolean } = {}): KeyEntry[] {
   const ramp = o.ramp ?? RAMP; const at = (i: number) => ramp[Math.min(ramp.length - 1, i)];
   return [
     { kind: 'box', color: ramp[0], label: o.zero ?? t('map.zero') },
     ...breaks.map((b, i): KeyEntry => ({ kind: 'box', color: at(i + 1), label: i === 0 ? `< ${smart(b)}` : `${smart(breaks[i - 1])} – ${smart(b)}` })),
     ...(breaks.length ? [{ kind: 'box', color: at(breaks.length + 1), label: `≥ ${smart(breaks[breaks.length - 1])}` } as KeyEntry] : []),
+    ...(o.few ? [{ kind: 'few', color: at(3), label: t('map.few') } as KeyEntry] : []),
     ...(o.pending ? [{ kind: 'pending', label: t('map.pending') } as KeyEntry] : []),
     { kind: 'hatch', label: o.pending ? t('map.noReport') : t('map.noData') },
     ...(o.points ? [{ kind: 'dot', color: '#4d3900', label: t('map.key.notice') } as KeyEntry] : []),
   ];
 }
 
-export function MapLegend({ breaks, ramp = RAMP, title, pending, scale, zero }: { breaks: number[]; ramp?: string[]; title: string; pending?: boolean; scale?: 'view' | 'fixed' | 'own' | 'shared'; zero?: string }) {
+export function MapLegend({ breaks, ramp = RAMP, title, pending, scale, zero, few }: { few?: boolean; breaks: number[]; ramp?: string[]; title: string; pending?: boolean; scale?: 'view' | 'fixed' | 'own' | 'shared'; zero?: string }) {
   const stops = [0, ...breaks];
   return (
     <div class="maplegend" aria-label={title}>
@@ -101,6 +108,7 @@ export function MapLegend({ breaks, ramp = RAMP, title, pending, scale, zero }: 
       <span><span class="sw" style={{ background: ramp[0] }} /> {zero ?? t('map.zero')}</span>
       {stops.slice(1).map((b, i) => <span key={b}><span class="sw" style={{ background: ramp[Math.min(ramp.length - 1, i + 1)] }} /> {i === 0 ? '<' : '≥'} {smart(i === 0 ? b : stops[i])}</span>)}
       {stops.length > 1 && <span><span class="sw" style={{ background: ramp[Math.min(ramp.length - 1, stops.length)] }} /> ≥ {smart(stops[stops.length - 1])}</span>}
+      {few && <span><span class="sw few" style={{ backgroundColor: ramp[Math.min(ramp.length - 1, 3)] }} /> {t('map.few')}</span>}
       {pending && <span><span class="sw pending" /> {t('map.pending')}</span>}
       <span><span class="sw missing" /> {pending ? t('map.noReport') : t('map.noData')}</span>
       {scale && <span class="legendnote">{t('legend.scale.' + scale)}</span>}

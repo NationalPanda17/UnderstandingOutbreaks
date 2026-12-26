@@ -347,6 +347,17 @@ reference:
     raw_ext: zip
     url: "https://naciscdn.org/naturalearth/50m/cultural/ne_50m_admin_0_countries.zip"
     deep_link: "https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries-2/"
+  # Overseas parts that Natural Earth's country file draws as part of another country (French Guiana, Reunion, Svalbard ...)
+  - id: ne_map_units_50m
+    source_id: naturalearth
+    raw_ext: zip
+    url: "https://naciscdn.org/naturalearth/50m/cultural/ne_50m_admin_0_map_units.zip"
+    deep_link: "https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-details/"
+  - id: ne_disputed_50m
+    source_id: naturalearth
+    raw_ext: zip
+    url: "https://naciscdn.org/naturalearth/50m/cultural/ne_50m_admin_0_breakaway_disputed_areas.zip"
+    deep_link: "https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-breakaway-disputed-areas/"
   - id: geonames_cities15000
     source_id: geonames
     raw_ext: zip
@@ -372,7 +383,7 @@ events:
     source_id: who_don
     connector: who_don
     raw_ext: json
-    url: "https://www.who.int/api/news/diseaseoutbreaknews?$orderby=PublicationDate%20desc&$select=Id,DonId,Title,OverrideTitle,UseOverrideTitle,PublicationDate,PublicationDateAndTime,LastModified,UrlName,ItemDefaultUrl,Summary,Overview&$filter=PublicationDate%20ge%20{start}T00:00:00Z"
+    url: "https://www.who.int/api/news/diseaseoutbreaknews?$orderby=PublicationDate%20desc&$select=Id,DonId,Title,OverrideTitle,UseOverrideTitle,PublicationDate,PublicationDateAndTime,LastModified,UrlName,ItemDefaultUrl,Summary,Overview,Assessment,Advice,Response&$filter=PublicationDate%20ge%20{start}T00:00:00Z"
     start: "2022-01-01"
     item_url: "https://www.who.int/emergencies/disease-outbreak-news/item/{UrlName}"
     link_kind: deep

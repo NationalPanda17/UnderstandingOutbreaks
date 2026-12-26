@@ -27,8 +27,13 @@ export interface Fetch { fetch_id: string; dataset_id: string; source_id: string
 export interface ChainStep { op: string; method_version: string; params: Record<string, unknown> }
 export interface EventIdx {
   event_id: string; disease: string; name_in_source: string; countries: string[]; first_report: string; last_report: string; status: string; status_basis: string;
-  cases: null | { value: number; case_definition: string; quote: string; as_of: string; report_id: string };
-  deaths: null | { value: number; quote: string; as_of: string; report_id: string };
+  /** Only figures a person has compared with the notice. `as_of` is the notice's date, `data_as_of` the day the figure is for. */
+  cases: null | { value: number; case_definition: string; quote: string; as_of: string; report_id: string; data_as_of?: string | null; scope?: string[] | null; review?: { action: string; date: string; note?: string } };
+  deaths: null | { value: number; quote: string; as_of: string; report_id: string; data_as_of?: string | null; scope?: string[] | null; review?: { action: string; date: string; note?: string } };
+  /** The sentence of a newer notice whose figure nobody has checked yet: shown without a number. */
+  counts_withheld?: Partial<Record<'cases' | 'deaths', { quote: string; as_of: string; report_id: string; url?: string }>>;
+  /** One status per country, written by a person from a notice. */
+  country_status?: Record<string, { status: 'ongoing' | 'countdown' | 'ended' | 'imported_only' | 'not_read'; date?: string | null; published?: string }>;
   n_reports: number; source_ids: string[]; rank: { score: number; components: Record<string, number>; active: boolean; method: string; method_version: string };
   counts_suppressed?: string | null; supersedes?: string[];
   /** Countries where notices state that the outbreak has ended. */
@@ -41,9 +46,9 @@ export interface EventIdx {
 export interface Overview {
   disease: string; skey: string; period_type: PType; map_metric: string; anchor: string; incomplete_from: string; data_edge: string; snapshot_id: string; source_ids: string[];
   method: { name: string; version: string; window_periods: number };
-  latest: Record<string, { window: [string, string]; n_periods: number; window_periods?: number; scaled_from_periods?: number; specimens?: number | null; detections_paired?: number | null; not_computable?: string; value: number | null; metric_value: number | null; last_period: string | null; trend: { latest_complete: string | null; value?: number; change_pct?: number | null; prev_period?: string | null } }>;
-  grid: { periods: string[]; values: Record<string, (number | null)[]> };
-  global: { p: string[]; v: number[]; n: number[]; n_total?: number; same_places?: { kind: 'previous' | 'year_before'; period: string; other: string; value: number; other_value: number; n: number }[]; top?: { iso3: string; value: number; share: number }; breakdown?: { skey: string; dataset_id: string; source_id: string; case_definition: string; detail: string; period: string; value: number | null; n: number }[]; panel?: { n_panel: number; value_at_anchor: number | null; prev_at_anchor: number | null } };
+  latest: Record<string, { zero_unconfirmed?: boolean; few_samples?: boolean; window: [string, string]; n_periods: number; window_periods?: number; scaled_from_periods?: number; specimens?: number | null; detections_paired?: number | null; not_computable?: string; value: number | null; metric_value: number | null; last_period: string | null; trend: { latest_complete: string | null; value?: number; change_pct?: number | null; prev_period?: string | null } }>;
+  grid: { few?: Record<string, number[]>; periods: string[]; values: Record<string, (number | null)[]> };
+  global: { p: string[]; v: number[]; n: number[]; n_total?: number; zeros_unconfirmed?: string[]; same_places?: { share?: number; other_share?: number; kind: 'previous' | 'year_before'; period: string; other: string; value: number; other_value: number; n: number }[]; top?: { iso3: string; value: number; share: number }; breakdown?: { skey: string; dataset_id: string; source_id: string; case_definition: string; detail: string; period: string; value: number | null; n: number }[]; panel?: { n_panel: number; value_at_anchor: number | null; prev_at_anchor: number | null } };
   global_panel?: { p: string[]; v: (number | null)[]; n?: number[]; n_panel: number; min_coverage: number };
 }
 export interface Flag {

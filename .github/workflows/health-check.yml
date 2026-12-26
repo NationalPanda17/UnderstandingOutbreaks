@@ -23,11 +23,13 @@ jobs:
           node-version: "22"
       - working-directory: healthcheck
         run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - run: python3 -m venv .venv && .venv/bin/pip install -q pandas pyarrow requests fsspec aiohttp
       - name: Give a fresh deploy a minute to reach every edge location
         if: github.event_name == 'workflow_dispatch'
         run: sleep 60
       - name: Check the live site
         id: check
+        env: { UO_PYTHON: "${{ github.workspace }}/.venv/bin/python" }
         working-directory: healthcheck
         # One retry after a pause: a check that starts while a deploy is still spreading can time out once.
         # Exit code 3: bot protection turned the browser away. That is said in the summary and is not a broken site.

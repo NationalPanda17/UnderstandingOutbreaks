@@ -400,16 +400,16 @@ describe('site search', async () => {
 });
 
 describe('citations, event comparison and keyboard map movement', () => {
-  it('a cited figure leads with its sentence and always carries source, caveat and a snapshot-pinned link', async () => {
+  it('a cited figure leads with its sentence and always carries source, caveat and a link', async () => {
     const { citeText } = await import('../src/lib/exporters');
     vi.stubGlobal('window', { location: { href: 'https://example.org/en/?d=measles', origin: 'https://example.org' } });
     const core = { sources: { who: { short_name: 'WHO test source', license: 'CC BY 4.0' } } } as unknown as Core;
     const prov: Prov = { title: 'Measles', origin: 'site-derived', sourceIds: ['who'], asOf: '2026-11-10', snapshotId: '20261112T001709Z' };
-    const text = citeText(core, prov, 'Measles: world', 'Aug 2026', 'Measles, Aug 2026: 15,337.', '/en/disease/measles');
+    const text = citeText(core, prov, 'Measles: world', 'Aug 2026', 'Measles, Aug 2026: 15,337.', '/en/place/FRA');
     const lines = text.split('\n');
     expect(lines[0]).toBe('Measles, Aug 2026: 15,337. Data as of 2026-11-10.');
     expect(text).toContain('Source: WHO test source; calculated by');
-    expect(text).toContain('/en/disease/measles?snapshot=20261112T001709Z');
+    expect(text).toContain('/en/place/FRA?snapshot=20261112T001709Z');
     expect(lines.length).toBe(4);
     // an event's date is when the notice was published, and is labelled as such
     expect(citeText(core, { ...prov, asOfKind: 'published' }, 't', undefined, 'S.').split('\n')[0]).toBe('S. Latest notice published 2026-11-10.');
@@ -549,7 +549,7 @@ describe('home map period note', () => {
 describe('home summary, update history, weekly briefing, exported images', () => {
   it('the summary leads with events that name a country, keeping list order otherwise', async () => {
     const { summaryEvents } = await import('../src/pages/Overview');
-    const ev = (id: string, countries: string[], disease = 'measles') => ({ id, countries, disease, cases: null, counts_suppressed: null });
+    const ev = (id: string, countries: string[], disease = 'measles') => ({ id, countries, disease, cases: null });
     const list = [ev('vague1', []), ev('named1', ['KEN']), ev('other', ['UGA'], 'other'), ev('vague2', []), ev('named2', ['COD', 'UGA']), ev('named3', ['PER'])];
     expect(summaryEvents(list).map((e) => e.id)).toEqual(['named1', 'named2', 'named3']);
     expect(summaryEvents(list.slice(0, 3)).map((e) => e.id)).toEqual(['named1', 'vague1', 'other']);

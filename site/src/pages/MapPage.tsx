@@ -5,6 +5,7 @@ import { href, navigate, setParams } from '../lib/app';
 import { getJSON, getOptional, type EventIdx, type Overview as Ov } from '../lib/data';
 import { caption, exportImage, imageMeta, serializeSvg } from '../lib/exporters';
 import { periodLabel, smart, t } from '../lib/i18n';
+import { Unplaced } from '../components/Events';
 import { provBlock, type Prov } from '../lib/prov';
 import { placeName, measureLabel } from '../lib/series';
 import { ErrorBox, FirstUse, Loading, diseaseName, useAsync } from '../components/Layout';
@@ -82,6 +83,8 @@ export function MapPage() {
     }
     return out;
   }, [miss, route.locale]);
+  const few = useMemo(() => (layer === 'disease' && ov.data?.grid.few ? Object.fromEntries(Object.entries(ov.data.grid.few).filter(([, ix]) => ix.includes(ti)).map(([k]) => [k, true])) : undefined), [layer, ov.data, ti]);
+  const notes = useMemo(() => (few ? Object.fromEntries(Object.keys(few).map((k) => [k, t('flu.fewSamples')])) : undefined), [few, route.locale]);
   // one stable scale across the whole slider, so colours are comparable between periods
   const breaks = useMemo(() => {
     if (layer === 'density') return [10, 50, 100, 250, 500];
@@ -103,7 +106,7 @@ export function MapPage() {
     if (gridBy === 'diseases') return (allOv.data ?? []).map((o) => {
       const vals: Record<string, number | null> = {};
       for (const [iso3, r] of Object.entries(o.latest)) vals[iso3] = r.metric_value;
-      return { key: o.disease, title: diseaseName(core, o.disease), note: periodLabel(o.anchor, o.period_type), values: vals, breaks: fixedBreaks(o.map_metric) };
+      return { key: o.disease, few: Object.fromEntries(Object.entries(o.latest).filter(([, r]) => r.few_samples).map(([k]) => [k, true])), title: diseaseName(core, o.disease), note: periodLabel(o.anchor, o.period_type), values: vals, breaks: fixedBreaks(o.map_metric) };
     });
     if (!ov.data) return [];
     const idx: number[] = [];
@@ -112,7 +115,8 @@ export function MapPage() {
       const vals: Record<string, number | null> = {};
       for (const [iso3, row] of Object.entries(ov.data!.grid.values)) vals[iso3] = row[i] ?? null;
       const m = classifyMissing(ov.data!.grid.values, i);
-      return { key: periods[i], title: periodLabel(periods[i], ov.data!.period_type), values: vals, missing: Object.fromEntries(Object.entries(m).map(([k, x]) => [k, x.kind])) as Record<string, Missing> };
+      const fw = ov.data!.grid.few;
+      return { key: periods[i], few: fw ? Object.fromEntries(Object.entries(fw).filter(([, ix]) => ix.includes(i)).map(([k]) => [k, true])) : undefined, title: periodLabel(periods[i], ov.data!.period_type), values: vals, missing: Object.fromEntries(Object.entries(m).map(([k, x]) => [k, x.kind])) as Record<string, Missing> };
     });
   }, [view, layer, gridBy, ov.data, allOv.data, step, route.locale]);
   if (ov.error) return <ErrorBox error={ov.error} />;
@@ -135,7 +139,7 @@ export function MapPage() {
     }
     if (!mapApi.current) return;
     const size = mapApi.current.size();
-    await exportImage(kind, { imageHref: mapApi.current.image(), width: size.width, height: size.height, key: mapKey(breaks, { ramp: layerRamp, pending: layer === 'disease', points: points.length > 0 }) }, imageMeta(core, prov, title, incomplete ? t('chart.incomplete') : undefined), title, provBlock(core, prov), caption(core, prov, title),
+    await exportImage(kind, { imageHref: mapApi.current.image(), width: size.width, height: size.height, key: mapKey(breaks, { few: !!few && Object.keys(few).length > 0, ramp: layerRamp, pending: layer === 'disease', points: points.length > 0 }) }, imageMeta(core, prov, title, incomplete ? t('chart.incomplete') : undefined), title, provBlock(core, prov), caption(core, prov, title),
       `${title}. ${ranked.slice(0, 5).map(([k, v]) => `${names[k]}: ${smart(v as number)}`).join('; ')}.`);
   };
 
@@ -143,7 +147,7 @@ export function MapPage() {
   const popover = picked ? (
     <CountryPopover name={names[picked] ?? picked} context={mapContext} to={href(route, 'place/' + picked, { d: disease })} onClose={() => setPicked(null)}
       lines={[values[picked] !== null && values[picked] !== undefined ? `${metric}: ${smart(values[picked] as number)}` : (missingLabel[picked] ?? t('chart.noData')),
-        ...(layer === 'disease' && ov.data && core.seriesByKey[ov.data.skey] ? [`${measureLabel(core.seriesByKey[ov.data.skey].metric, core.seriesByKey[ov.data.skey].case_definition)}`] : [])]}>
+        ...(notes?.[picked] ? [notes[picked]] : []), ...(layer === 'disease' && ov.data && core.seriesByKey[ov.data.skey] ? [`${measureLabel(core.seriesByKey[ov.data.skey].metric, core.seriesByKey[ov.data.skey].case_definition)}`] : [])]}>
       {layer === 'disease' && ov.data && values[picked] !== null && values[picked] !== undefined && <CiteButton prov={{ ...prov, series: [{ skey: ov.data.skey, iso3: picked }] }} title={title}
         statement={t('citep.stmt.place', { place: names[picked] ?? picked, metric, value: smart(values[picked] as number), window: mapContext })} />}
     </CountryPopover>
@@ -189,7 +193,7 @@ export function MapPage() {
         )}
         {ov.loading && <Loading />}
         {!table && view === 'map' && (
-          <div style={{ position: 'relative' }}>{popover}<LazyMap tall projection={proj} missing={missing} missingLabel={missingLabel} context={mapContext} values={layer === 'none' ? {} : values} breaks={breaks} ramp={layerRamp} names={names} valueLabel={metric}
+          <div style={{ position: 'relative' }}>{popover}<LazyMap tall projection={proj} few={few} notes={notes} missing={missing} missingLabel={missingLabel} context={mapContext} values={layer === 'none' ? {} : values} breaks={breaks} ramp={layerRamp} names={names} valueLabel={metric}
             sourceLabel={prov.sourceIds.filter((s) => s !== 'naturalearth' && s !== 'geonames').map((s) => core.sources[s]?.short_name).join(', ')}
             points={points} pointMode={pm === 'off' ? 'markers' : pm} selected={selected}
             onSelect={(iso3) => setPicked(iso3)} onPoint={(id) => navigate(href(route, 'outbreak/' + id))}
@@ -197,7 +201,7 @@ export function MapPage() {
             onMove={(v) => setParams({ lng: String(v.lng), lat: String(v.lat), z: String(v.z) })} ariaLabel={t('map.aria', { title })} apiRef={mapApi} /></div>
         )}
         {!table && view === 'flat' && stat && (
-          <div style={{ position: 'relative' }}>{popover}<stat.StaticMap svgRef={svgRef} context={mapContext} values={layer === 'none' ? {} : values} missing={missing} missingLabel={missingLabel} breaks={breaks} ramp={layerRamp} names={names} valueLabel={metric}
+          <div style={{ position: 'relative' }}>{popover}<stat.StaticMap svgRef={svgRef} few={few} notes={notes} context={mapContext} values={layer === 'none' ? {} : values} missing={missing} missingLabel={missingLabel} breaks={breaks} ramp={layerRamp} names={names} valueLabel={metric}
             region={rg} height={rg === 'world' ? 500 : 620} title={t('map.aria', { title })} onSelect={(iso3: string) => setPicked(iso3)} /></div>
         )}
         {!table && view === 'grid' && stat && layer !== 'none' && (
@@ -205,7 +209,7 @@ export function MapPage() {
             onPanel={gridBy === 'time' ? (k: string) => setParams({ t: k, v: null }) : (k: string) => setParams({ d: k, g: null, v: null, t: null })} />
         )}
         {!table && view !== 'map' && !stat && <Loading />}
-        {!table && layer !== 'none' && !(view === 'grid' && gridBy === 'diseases') && <MapLegend breaks={breaks} ramp={layerRamp} title={metric} pending={layer === 'disease'} scale={layer === 'disease' ? 'shared' : undefined} zero={layer === 'disease' ? undefined : '0'} />}
+        {!table && layer !== 'none' && !(view === 'grid' && gridBy === 'diseases') && <MapLegend breaks={breaks} ramp={layerRamp} title={metric} few={!!few && Object.keys(few).length > 0} pending={layer === 'disease'} scale={layer === 'disease' ? 'shared' : undefined} zero={layer === 'disease' ? undefined : '0'} />}
         {table && (
           <div class="tablewrap" tabIndex={0}><table class="data"><thead><tr><th scope="col">{t('table.place')}</th><th scope="col" class="n">{metric}</th></tr></thead>
             <tbody>{ranked.map(([k, v]) => <tr key={k}><th scope="row"><a href={href(route, 'place/' + k, { d: disease })}>{names[k]}</a></th><td class="n">{smart(v as number)}</td></tr>)}</tbody></table>
@@ -213,6 +217,7 @@ export function MapPage() {
               <tbody>{points.map((p, i) => <tr key={i}><th scope="row"><a href={href(route, 'outbreak/' + p.id)}>{p.label}</a></th><td>{t('precision.' + p.precision)}</td><td>{p.sources.map((s) => core.sources[s]?.short_name).join(', ')}</td></tr>)}</tbody></table>}
           </div>
         )}
+        {view === 'map' && pm !== 'off' && <Unplaced events={evs} />}
         {incomplete && <p class="small muted"><span class="badge inc">{t('chart.incompleteShort')}</span> {t('chart.incompleteNote')}</p>}
         <p class="means">{layer === 'reporting' ? t('mappage.means.reporting') : layer === 'density' ? t('mappage.means.density') : t('mappage.means.disease')} {layer === 'disease' && t('mappage.means.missing')} {view === 'map' && pm !== 'off' && t('mappage.means.points')} {view === 'map' ? t('mappage.means.proj') : view === 'flat' ? t('mappage.means.flat') : gridBy === 'diseases' ? t('mappage.grid.ownScale') : t('mappage.grid.sharedScale')}</p>
         <div class="btnrow">

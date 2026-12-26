@@ -1,0 +1,183 @@
+event_id,field,value,verdict,reason
+ebola-cod-202605-69a17d,cases,13392,partial,"DR Congo only, event spans 4 countries"
+ebola-cod-202605-69a17d,deaths,6710,partial,DR Congo only
+chikungunya-multi-202610-95255d,cases,859185,wrong,other disease (dengue)
+chikungunya-multi-202610-95255d,deaths,1503,wrong,dengue
+yellow-fever-multi-202611-0b0ef2,cases,164,ok,
+yellow-fever-multi-202611-0b0ef2,deaths,43,ok,
+cholera-multi-202508-83939b,cases,510638,wrong,2024 comparison; notice total 409222
+cholera-multi-202508-83939b,deaths,4738,ok,
+dengue-multi-202405-4186b8,cases,828654,wrong,2023 Brazil study; notice >7.6M
+dengue-multi-202405-4186b8,deaths,3000,ok,
+dengue-multi-202307-e1f867,cases,2997097,ok,
+dengue-multi-202307-e1f867,deaths,1302,ok,
+chikungunya-multi-202303-36ceac,cases,3123752,wrong,"all arboviruses, mostly dengue"
+chikungunya-multi-202303-36ceac,deaths,1290,wrong,dengue
+dengue-multi-202312-3d2eda,cases,146878,wrong,one country
+dengue-multi-202312-3d2eda,deaths,753,wrong,one region
+dengue-bgd-202208-9fa872,cases,101354,wrong,2019 record; notice 52807
+dengue-bgd-202208-9fa872,deaths,230,ok,
+cholera-mwi-202211-655153,cases,36943,ok,
+cholera-mwi-202211-655153,deaths,1210,ok,
+chikungunya-reu-202505-037567,cases,47500,partial,La Reunion only
+chikungunya-reu-202505-037567,deaths,12,ok,
+dengue-npl-202210-5b216e,cases,28109,ok,
+dengue-npl-202210-5b216e,deaths,38,ok,
+cholera-ago-202503-913e91,cases,8543,ok,
+cholera-ago-202503-913e91,deaths,329,ok,
+dengue-bgd-202308-466046,cases,7978,wrong,as of 30 June; notice 69483
+dengue-bgd-202308-466046,deaths,327,ok,
+measles-bgd-202604-a741be,cases,8263,wrong,Dhaka only
+measles-bgd-202604-a741be,deaths,166,ok,
+malaria-pak-202210-90212f,cases,170000,ok,
+mers-sau-202503-516b27,cases,2627,wrong,worldwide since 2012
+mers-sau-202503-516b27,deaths,946,wrong,worldwide since 2012
+mers-sau-202308-17494c,cases,2605,wrong,worldwide since 2012
+mers-sau-202308-17494c,deaths,937,wrong,worldwide
+mers-sau-202211-334933,cases,2600,wrong,worldwide since 2012
+mers-sau-202211-334933,deaths,935,wrong,worldwide
+cholera-cmr-202205-50b92e,cases,6652,ok,
+cholera-cmr-202205-50b92e,deaths,134,ok,
+mers-sau-202204-5c065a,cases,2585,wrong,worldwide since 2012
+mers-sau-202204-5c065a,deaths,891,wrong,worldwide
+mers-sau-202402-7f1405,cases,2204,wrong,country since 2012
+mers-sau-202402-7f1405,deaths,860,wrong,since 2012
+lassa-nga-202305-032de0,cases,4702,ok,
+lassa-nga-202305-032de0,deaths,152,ok,
+avian-influenza-usa-202611-9f6a9a,cases,75,partial,national cumulative
+cholera-moz-202302-71cf83,cases,5237,ok,
+cholera-moz-202302-71cf83,deaths,37,ok,
+measles-ssd-202302-6bd357,cases,4339,ok,
+measles-ssd-202302-6bd357,deaths,46,ok,
+mpox-cod-202406-594678,cases,1415,wrong,samples tested; notice 7851
+mpox-cod-202406-594678,deaths,384,ok,
+cholera-hti-202210-0ca38e,cases,1193,ok,
+cholera-hti-202210-0ca38e,deaths,283,ok,
+meningitis-nga-202304-8ae56f,cases,1686,ok,
+meningitis-nga-202304-8ae56f,deaths,124,ok,
+typhoid-cog-202309-dca184,cases,2389,ok,
+typhoid-cog-202309-dca184,deaths,52,ok,
+chikungunya-multi-202510-c673dc,cases,1583,wrong,Mauritius; notice 445271
+chikungunya-multi-202510-c673dc,deaths,155,ok,
+measles-npl-202303-d4c01e,cases,12000,wrong,2004 outbreak
+hepatitis-tcd-202405-7619c3,cases,2092,ok,
+hepatitis-tcd-202405-7619c3,deaths,23,wrong,2017 outbreak
+malaria-cod-202412-ca04c7,cases,891,ok,
+malaria-cod-202412-ca04c7,deaths,48,ok,
+diphtheria-nga-202309-ee9443,cases,5898,ok,
+dengue-tls-202202-f981e7,cases,1451,wrong,2020 figure; notice 1286 in January 2022
+dengue-tls-202202-f981e7,deaths,10,wrong,2020 figure; notice 20
+diphtheria-nga-202304-5d6651,cases,557,ok,
+diphtheria-nga-202304-5d6651,deaths,73,ok,
+rift-valley-fever-mrt-202511-136d1a,cases,404,ok,
+rift-valley-fever-mrt-202511-136d1a,deaths,42,ok,
+diphtheria-gin-202310-1fdb0b,cases,538,ok,
+diphtheria-gin-202310-1fdb0b,deaths,58,ok,
+hepatitis-multi-202204-408530,cases,1010,ok,
+hepatitis-multi-202204-408530,deaths,22,ok,
+cholera-cod-202302-8e45a1,cases,556,wrong,"one week, one zone; notice 4386"
+cholera-cod-202302-8e45a1,deaths,16,ok,
+other-cod-202412-22b8f4,cases,406,ok,
+other-cod-202412-22b8f4,deaths,31,ok,
+chandipura-ind-202408-e2369c,cases,245,ok,
+chandipura-ind-202408-e2369c,deaths,82,ok,
+mpox-multi-202205-6d053a,cases,3413,ok,
+hepatitis-tcd-202301-3f2481,cases,385,ok,
+hepatitis-tcd-202301-3f2481,deaths,23,wrong,2016-18 outbreak
+meningitis-multi-202302-b66b95,cases,559,ok,
+meningitis-multi-202302-b66b95,deaths,18,ok,
+ebola-uga-202209-101cb6,cases,164,ok,
+ebola-uga-202209-101cb6,deaths,77,ok,
+lassa-nga-202202-7a729a,cases,211,ok,
+lassa-nga-202202-7a729a,deaths,40,ok,
+dengue-tcd-202310-125d7d,cases,1342,ok,
+yellow-fever-multi-202505-b6119a,cases,212,ok,
+yellow-fever-multi-202505-b6119a,deaths,85,ok,
+measles-som-202204-f89703,cases,1194,wrong,Bay region; notice 3509
+cchf-irq-202206-67bd18,cases,212,ok,
+cchf-irq-202206-67bd18,deaths,27,ok,
+yellow-fever-multi-202301-f265e7,cases,252,partial,probable only; 203 confirmed omitted
+yellow-fever-multi-202301-f265e7,deaths,40,ok,
+legionellosis-pol-202309-d344f6,cases,166,ok,
+legionellosis-pol-202309-d344f6,deaths,23,ok,
+measles-idn-202304-b403e6,cases,796,wrong,West Java
+anthrax-zmb-202312-ca528b,cases,684,ok,
+yellow-fever-multi-202209-0c5877,cases,184,ok,
+yellow-fever-multi-202209-0c5877,deaths,21,ok,
+meningitis-tgo-202304-45d425,cases,141,ok,
+meningitis-tgo-202304-45d425,deaths,12,ok,
+cholera-ben-202201-eb42d4,cases,103,wrong,first wave; notice 1430 in second wave
+cholera-ben-202201-eb42d4,deaths,20,ok,
+ebola-cod-202509-f04f34,cases,64,ok,
+ebola-cod-202509-f04f34,deaths,45,ok,
+avian-influenza-khm-202311-7f571f,cases,64,wrong,since 2003
+avian-influenza-khm-202311-7f571f,deaths,41,wrong,since 2003
+mers-multi-202512-5aa90e,cases,19,ok,
+mers-multi-202512-5aa90e,deaths,964,wrong,since 2012 (event: four)
+measles-usa-202503-605d38,cases,378,ok,
+avian-influenza-khm-202302-27dc00,cases,58,wrong,since 2003
+avian-influenza-khm-202302-27dc00,deaths,38,wrong,since 2003
+mers-are-202307-db5d16,cases,94,wrong,since 2013
+mers-are-202307-db5d16,deaths,12,wrong,since 2013
+hepatitis-ssd-202305-3a88f0,cases,91,ok,
+hepatitis-ssd-202305-3a88f0,deaths,12,wrong,2018-2021
+diphtheria-multi-202511-291779,cases,13,wrong,Algeria; notice 20412
+diphtheria-multi-202511-291779,deaths,1252,ok,
+mpox-multi-202408-908720,cases,474,wrong,Burundi
+marburg-rwa-202410-609667,cases,66,ok,
+marburg-rwa-202410-609667,deaths,15,ok,
+cholera-pak-202206-e281af,cases,234,wrong,Sindh only
+rift-valley-fever-mrt-202210-df45de,cases,47,ok,
+rift-valley-fever-mrt-202210-df45de,deaths,23,ok,
+oropouche-multi-202408-df9a62,cases,356,wrong,Bolivia; notice 11634
+zika-ind-202501-bc7619,cases,140,wrong,Maharashtra only
+other-per-202307-c4e02d,cases,130,wrong,56% subset
+measles-multi-202504-82e83e,cases,205,wrong,2024 comparison; notice 2318
+yellow-fever-multi-202606-e6f329,cases,16,wrong,Africa only of global notice
+yellow-fever-multi-202606-e6f329,deaths,100,wrong,2024-25
+dengue-stp-202205-d5b585,cases,103,ok,
+mpox-cod-202311-3a3725,cases,102,wrong,Kinshasa only
+other-cod-202503-394405,cases,12,wrong,a different cluster
+other-cod-202503-394405,deaths,53,ok,
+other-multi-202603-cfb88a,cases,144,ok,
+avian-influenza-khm-202507-d1e07b,cases,11,ok,
+avian-influenza-khm-202507-d1e07b,deaths,49,wrong,since 2003
+mers-qat-202205-7cfef0,cases,28,wrong,since 2012
+mers-qat-202205-7cfef0,deaths,7,wrong,since 2012
+cholera-mwi-202204-6461dd,cases,76,wrong,Nsanje district; notice 78
+oropouche-cub-202406-8f8814,cases,74,ok,
+avian-influenza-khm-202409-3f845a,cases,10,ok,
+avian-influenza-khm-202409-3f845a,deaths,43,wrong,since 2003
+ebola-cod-202204-7fb459,cases,54,wrong,2018 outbreak
+shigellosis-multi-202203-d6a1d2,cases,84,partial,UK only
+yellow-fever-ken-202203-2f03ee,cases,47,wrong,males only
+botulism-multi-202303-2e0e01,cases,71,ok,
+nipah-bgd-202302-ded47d,cases,11,ok,
+nipah-bgd-202302-ded47d,deaths,11,wrong,2015 (event: eight)
+yellow-fever-multi-202403-52c9d0,cases,64,wrong,South Sudan
+japanese-encephalitis-aus-202204-d3d692,cases,37,ok,
+marburg-gnq-202302-c55e73,cases,23,partial,probable only; 17 confirmed omitted; TZA not covered
+malaria-eth-202410-1f538d,deaths,1157,ok,
+meningitis-usa-202306-e6a315,cases,20,ok,
+group-a-strep-multi-202212-5b1d7b,cases,11,wrong,2019 comparison
+group-a-strep-multi-202212-5b1d7b,deaths,13,partial,UK children only
+mpox-multi-202512-6f8c72,cases,43,partial,clade Ib subset
+mers-omn-202302-44817d,cases,26,wrong,since 2013
+salmonellosis-usa-202204-4da7c3,cases,26,wrong,Belgium
+leptospirosis-tza-202208-2edd48,cases,20,ok,
+marburg-eth-202511-f6fc72,cases,19,ok,
+mpox-zaf-202407-248230,cases,10,wrong,Gauteng only
+mpox-zaf-202407-248230,deaths,2,wrong,KwaZulu-Natal only (event: three)
+cholera-lbn-202210-fecf5d,cases,18,ok,
+cholera-multi-202212-8e78d6,cases,28,wrong,imported to Europe
+anthrax-tha-202505-5057c0,cases,15,wrong,2000 outbreak
+measles-eth-202305-abf54e,deaths,182,ok,
+ebola-uga-202502-734fb0,cases,12,ok,
+legionellosis-arg-202209-d80f4d,cases,11,ok,
+meningitis-sau-202504-5aad9c,cases,11,ok,
+hantavirus-multi-202605-ac5c6c,cases,13,ok,
+botulism-fra-202309-8ab952,cases,10,ok,
+hepatitis-gbr-202204-06fd88,cases,10,ok,
+marburg-tza-202501-ce7782,cases,10,ok,
+psittacosis-multi-202403-88451c,cases,14,wrong,Austria
+dengue-pak-202207-8d9a2f,deaths,62,ok,

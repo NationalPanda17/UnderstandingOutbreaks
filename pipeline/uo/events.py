@@ -40,15 +40,15 @@ MULTI_TITLE_RX = re.compile(r"\bmulti[- ]?(?:country|countries|locations?)\b", r
 # A traveller's country of return is not where the outbreak is.
 TRAVEL_TITLE_RX = re.compile(r"\b(?:travel(?:l?ers?|l?ed|l?ing)?|return(?:ing|ed)|imported|acquired in|ex-(?=\w))", re.I)
 PLACE_METHOD = {"name": "title_place", "version": "2"}
-# Event cards show a case or death count only when it can be read as one number: at most this many countries,
-# and a stated case definition. Otherwise the figures stay on the event page, each with its quoted source phrase.
-COUNT_HEADLINE_MAX_COUNTRIES = 3
-GEOCODE_METHOD = {"name": "gazetteer_match", "version": "2"}
+GEOCODE_METHOD = {"name": "gazetteer_match", "version": "3"}
 SUMMARY_METHOD = {"name": "template_summary", "version": "1"}
 COUNT_METHOD = {"name": "regex_count_extraction", "version": "2"}
 # A figure is attributed to one country only when the sentence that states it names that country and no other.
 COUNTRY_COUNT_METHOD = {"name": "single_country_sentence_count", "version": "1", "max_sentence_chars": 320,
                         "requires": "a totals phrase; no increment, subset or caption wording; no earlier year"}
+# A reading becomes a published number only when an entry in config/count_reviews.yaml confirms or corrects it. Until then
+# the notice's own sentence is shown without a figure. In an audit of all 182 readings (December 2026) 68 were wrong.
+REVIEW_METHOD = {"name": "count_review_gate", "version": "1", "publishes": "readings confirmed, corrected or added in config/count_reviews.yaml"}
 TOTAL_CUE_RX = re.compile(r"\b(total of|a total|cumulative|cumulatively|as of|to date|so far|since the (?:start|beginning))\b", re.I)
 INCREMENT_CUE_RX = re.compile(r"\b(additional|new|further|another|more|increase of|rise of|of (?:these|which|whom)|among (?:these|them))\b", re.I)
 # Captions of figures and tables run into the next sentence once the page is flattened to text: never read them.
@@ -149,6 +149,9 @@ def parse_who_don(ds: dict, content: bytes, fetch_id: str) -> list[dict]:
             "published": published, "last_modified": str(r.get("LastModified") or "")[:19],
             **({"reissued": listed} if listed != published else {}),
             "text": (strip_html(r.get("Summary")) + " " + strip_html(r.get("Overview"))).strip(),
+            # WHO's assessment, advice and response. Kept apart so that no count, place or status is ever read from them:
+            # a person quotes from them in config/who_statements.yaml, and the quote is checked against this text.
+            "context_text": " ".join(strip_html(r.get(k)) for k in ("Assessment", "Advice", "Response")).strip(),
             # WHO's "Epidemiology" field is background on the disease (history, global estimates), so it is never read
             # for counts: a figure from it would describe another time or place.
             "table_images": table_images(r.get("Overview") or ""),
@@ -401,17 +404,20 @@ class Geocoder:
                         own = re.fullmatch(rf"(.+?)\s+(?i:({FIRST_LEVEL})|({SECOND_LEVEL}))", name.strip())
                         hit = self._find(own.group(1), located, bool(own.group(3))) if own else self._find(name.strip(), located, districts)
                         if hit:
-                            found.setdefault((hit[0], hit[1], hit[2]["geonameid"]), hit)
+                            found.setdefault((hit[0], hit[1], hit[2]["geonameid"]), (*hit, sent))
+            # The longest name first, and out of the text once it is found: "San Miguel de Tucuman" is not also "San Miguel".
             fs = fold(sent)
-            for iso3 in located:
-                for c in self.gaz.get("cities", {}).get(iso3, []):
-                    nm = fold(c["ascii"])
+            cities = [(fold(c["ascii"]), iso3, c) for iso3 in located for c in self.gaz.get("cities", {}).get(iso3, [])]
+            for size in sorted({len(nm) for nm, _, _ in cities if nm in fs}, reverse=True):
+                for nm, iso3, c in [x for x in cities if len(x[0]) == size]:
                     if len(nm) >= 5 and nm in fs and (re.search(r"(?:city|town|municipality) of " + re.escape(nm) + r"(?![a-z])", fs)
                                                       or re.search(r"(?<![a-z])" + re.escape(nm) + r" (?:city|town|municipality)(?![a-z])", fs)):
-                        found.setdefault((iso3, "point", c["geonameid"]), (iso3, "point", c))
-        for iso3, precision, e in found.values():
+                        found.setdefault((iso3, "point", c["geonameid"]), (iso3, "point", c, sent))
+                for nm in {x[0] for x in cities if len(x[0]) == size}:
+                    fs = re.sub(r"(?<![a-z])" + re.escape(nm) + r"(?![a-z])", "#" * size, fs)
+        for iso3, precision, e, sent in found.values():
             locs.append({"iso3": iso3, "precision": precision, "lon": e["lon"], "lat": e["lat"], "name": e["name"], **({"admin1_code": e["code"]} if precision == "admin1" else {}),
-                         **({"admin2_code": e["code"]} if precision == "admin2" else {}), **common, "source_ids": ["geonames"], "gazetteer_ref": f"geonames:{e['geonameid']}",
+                         **({"admin2_code": e["code"]} if precision == "admin2" else {}), **common, "quote": sent.strip()[:320], "source_ids": ["geonames"], "gazetteer_ref": f"geonames:{e['geonameid']}",
                          "note": "city named in the notice; the position is the city, not a case location" if precision == "point"
                          else "position is the population-weighted centre of listed cities in this unit"})
         return locs
@@ -479,19 +485,68 @@ def _clip(text: str, a: int, b: int, max_words: int = 14) -> str:
     return " ".join(words[:max_words])
 
 
+def _sentence_at(text: str, at: int) -> str:
+    """The whole sentence around a position in the text."""
+    a = 0
+    for m in SENTENCE_RX.finditer(text):
+        if m.start() > at:
+            return text[a:m.start()].strip()
+        a = m.end()
+    return text[a:].strip()
+
+
+AS_OF_RX = re.compile(r"\bas (?:of|at) (?:\w+day,? )?(\d{1,2}) " + _MONTH + r"(?:,? (\d{4}))?\b", re.I)
+
+
+def data_date(sentence: str, published: str) -> str | None:
+    """The day a sentence says its figures refer to ("As of 15 December 2026"), or None. Never later than the notice."""
+    m = AS_OF_RX.search(sentence or "")
+    if not m:
+        return None
+    pub = dt.date.fromisoformat(str(published)[:10])
+    for year in ([int(m.group(3))] if m.group(3) else [pub.year, pub.year - 1]):
+        try:
+            day = dt.date(year, MONTHS[m.group(2).lower()], int(m.group(1)))
+        except ValueError:
+            return None
+        if day <= pub:
+            return day.isoformat()
+    return None
+
+
+PART_RX = re.compile(r"\b(?:of|among) (?:these|those|them|which|whom)\b|\bincluding (?:\w+[ -]){0,4}(?:in|from) [A-Z]|\b(?:additional|new|further|another)\b", re.I)
+OTHER_TIME_RX = re.compile(r"\b(?:since (?:19|20)\d\d|previous(?:ly)?|earlier|compared (?:with|to)|historical(?:ly)?|average|same period|prior)\b", re.I)
+
+
+def hold_reasons(sentence: str, published: str) -> list[str]:
+    """Why a reviewer should look twice at a reading. A reason never publishes, changes or removes a figure."""
+    out = []
+    if any(int(y) < int(str(published)[:4]) for y in YEAR_RX.findall(sentence)):
+        out.append("earlier-year")
+    if OTHER_TIME_RX.search(sentence) or EARLIER_OUTBREAK_RX.search(sentence):
+        out.append("other-time")
+    if PART_RX.search(sentence):
+        out.append("part-of-total")
+    if BACKGROUND_RX.search(sentence):
+        out.append("background")
+    return out
+
+
 def extract_counts(text: str) -> dict:
-    """First stated case and death counts in the notice text, with the exact phrase and the stated definition."""
+    """First stated case and death counts in the notice text, with the exact phrase and the stated definition.
+
+    A reading, not a figure to publish: see REVIEW_METHOD."""
     out: dict = {}
     m = CASE_RX.search(text)
     if m:
         adj = m.group(2).lower()
         kinds = [k for k in ("confirmed", "probable", "suspected") if k in adj]
         cdef = kinds[0] if len(kinds) == 1 else ("notified" if len(kinds) > 1 else "unknown")
-        out["cases"] = {"value": _to_int(m.group(1)), "case_definition": cdef, "quote": _clip(text, m.start(), m.end()),
+        out["cases"] = {"value": _to_int(m.group(1)), "case_definition": cdef, "quote": _clip(text, m.start(), m.end()), "sentence": _sentence_at(text, m.start())[:320],
                         "method": COUNT_METHOD["name"], "method_version": COUNT_METHOD["version"]}
     m = DEATH_RX.search(text)
     if m:
-        out["deaths"] = {"value": _to_int(m.group(1)), "quote": _clip(text, m.start(), m.end()),
+        out["deaths"] = {"value": _to_int(m.group(1)), "quote": _clip(text, m.start(), m.end()), "sentence": _sentence_at(text, m.start())[:320],
                          "method": COUNT_METHOD["name"], "method_version": COUNT_METHOD["version"]}
     return out
 
@@ -556,7 +611,8 @@ def apply_count_reviews(report: dict, reviews: list[dict]) -> list[str]:
     """Apply a person's review of the automated readings of one notice (config/count_reviews.yaml).
 
     ``confirm`` marks a reading as checked; ``correct`` replaces its value (the original reading is kept beside it);
-    ``reject`` removes it. A review that does not match a reading is returned as a problem and changes nothing.
+    ``reject`` removes it. A quote must stand in the notice word for word; ``quote_from: table`` marks a description of a
+    table or picture instead. A review that does not match a reading is returned as a problem and changes nothing.
     """
     problems = []
     for rv in reviews:
@@ -566,11 +622,20 @@ def apply_count_reviews(report: dict, reviews: list[dict]) -> list[str]:
         if field not in ("cases", "deaths") or action not in ("confirm", "correct", "reject"):
             problems.append(f"{label}: field must be cases or deaths, and action confirm, correct or reject")
             continue
+        extra = {k: rv[k] for k in ("scope", "data_as_of") if rv.get(k)}
+        if "scope" in extra and not (isinstance(extra["scope"], list) and all(re.fullmatch(r"[A-Z]{3}", str(c)) for c in extra["scope"])):
+            problems.append(f"{label}: scope must be a list of ISO3 codes")
+            continue
+        if "data_as_of" in extra:
+            extra["data_as_of"] = str(extra["data_as_of"])[:10]
+        if rv.get("quote") and rv.get("quote_from") != "table" and re.sub(r"\s+", " ", str(rv["quote"])).strip() not in re.sub(r"\s+", " ", report.get("text") or ""):
+            problems.append(f"{label}: the quote is not in the notice word for word (the notice may have been revised)")
+            continue
         if field not in where:
             if action == "correct" and isinstance(rv.get("value"), int) and rv.get("quote"):
                 # a figure the program missed, supplied by a person with the notice's own words
                 parent = report.setdefault("country_counts", {}).setdefault(country, {}) if country else report["counts"]
-                parent[field] = {"value": rv["value"], "quote": str(rv["quote"])[:320], "method": "human_review", "method_version": "1",
+                parent[field] = {"value": rv["value"], "quote": str(rv["quote"])[:320], "sentence": str(rv["quote"])[:320], "method": "human_review", "method_version": "1", **extra,
                                  **({"case_definition": rv.get("case_definition", "unknown")} if field == "cases" else {}),
                                  "review": {"action": "added", "date": str(rv.get("reviewed", "")), "note": rv.get("note", "")}}
             else:
@@ -585,12 +650,16 @@ def apply_count_reviews(report: dict, reviews: list[dict]) -> list[str]:
                 problems.append(f"{label}: review confirms {rv['value']} but the reading is {cur['value']} (the notice may have been revised)")
                 continue
             cur["review"] = {"action": "confirmed", "date": str(rv.get("reviewed", "")), "note": rv.get("note", "")}
+            cur.update(extra)
         else:
             if not isinstance(rv.get("value"), int):
                 problems.append(f"{label}: a correction needs a whole-number value")
                 continue
             cur["review"] = {"action": "corrected", "previous_value": cur["value"], "date": str(rv.get("reviewed", "")), "note": rv.get("note", "")}
             cur["value"] = rv["value"]
+            cur.update(extra)
+            if rv.get("quote"):   # the reading came from another sentence: show the one that states the right figure
+                cur["quote"] = cur["sentence"] = str(rv["quote"])[:320]
             if rv.get("case_definition") and field == "cases":
                 cur["case_definition"] = rv["case_definition"]
     if report.get("country_counts"):
@@ -1056,6 +1125,58 @@ def what_happened(reps: list[dict]) -> dict | None:
     return None
 
 
+def _checked_only(r: dict, key: str) -> dict:
+    got = r.get(key) or {}
+    if key == "counts":
+        return {k: v for k, v in got.items() if v.get("review")}
+    out = {c: {k: v for k, v in by.items() if v.get("review")} for c, by in got.items()}
+    return {c: by for c, by in out.items() if by}
+
+
+def _unchecked(r: dict) -> list[dict]:
+    """Readings nobody has checked, with their values. For the pipeline's own checks and the reviewer's list; `public_reports`
+    takes the values out before anything is published."""
+    rows = [(None, k, v) for k, v in (r.get("counts") or {}).items()] + [(c, k, v) for c, by in (r.get("country_counts") or {}).items() for k, v in by.items()]
+    return [{"field": k, "country": c, "value": v["value"], "case_definition": v.get("case_definition"), "quote": v.get("sentence") or v["quote"],
+             "hold": hold_reasons(v.get("sentence") or v["quote"], r["published"])} for c, k, v in rows if not v.get("review")]
+
+
+def review_entry(report_id: str, u: dict) -> str:
+    """A ready entry for config/count_reviews.yaml. The person who copies it decides whether it is right."""
+    return "\n".join([f"- report_id: {report_id}", f"  field: {u['field']}"] + ([f"  country: {u['country']}"] if u.get("country") else [])
+                     + ["  action: confirm          # or correct (with value and quote), or reject", f"  value: {u['value']}", '  reviewed: "YYYY-MM-DD"'])
+
+
+def public_reports(ev: dict) -> list[dict]:
+    """The notices of an event as published: an unchecked reading keeps its sentence and loses its number, and a checked one
+    carries the day its sentence states."""
+    def dated(by: dict, pub: str) -> dict:
+        return {k: {**c, "data_as_of": c.get("data_as_of") or data_date(c.get("sentence") or c["quote"], pub)} for k, c in by.items()}
+    return [{**r, "counts": dated(r["counts"], r["published"]), "country_counts": {c: dated(by, r["published"]) for c, by in (r.get("country_counts") or {}).items()}, "unchecked": [{k: u[k] for k in ("field", "country", "quote")} for u in r.get("unchecked", [])]} for r in ev["reports"]]
+
+
+def withhold_unchecked(ev: dict) -> dict:
+    """An event as listed in an earlier briefing, with the figures nobody checked taken out."""
+    out = {**ev, "country_counts": {c: by for c, by in (ev.get("country_counts") or {}).items() if by and all(v.get("checked") for v in by.values())},
+           "counts_withheld": dict(ev.get("counts_withheld") or {})}
+    for k in ("cases", "deaths"):
+        c = ev.get(k)
+        if c and not c.get("review"):
+            out["counts_withheld"][k] = {x: c[x] for x in ("quote", "as_of", "report_id") if x in c}
+            out[k] = None
+    return out
+
+
+def public_history(ev: dict, rows: list[dict]) -> list[dict]:
+    """Earlier states of an event. A figure this site once published that no review confirms is not repeated as a number."""
+    ok = {k: {r["counts"][k]["value"] for r in ev["reports"] if k in r["counts"]} | ({ev[k]["value"]} if ev.get(k) else set()) for k in ("cases", "deaths")}
+    out = []
+    for h in rows:
+        bad = [k for k in ("cases", "deaths") if h.get(k) is not None and h[k] not in ok[k]]
+        out.append({**h, **{k: None for k in bad}, **({"not_checked": bad} if bad else {})})
+    return out
+
+
 def build_event(eid: str, g: dict, today: dt.date) -> dict:
     reps = g["reports"]
     latest = reps[-1]
@@ -1074,8 +1195,21 @@ def build_event(eid: str, g: dict, today: dt.date) -> dict:
         status, basis = "no_recent_update", "recency-indicator"
     else:
         status, basis = stated, "source-stated" if stated == "ongoing" else "source-published"
-    latest_counts = next((r["counts"] for r in reversed(reps) if r["counts"]), {})
-    counts_report = next((r for r in reversed(reps) if r["counts"]), None)
+    # Only checked readings are figures. For each measure: the newest notice with a checked one, and the newest sentence
+    # that still waits for a check when there is nothing newer that is checked.
+    checked: dict = {}
+    withheld: dict = {}
+    for r in reps:
+        for k in ("cases", "deaths"):
+            c = (r.get("counts") or {}).get(k)
+            if not c:
+                continue
+            src = {"as_of": r["published"], "report_id": r["report_id"], "url": r["url"]}
+            if c.get("review"):
+                checked[k] = {**c, "quote": c.get("sentence") or c["quote"], "data_as_of": c.get("data_as_of") or data_date(c.get("sentence") or c["quote"], r["published"]), **src}
+                withheld.pop(k, None)
+            else:
+                withheld[k] = {"quote": c.get("sentence") or c["quote"], **src}
     locs, seen = [], set()
     for r in reps:
         if r.get("broad"):
@@ -1090,21 +1224,24 @@ def build_event(eid: str, g: dict, today: dt.date) -> dict:
     for r in reps:
         for iso3, got in (r.get("country_counts") or {}).items():
             for k, v in got.items():
-                country_counts.setdefault(iso3, {})[k] = {**v, "as_of": r["published"], "report_id": r["report_id"], "url": r["url"]}
-    qf = ["counts-extracted-automatically"] if latest_counts else ["no-counts-stated"]
+                if not v.get("review"):
+                    continue
+                country_counts.setdefault(iso3, {})[k] = {**v, "data_as_of": v.get("data_as_of") or data_date(v["quote"], r["published"]), "as_of": r["published"], "report_id": r["report_id"], "url": r["url"]}
+    # A total that a reviewer limited to one country is that country's figure too.
+    for k, v in checked.items():
+        if len(v.get("scope") or []) == 1 and len(g["countries"]) > 1:
+            old = country_counts.get(v["scope"][0], {}).get(k)
+            if not old or old["as_of"] <= v["as_of"]:
+                country_counts.setdefault(v["scope"][0], {})[k] = v
+    qf = (["counts-checked"] if checked else []) + (["counts-not-checked"] if withheld else []) or ["no-counts-read"]
     if g["disease"] == "other":
         qf.append("disease-unmapped")
     if not g["countries"]:
         qf.append("no-country-in-title")
     if g.get("merged_countryless"):
         qf.append("includes-notices-without-a-country")
-    # Should a card show the extracted count as one headline number?
-    suppressed = None
-    if latest_counts:
-        if not g["countries"] or len(g["countries"]) > COUNT_HEADLINE_MAX_COUNTRIES:
-            suppressed = "multi-country"
-        elif "cases" in latest_counts and latest_counts["cases"].get("case_definition") in (None, "", "unknown"):
-            suppressed = "definition-unknown"
+    # A checked count still needs a stated definition before a card shows it as one headline number.
+    suppressed = "definition-unknown" if checked.get("cases", {}).get("case_definition", "stated") in (None, "", "unknown") else None
     if suppressed:
         qf.append("counts-not-shown-as-headline")
     ev = {
@@ -1112,18 +1249,15 @@ def build_event(eid: str, g: dict, today: dt.date) -> dict:
         "countries": g["countries"], "locations": locs, "first_report": g["first_report"], "last_report": g["last_report"],
         "event_start_date": None, "status": status, "status_basis": basis, "status_quote": quote if status == stated else None,
         "days_since_last_report": days, "countries_over": over, "what": what_happened(reps),
-        "cases": ({**latest_counts["cases"], "as_of": counts_report["published"], "report_id": counts_report["report_id"]}
-                  if "cases" in latest_counts else None),
-        "deaths": ({**latest_counts["deaths"], "as_of": counts_report["published"], "report_id": counts_report["report_id"]}
-                   if "deaths" in latest_counts else None),
+        "cases": checked.get("cases"), "deaths": checked.get("deaths"), "counts_withheld": withheld,
         "counts_suppressed": suppressed,
-        "country_counts": {c: country_counts[c] for c in g["countries"] if c in country_counts},
+        "country_counts": {c: country_counts[c] for c in dict.fromkeys([*g["countries"], *country_counts]) if c in country_counts},
         "source_ids": sorted({r["source_id"] for r in reps}), "quality_flags": qf, "origin_type": "site-derived",
         "methods": {"grouping": GROUP_METHOD, "place": PLACE_METHOD, "status": STATUS_METHOD, "geocoding": GEOCODE_METHOD, "summary": SUMMARY_METHOD, "counts": COUNT_METHOD,
-                    "country_counts": COUNTRY_COUNT_METHOD, "what": WHAT_METHOD},
-        "reports": [{k: (r.get(k) or {}) if k == "country_counts" else r[k] for k in ("report_id", "source_id", "dataset_id", "title", "url", "published", "last_modified",
+                    "country_counts": COUNTRY_COUNT_METHOD, "review": REVIEW_METHOD, "what": WHAT_METHOD},
+        "reports": [{k: _checked_only(r, k) if k in ("counts", "country_counts") else r[k] for k in ("report_id", "source_id", "dataset_id", "title", "url", "published", "last_modified",
                                        "fetch_id", "raw_record_ref", "countries", "broad", "counts", "country_counts", "status_stated", "status_quote",
-                                       "disease_name_in_source", "route_quotes", "onset_quotes")} | {"origin_type": "source-reported"}
+                                       "disease_name_in_source", "route_quotes", "onset_quotes")} | {"origin_type": "source-reported", "unchecked": _unchecked(r)}
                     | ({"table_images": r["table_images"]} if r.get("table_images") else {}) for r in reps],
         "source_weight": max(r["source_weight"] for r in reps),
     }

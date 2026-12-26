@@ -1,0 +1,32 @@
+# WHO's own words on an outbreak: its assessment of the risk, whether it is an international emergency, and its travel
+# advice. A person chooses and copies each quote; the program never picks one. It checks that the quote stands in the
+# notice word for word, leaves the entry out if it does not, and then opens a GitHub issue.
+#
+#   - event_id: ebola-cod-202605-69a17d     # the last part of the outbreak page's address
+#     type: risk                            # risk | emergency_status | travel_advice
+#     quote: "..."                          # one or two sentences, copied word for word (WHO allows extracts only)
+#     level: very high                      # optional, only when the quote states one
+#     geography: [COD]                      # optional, the places the quote is about
+#     report_id: who_don:2026-DON636
+#     reviewed: "2026-12-26"                # the date of the check
+#
+# An outbreak shows one quote of each type, from the newest notice quoted here, always with the date of that notice.
+# The entries below were drafted by a program and count as checked once the person who merges them has opened the notices.
+statements:
+  - event_id: ebola-cod-202605-69a17d
+    type: risk
+    quote: "The risk in the Democratic Republic of the Congo, the only State Party with currently documented community transmission, remains very high , reflecting the intensity and geographic expansion of the outbreak, ongoing undetected transmission, community deaths, health-care transmission, insecurity, laboratory constraints, gaps in community engagement and funding, and the continued potential for national spread."
+    level: very high
+    geography: [COD]
+    report_id: who_don:2026-DON636
+    reviewed: "2026-12-26"
+  - event_id: ebola-cod-202605-69a17d
+    type: emergency_status
+    quote: "On 18 November 2026, the Director-General of WHO, concurring with the advice of the IHR Emergency Committee formulated at its third meeting, on 17 November 2026, determined that the event continues to constitute a public health emergency of international concern (PHEIC)."
+    report_id: who_don:2026-DON630
+    reviewed: "2026-12-26"
+  - event_id: ebola-cod-202605-69a17d
+    type: travel_advice
+    quote: "WHO advises against restrictions on travel to, or trade with, countries experiencing or responding to the event."
+    report_id: who_don:2026-DON636
+    reviewed: "2026-12-26"

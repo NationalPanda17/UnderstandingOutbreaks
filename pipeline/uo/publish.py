@@ -25,6 +25,7 @@ SCHEMA_VERSION = "1.0.0"
 WINDOW = {"W": 4, "M": 1, "Y": 1}
 GRID_PERIODS = {"W": 104, "M": 60, "Y": 40}
 PERIOD_DAYS = {"W": 7, "M": 31, "Y": 366}
+BOUNDARY_METHOD = {"name": "un_boundary_conventions", "version": "1", "source": "config/boundary_policy.yaml"}
 FRESH_LAST = {"W": 12, "M": 6, "Y": 3}
 
 
@@ -50,6 +51,7 @@ class Context:
     now: dt.datetime
     changes: pd.DataFrame
     weekly_regions: dict | None = None
+    report_days: dict | None = None   # event id -> publication dates of its notices
 
 
 def _sha(path: Path) -> str:
@@ -361,11 +363,16 @@ def publish_all(ctx: Context, log) -> dict:
     write_json(out / "places.json", {"source_ids": ["geonames", "worldbank", "naturalearth"], "origin_type": "source-reported",
                                      "snapshot_id": ctx.snapshot_id, "fetches": ctx.ref_fetches,
                                      "notes": {"neighbours": "GeoNames countryInfo", "population": "World Bank SP.POP.TOTL, most recent year",
-                                               "centroid": "site-derived: centroid of the largest Natural Earth polygon"},
+                                               "centroid": "site-derived: a point inside the largest Natural Earth polygon of the country, its centroid where that lies inside"},
                                      "places": ctx.places})
     b = dict(ctx.boundaries)
+    disputed = b.pop("disputed", None) or {"type": "FeatureCollection", "features": []}
+    write_json(out / "disputed.geojson", {**disputed, "source_id": "naturalearth", "origin_type": "site-derived", "method": BOUNDARY_METHOD, "attribution": ctx.registry["naturalearth"]["citation"],
+                                          "note": "Areas drawn with a dashed outline. 'undetermined' areas belong to no country on this site's maps. Follows the conventions of United Nations maps; not a United Nations map."})
     b["source_id"] = "naturalearth"
-    b["origin_type"] = "source-reported"
+    b["origin_type"] = "site-derived"
+    b["method"] = BOUNDARY_METHOD
+    b["note"] = "Natural Earth shapes redrawn to follow the conventions of United Nations maps (config/boundary_policy.yaml). Not a United Nations map."
     b["attribution"] = ctx.registry["naturalearth"]["citation"]
     write_json(out / "boundaries.geojson", b)
     chains = {r.chain_id: r.chain for r in meta.itertuples()}
@@ -424,6 +431,7 @@ def publish_all(ctx: Context, log) -> dict:
     ov_summary: list[dict] = []
     log("computing overview, flags, reconciliation")
     all_flags, movers, disease_out = [], [], []
+    flag_rates: dict[str, dict] = {}
     for d in ctx.diseases_doc["diseases"]:
         did = d["id"]
         dmeta = meta[meta["disease"] == did]
@@ -490,6 +498,8 @@ def publish_all(ctx: Context, log) -> dict:
             tr = signals.trend_summary(series_p.index.tolist(), series_p.tolist(), ptype, incf)
             rec = {"window": [win[0], win[-1]], "n_periods": len(present), "window_periods": w, "value": None, "metric_value": None, "trend": tr,
                    "last_period": series_p.index.max() if len(series_p) else None}
+            if not pct and ptype in ("W", "M") and unconfirmed_zero(col, win, ptype):
+                rec["zero_unconfirmed"] = True
             if len(present) * 2 >= w and present and (pct or len(present) == w):
                 tot = float(sum(present))
                 rec["value"] = ts.safe(tot)
@@ -501,6 +511,8 @@ def publish_all(ctx: Context, log) -> dict:
                         sps = float(sp[okw].sum())
                         rec["specimens"] = ts.safe(sps)
                         rec["n_periods_paired"] = int(okw.sum())
+                        if sps < 100:
+                            rec["few_samples"] = True      # shown hatched: the share can swing by many points
                         if sps >= 50:
                             rec["detections_paired"] = ts.safe(float(dt_[okw].sum()))
                             rec["metric_value"] = round(100.0 * float(dt_[okw].sum()) / sps, 2)
@@ -538,11 +550,11 @@ def publish_all(ctx: Context, log) -> dict:
         log(f"    from the same places, now and one period before: {prev and (prev['value'], prev['other_value'], prev['n'])}; no rate because weeks are missing: {no_rate}")
         edge = lg["data_edge"]
         gp = [ts.period_add(edge, ptype, -i) for i in range(GRID_PERIODS[ptype])][::-1]
-        grid = {}
+        grid, grid_few = {}, {}
         for iso3 in piv.columns:
             col = piv[iso3]
             row = []
-            for p in gp:
+            for i, p in enumerate(gp):
                 v = col.get(p, np.nan)
                 if isinstance(v, float) and np.isnan(v):
                     row.append(None)
@@ -550,6 +562,8 @@ def publish_all(ctx: Context, log) -> dict:
                     s = spec[iso3].get(p, np.nan) if spec is not None and iso3 in spec.columns else np.nan
                     k = pdet[iso3].get(p, np.nan) if pdet is not None and iso3 in pdet.columns else np.nan
                     row.append(round(100.0 * k / s, 2) if not np.isnan(s) and not np.isnan(k) and s >= 20 else None)
+                    if row[-1] is not None and s < 100:
+                        grid_few.setdefault(iso3, []).append(i)      # shown hatched: the share can swing by many points
                 else:
                     row.append(round(v / pop[iso3] * 1e5, 4) if pop.get(iso3) else None)
             if any(x is not None for x in row):
@@ -587,6 +601,9 @@ def publish_all(ctx: Context, log) -> dict:
             "source_ids": [mrow["source_id"]], "snapshot_id": ctx.snapshot_id, "typical_lag_periods": lg.get("lag_periods"),
             "method": {"name": "reporting_health", "version": "1", "window_periods": len(rw)}, "places": rh})
         glob_out = {"p": glob.index.tolist(), "v": [ts.safe(v) for v in glob["v"]], "n": [int(n) for n in glob["n"]], "n_total": n_total}
+        doubtful = sorted(k for k, v in latest.items() if v.get("zero_unconfirmed"))
+        if doubtful:
+            glob_out["zeros_unconfirmed"] = doubtful
         # What the headline is built from: world sums of the related series for the same period (measles: suspected,
         # WHO total, laboratory-confirmed; polio: wild and each vaccine-derived type). Each part keeps its own
         # country count, because the parts are not always reported by the same countries.
@@ -618,11 +635,12 @@ def publish_all(ctx: Context, log) -> dict:
             "method": {"name": "window_rate", "version": "2", "window_periods": w,
                        "population": "World Bank most recent year" if not pct else None},
             "anchor": anchor, "incomplete_from": incf, "data_edge": edge, "latest": latest,
-            "grid": {"periods": gp, "values": grid},
+            "grid": {"periods": gp, "values": grid, **({"few": grid_few} if grid_few else {})},
             "global": glob_out, "global_panel": panel,
         })
         # signal flags on the default series
         fl_rows = []
+        tested = 0
         flag_basis, flag_params = "count", signals.FLAG_PARAMS
         if pct and spec is not None:
             # Influenza: the number of detections rises whenever more samples are tested, so flags are computed
@@ -643,6 +661,8 @@ def publish_all(ctx: Context, log) -> dict:
                     samples = {p: (float(k[p]), float(sp[p])) for p in idx[ok]}
                     extra = {p: {"detections": ts.safe(float(k[p])), "specimens": ts.safe(float(sp[p]))} for p in idx[ok]}
                     s = (100.0 * k[ok] / sp[ok]).round(2)
+                since = ts.period_add(anchor, ptype, 1 - signals.FLAG_PARAMS["lookback_periods" if ptype == "W" else "lookback_periods_monthly"])
+                tested += int(((s.index >= since) & (s.index <= anchor)).sum())
                 for f in signals.compute_flags(s.index.tolist(), s.tolist(), ptype, incf, bool(d.get("seasonal_check", d.get("seasonal"))), flag_params if flag_basis != "count" else None,
                                                reported=reported, samples=samples):
                     fl_rows.append({"disease": did, "iso3": iso3, "skey": dk, "series_id": f"{dk}.{iso3}", **f, "basis": flag_basis, **extra.get(f["period"], {}),
@@ -650,6 +670,10 @@ def publish_all(ctx: Context, log) -> dict:
         write_json(out / "flags" / f"{did}.json", {"disease": did, "method": {**signals.FLAG_METHOD, "version": flag_params.get("method_version", signals.FLAG_METHOD["version"])}, "params": flag_params, "basis": flag_basis, "seasonal_check": bool(d.get("seasonal_check", d.get("seasonal"))),
                                                     "origin_type": "site-derived", "snapshot_id": ctx.snapshot_id, "flags": fl_rows})
         all_flags += fl_rows
+        if tested:   # how often the method marks a period, so that a reader can judge what one flag is worth
+            since = ts.period_add(anchor, ptype, 1 - signals.FLAG_PARAMS["lookback_periods" if ptype == "W" else "lookback_periods_monthly"])
+            n = sum(f["status"] == "flagged" and since <= f["period"] <= anchor for f in fl_rows)
+            flag_rates[did] = {"period_type": ptype, "from": since, "to": anchor, "place_periods": tested, "flagged": n, "per_100": round(100 * n / tested, 2)}
 
     recent_cut = {p: ts.period_add(ts.current_period(ctx.now.date(), p), p, -12) for p in ("W", "M")}
     recent_flags = [f for f in all_flags if f["status"] == "flagged"
@@ -684,10 +708,14 @@ def publish_all(ctx: Context, log) -> dict:
     log("writing events")
     idx = []
     ts_diseases = {d["id"] for d in disease_out if d["has_timeseries"]}
+    from .events import public_history, public_reports, withhold_unchecked
+    histories = {}
     for e in ctx.events:
         e = dict(e)
         e["snapshot_id"] = ctx.snapshot_id
-        e["history"] = ctx.event_history.get(e["event_id"], [])
+        e["history"] = public_history(e, ctx.event_history.get(e["event_id"], []))
+        e["reports"] = public_reports(e)
+        histories[e["event_id"]] = e["history"]
         e["linked_series"] = [{"disease": e["disease"], "iso3": c} for c in e["countries"] if e["disease"] in ts_diseases
                               and (out / "ts" / e["disease"] / f"{c}.json").exists()]
         write_json(out / "events" / f"{e['event_id']}.json", e)
@@ -698,8 +726,9 @@ def publish_all(ctx: Context, log) -> dict:
                     "rank": e["rank"], "latest_title": latest["title"], "latest_url": latest["url"], "quality_flags": e["quality_flags"],
                     "locations": [{k: l.get(k) for k in ("iso3", "precision", "lon", "lat", "name")} for l in e["locations"]],
                     "origin_type": "site-derived", "days_since_last_report": e["days_since_last_report"],
-                    "counts_suppressed": e.get("counts_suppressed"), "supersedes": e.get("supersedes", []),
-                    "countries_over": sorted(e.get("countries_over") or {}), "what": e.get("what"), "country_counts": {c: {k: {"value": v[k]["value"], "as_of": v[k]["as_of"]} for k in ("cases", "deaths") if k in v}
+                    "counts_suppressed": e.get("counts_suppressed"), "counts_withheld": e.get("counts_withheld") or {}, "supersedes": e.get("supersedes", []),
+                    "countries_over": sorted(set(e.get("countries_over") or {}) | {c for c, v in e.get("country_status", {}).items() if v["status"] == "ended"}),
+                    "country_status": {c: {k: v[k] for k in ("status", "date", "published")} for c, v in e.get("country_status", {}).items()}, "what": e.get("what"), "country_counts": {c: {k: {"value": v[k]["value"], "as_of": v[k]["as_of"], "data_as_of": v[k].get("data_as_of"), "checked": True} for k in ("cases", "deaths") if k in v}
                                                               for c, v in (e.get("country_counts") or {}).items()}})
     idx.sort(key=lambda x: (-x["rank"]["score"], x["event_id"]))
     for x in idx:   # the sentences readers see first, for whoever checks a build
@@ -720,8 +749,8 @@ def publish_all(ctx: Context, log) -> dict:
     # in one small file, so two snapshots can be compared without opening every event.
     write_json(out / "events" / "history.json", {
         "snapshot_id": ctx.snapshot_id, "origin_type": "site-derived", "source_ids": sorted({s for e in idx for s in e["source_ids"]}),
-        "note": "One entry per snapshot in which the event changed. Counts are the figures read automatically from the notices.",
-        "events": {e["event_id"]: {"disease": e["disease"], "countries": e["countries"], "history": ctx.event_history.get(e["event_id"], [])} for e in idx}})
+        "note": "One entry per snapshot in which the event changed. A count is given only when a person checked it against the notice; 'not_checked' names those left out.",
+        "events": {e["event_id"]: {"disease": e["disease"], "countries": e["countries"], "history": histories[e["event_id"]]} for e in idx}})
 
     # Event pages that were published once and are not any more (and were not merged into another event). Their
     # addresses answer with a short notice and a link to the corrections log instead of "page not found".
@@ -736,7 +765,7 @@ def publish_all(ctx: Context, log) -> dict:
     write_feeds(ctx, out)
 
     # ---- quality, sources, weekly, changelog
-    quality = build_quality(ctx, meta, lags)
+    quality = build_quality(ctx, meta, lags, defaults, flag_rates)
     write_json(out / "quality.json", quality)
     src_out = []
     for sid, s in ctx.registry.items():
@@ -747,14 +776,22 @@ def publish_all(ctx: Context, log) -> dict:
                         "last_success": max((q["last_success"] for q in dsq if q["last_success"]), default=None),
                         "stale": any(q["stale"] for q in dsq), "state": "quarantined" if any(q["state"] != "ok" for q in dsq) else "ok"})
     write_json(out / "sources.json", {"registry_version": 1, "snapshot_id": ctx.snapshot_id, "sources": src_out})
-    weekly = build_weekly(ctx, idx, movers, recent_flags, meta_by)
+    ctx.report_days = {e["event_id"]: [r["published"] for r in e["reports"]] for e in ctx.events}
+    weekly = build_weekly(ctx, idx, movers, recent_flags, meta_by, lags)
     write_json(out / "weekly" / f"{weekly['week']}.json", weekly)
     write_json(out / "weekly" / "latest.json", weekly)
     prev_weeks = sorted({p.stem for p in (DATA_OUT / "weekly").glob("*-W*.json")} | {weekly["week"]}) if (DATA_OUT / "weekly").exists() else [weekly["week"]]
+    ly, lw, _ = (ctx.now.date() - dt.timedelta(days=7)).isocalendar()
+    last_week = {"week": f"{ly}-W{lw:02d}"}
     for wk in prev_weeks:
         srcf = DATA_OUT / "weekly" / f"{wk}.json"
         if wk != weekly["week"] and srcf.exists():
-            shutil.copy(srcf, out / "weekly" / f"{wk}.json")
+            old = read_json(srcf, {})
+            if old.get("week") == last_week["week"]:
+                old = build_weekly(ctx, idx, movers, recent_flags, meta_by, lags, day=ctx.now.date() - dt.timedelta(days=7), kept=old)
+            for k in ("new_events", "updated_events"):
+                old[k] = [withhold_unchecked(e) for e in old.get(k) or []]
+            write_json(out / "weekly" / f"{wk}.json", old)
     write_json(out / "weekly" / "index.json", {"weeks": prev_weeks})
     write_json(out / "changelog.json", build_changelog())
 
@@ -808,7 +845,7 @@ def publish_all(ctx: Context, log) -> dict:
             "quarantined": [q["dataset_id"] for q in quality["datasets"] if q["state"] != "ok"]}
 
 
-def build_quality(ctx: Context, meta: pd.DataFrame, lags: dict) -> dict:
+def build_quality(ctx: Context, meta: pd.DataFrame, lags: dict, defaults: dict | None = None, flag_rates: dict | None = None) -> dict:
     """Public data-quality table, built only from pipeline outputs."""
     linkcheck = read_json(STATE / "linkcheck.json", {})
     rows = []
@@ -825,6 +862,13 @@ def build_quality(ctx: Context, meta: pd.DataFrame, lags: dict) -> dict:
         lg = lags.get(f"{dsid}|{ptype}", {})
         edge = lg.get("data_edge")
         comp = None
+        # Completeness is that of the series this site shows for the disease, when this dataset holds it. Pooling every series
+        # of a dataset hides that a place stopped sending the one that matters.
+        shown = (defaults or {}).get(ds["disease"])
+        if ptype and shown and (gp["skey"] == shown).any():
+            gp = gp[gp["skey"] == shown]
+        else:
+            shown = None
         if ptype and edge:
             incf = lg["incomplete_from"]
             last = [ts.period_add(incf, ptype, -i - 1) for i in range(FRESH_LAST[ptype])]
@@ -846,6 +890,7 @@ def build_quality(ctx: Context, meta: pd.DataFrame, lags: dict) -> dict:
             "expected_cadence": si["cadence"], "freshness_days": si["freshness_days"], "stale": si["stale"], "stale_after_days": si["stale_after_days"],
             "latest_period": edge, "widely_reported": lg.get("widely_reported"), "period_type": ptype, "completeness": comp,
             "completeness_basis": f"share of ever-reporting places present in the {FRESH_LAST.get(ptype, 0)} most recent complete periods" if ptype else None,
+            "completeness_series": shown, "freshness_period": lg.get("widely_reported") or edge,
             "places": int(gp["iso3"].nunique()) if len(gp) else 0, "records": int(len(g)),
             "revision_rate": rr, "revision_rate_basis": f"{n_snap} snapshot(s)" + ("; not yet measurable" if n_snap < 2 else ""),
             "lag": lg or None,
@@ -870,15 +915,15 @@ def build_quality(ctx: Context, meta: pd.DataFrame, lags: dict) -> dict:
                      "license": ctx.registry[ds["source_id"]]["license"], "redistribute_raw": ctx.registry[ds["source_id"]]["redistribute_raw"],
                      "origin_type": "site-derived"})
     return {"generated_at": iso(ctx.now), "snapshot_id": ctx.snapshot_id, "origin_type": "site-derived", "source_ids": ["uo_site"],
-            "n_snapshots": n_snap, "datasets": rows}
+            "n_snapshots": n_snap, "flag_rates": flag_rates or {}, "datasets": rows}
 
 
-def same_places(dd: pd.DataFrame, a: str, b: str, kind: str, min_share: float = 0.9) -> dict | None:
-    """The world total of period ``a`` beside that of ``b``, from the places that reported both (``same_places`` v1).
+def same_places(dd: pd.DataFrame, a: str, b: str, kind: str) -> dict | None:
+    """The world total of period ``a`` beside that of ``b``, from the places that reported both (``same_places`` v2).
 
-    World totals also move when more or fewer places report. This adds up only places that reported both periods. It is
-    left out when those places make up less than ``min_share`` of either full total, because it would then describe a
-    different world than the headline does.
+    World totals also move when more or fewer places report. This adds up only places that reported both periods, and says
+    which share of each full total they make up. v1 left the comparison out when that share was below 90%, which was
+    exactly when a reader needed it.
     """
     va = dd.loc[dd["period"] == a].set_index("iso3")["value"]
     vb = dd.loc[dd["period"] == b].set_index("iso3")["value"]
@@ -886,10 +931,21 @@ def same_places(dd: pd.DataFrame, a: str, b: str, kind: str, min_share: float = 
     if len(both) < 5 or va.sum() <= 0 or vb.sum() <= 0:
         return None
     sa, sb = float(va[both].sum()), float(vb[both].sum())
-    if sa < min_share * va.sum() or sb < min_share * vb.sum():
-        return None
     return {"kind": kind, "period": a, "other": b, "value": ts.safe(sa), "other_value": ts.safe(sb), "n": int(len(both)),
-            "method": {"name": "same_places", "version": "1", "min_share": min_share}}
+            "share": round(sa / float(va.sum()), 4), "other_share": round(sb / float(vb.sum()), 4), "method": {"name": "same_places", "version": "2"}}
+
+
+def unconfirmed_zero(col: pd.Series, win: list[str], ptype: str, look_back: int = 6, min_total: float = 20) -> bool:
+    """A zero that may be a missing report (method ``unconfirmed_zero`` v1).
+
+    Sources that publish running totals show no change both when nothing happened and when nothing was sent. The zero is
+    marked when the place reported in at least four of the six periods before it, usually with cases, and with at least
+    20 cases in all."""
+    now = [col.get(p, np.nan) for p in win]
+    if any(np.isnan(v) or v != 0 for v in now):
+        return False
+    before = [v for v in (col.get(ts.period_add(win[0], ptype, -i), np.nan) for i in range(1, look_back + 1)) if not np.isnan(v)]
+    return len(before) >= 4 and float(np.median(before)) > 0 and sum(before) >= min_total
 
 
 def newly_flagged(recent_flags: list[dict], today: dt.date, start: str) -> list[dict]:
@@ -909,47 +965,94 @@ def newly_flagged(recent_flags: list[dict], today: dt.date, start: str) -> list[
     return [f for i, f in ids.items() if first[i] and first[i] >= start]
 
 
-def weekly_movers(movers: list[dict], history: pd.DataFrame | None, start: str, limit: int = 15) -> list[dict]:
-    """The largest changes that belong in the briefing of the week from ``start``.
+MOVER_RULE = {"min_change_pct": 25, "min_value": 50, "min_fall": 50, "period_types": ["W", "M"]}
 
-    A change belongs to the week in which the source first published or revised the newer of its two figures. Yearly
-    series never belong: a change between two years is not news of a week. Both figures are the source's own. A series
-    this site has only just added to a dataset it already had is not news from the source either.
+
+def weekly_movers(movers: list[dict], history: pd.DataFrame | None, start: str, limit: int = 15, end: str | None = None, lags: dict | None = None) -> list[dict]:
+    """The largest changes that belong in the briefing of the week from ``start`` to ``end``, largest first.
+
+    A change belongs to the week in which the newer of its two figures first counted as complete, or was revised after
+    that. Until December 2026 only figures published or revised in that week were listed. A figure is published while it is
+    still incomplete, so most changes were left out of every briefing. Yearly series never belong: a change between two
+    years is not news of a week. Both figures are the source's own. A series this site has only just added to a dataset it
+    already had is not news from the source either.
     """
-    out = [m for m in movers if m["period_type"] != "Y" and m["value"] is not None and m["prev_value"] is not None and abs(m["change_pct"]) >= 25
-           and (m["value"] >= 50 or m["abs_change"] <= -50)]
+    out = [m for m in movers if m["period_type"] != "Y" and m["value"] is not None and m["prev_value"] is not None and abs(m["change_pct"]) >= MOVER_RULE["min_change_pct"]
+           and (m["value"] >= MOVER_RULE["min_value"] or m["abs_change"] <= -MOVER_RULE["min_fall"])]
     if history is None or not out:
         return []
-    recent = history[history["snapshot_id"].str[:8] >= start.replace("-", "")]
+    day = history["snapshot_id"].str[:8]
+    recent = history[(day >= start.replace("-", "")) & (day <= (end or "9999").replace("-", ""))]
     dataset = history["series_id"].str.split(".").str[:2].str.join(".")
     first = history.groupby("series_id")["snapshot_id"].min()
     began = history.groupby(dataset)["snapshot_id"].min()
     added = {s for s, snap in first.items() if snap > began[".".join(s.split(".")[:2])]}
     news = {(s, p) for s, p, snap in zip(recent["series_id"], recent["period"], recent["snapshot_id"]) if not (s in added and snap == first[s])}
-    out = [m for m in out if (f"{m['skey']}.{m['iso3']}", m["period"]) in news]
-    return sorted(out, key=lambda m: -abs(m["abs_change"]))[:limit]
+    earlier = history[(day < start.replace("-", "")) & history["value"].notna()]
+    group = earlier["series_id"].str.split(".").str[1] + "|" + earlier["series_id"].str.split(".").str[-2]
+    edge_then = earlier.groupby(group)["period"].max().to_dict()
+
+    def newly_complete(m: dict) -> bool:
+        key = f"{m['skey'].split('.')[1]}|{m['period_type']}"
+        lag, edge = (lags or {}).get(key, {}).get("lag_periods"), edge_then.get(key)
+        s = f"{m['skey']}.{m['iso3']}"
+        return lag is not None and edge is not None and first.get(s, "9")[:8] < start.replace("-", "") and m["period"] >= ts.period_add(edge, m["period_type"], 1 - lag)
+
+    out = [m for m in out if (f"{m['skey']}.{m['iso3']}", m["period"]) in news or newly_complete(m)]
+    return sorted(out, key=lambda m: (-abs(m["abs_change"]), m["skey"], m["iso3"]))[:limit]
 
 
-def build_weekly(ctx: Context, idx: list, movers: list, recent_flags: list, meta_by) -> dict:
-    """'What changed this week': neutral, factual, with lag caveats attached to every mover."""
+def build_weekly(ctx: Context, idx: list, movers: list, recent_flags: list, meta_by, lags: dict | None = None, day: dt.date | None = None, kept: dict | None = None) -> dict:
+    """What changed in one calendar week, Monday to Sunday: neutral, factual, with lag caveats attached to every mover.
+
+    ``day`` is any day of that week (default: today). A week is written again in the week after it, so that a notice
+    published on its last day is not missing from both; ``kept`` is that week's earlier file, whose changes and flags stay,
+    because the newest figures of today can no longer show them. An event with a notice from after that week keeps the state it
+    had then."""
     today = ctx.now.date()
-    y, w, _ = today.isocalendar()
-    start = (today - dt.timedelta(days=7)).isoformat()
-    new_events = [e for e in idx if e["first_report"] >= start]
-    updated = [e for e in idx if e["last_report"] >= start and e["first_report"] < start]
+    y, w, wd = (day or today).isocalendar()
+    monday = (day or today) - dt.timedelta(days=wd - 1)
+    sunday = monday + dt.timedelta(days=6)
+    start, end = monday.isoformat(), min(sunday, today).isoformat()
+    a, b = start.replace("-", ""), end.replace("-", "")
+    new_events = [e for e in idx if start <= e["first_report"] <= end]
+    first_in = {r["event_id"]: r for r in new_events}
+    updated = [e for e in idx if e["first_report"] < start and any(start <= d <= end for d in (ctx.report_days or {}).get(e["event_id"], [e["last_report"]])) and e["event_id"] not in first_in]
+    if kept is not None:
+        was = {e["event_id"]: e for k in ("new_events", "updated_events") for e in kept.get(k) or []}
+        new_events, updated = ([as_known_by(e, end, was.get(e["event_id"]), (ctx.report_days or {}).get(e["event_id"], []), ctx.event_history.get(e["event_id"], []))
+                                for e in rows] for rows in (new_events, updated))
     status_changes = []
     for eid, h in ctx.event_history.items():
-        if len(h) >= 2 and h[-1]["status"] != h[-2]["status"] and h[-1]["snapshot_id"][:8] >= start.replace("-", ""):
-            status_changes.append({"event_id": eid, "from": h[-2]["status"], "to": h[-1]["status"], "snapshot_id": h[-1]["snapshot_id"]})
-    mv = weekly_movers(movers, ctx.history, start)
-    newly = newly_flagged(recent_flags, today, start)
+        for before, now in zip(h, h[1:]):
+            if now["status"] != before["status"] and a <= now["snapshot_id"][:8] <= b:
+                status_changes.append({"event_id": eid, "from": before["status"], "to": now["status"], "snapshot_id": now["snapshot_id"]})
+    if kept is not None:
+        mv, total, newly = kept.get("movers", []), kept.get("movers_total"), kept.get("new_flags", [])
+    else:
+        every = weekly_movers(movers, ctx.history, start, limit=10_000, end=end, lags=lags)
+        mv, total, newly = every[:15], len(every), newly_flagged(recent_flags, today, start)
     cl = build_changelog()
-    corr = [c for c in cl["entries"] if c["date"] >= start]
-    return {"week": f"{y}-W{w:02d}", "from": start, "to": today.isoformat(), "generated_at": iso(ctx.now), "snapshot_id": ctx.snapshot_id,
+    corr = [c for c in cl["entries"] if start <= c["date"] <= end]
+    return {"week": f"{y}-W{w:02d}", "from": start, "to": end, "week_ends": sunday.isoformat(), "generated_at": iso(ctx.now), "snapshot_id": ctx.snapshot_id,
             "origin_type": "site-derived", "source_ids": sorted({s for e in new_events + updated for s in e["source_ids"]} | {"uo_site"}),
             "new_events": new_events, "updated_events": updated, "status_changes": status_changes,
-            "movers": mv, "movers_caveat": "Changes compare the two most recent periods that are not marked likely incomplete. They can still be revised. Yearly figures are not listed, and both figures are the source's own.",
+            "movers": mv, "movers_total": total, "movers_rule": MOVER_RULE,
+            "movers_caveat": "Changes compare the two most recent periods that are not marked likely incomplete. They can still be revised. Yearly figures are not listed, and both figures are the source's own.",
             "new_flags": newly, "corrections": corr}
+
+
+def as_known_by(e: dict, end: str, before: dict | None, days: list[str], history: list[dict]) -> dict:
+    """An event as a finished week's briefing may show it. With a notice newer than the week, the state written during that
+    week is used; for an event first seen later, only what that week's notices settle by themselves is kept."""
+    if e["last_report"] <= end:
+        return e
+    if before is not None:
+        return before
+    by = [d for d in days if d <= end]
+    then = [h for h in history if h["snapshot_id"][:8] <= end.replace("-", "")]
+    return {**e, "last_report": max(by, default=e["first_report"]), "n_reports": len(by) or 1, "status": then[-1]["status"] if then else "reported", "cases": None, "deaths": None,
+            "counts_withheld": {}, "country_counts": {}, "country_status": {}, "countries_over": [], "what": None}
 
 
 def build_changelog() -> dict:

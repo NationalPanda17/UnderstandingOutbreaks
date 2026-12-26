@@ -3,6 +3,53 @@
 Versioned log of method changes. Each entry starts with `## YYYY-MM-DD — title`. Method versions appear in every trace
 panel and export, so a change here must come with a version bump in the code.
 
+## 2026-12-26 — Counts from notices need a person's check
+<!-- type: methodology -->
+
+`count_review_gate` v1 (new). `regex_count_extraction` v2 and `single_country_sentence_count` v1 still read notices, but a reading is
+published as a number only when `config/count_reviews.yaml` confirms or corrects it. An unchecked reading keeps its sentence, in
+`counts_withheld`, and loses its number everywhere: event files, index, history, earlier briefings and bulk files. A review can name
+the countries a total covers (`scope`) and the day it refers to (`data_as_of`, also read from "As of ..."). `as_of` is still the
+date of the notice. `hold_reasons` lists why a sentence deserves a second look; it never publishes or changes a figure. `active_rank`
+uses checked counts only, so outbreaks whose counts wait for a check move down the list.
+
+## 2026-12-26 — Comparisons, rankings, zeros and weekly changes
+<!-- type: methodology -->
+
+- `same_places` v2 always compares the countries that reported both periods and gives their share of each total. Before, the comparison was left
+  out when they made up less than 90%.
+- `unconfirmed_zero` v1 (new) marks a zero that may be a missing report.
+- `weekly_changes` v2: a briefing now covers Monday to Sunday. Before, two briefings in a row could cover the same day. A change is listed in the week its
+  newer figure first counts as complete, or is revised after that. The rule and the number of all changes are printed.
+- Disease tables leave out countries with fewer than 20 cases and name them. Dengue is listed by name.
+- `quality_metrics` v2: the data quality page calculates completeness on the series the site shows. The methodology page states how often `signal_flags` marks a period.
+
+## 2026-12-26 — Outbreak tables that can be joined
+<!-- type: methodology -->
+
+`events` now has one row per outbreak. Before, it repeated an outbreak's totals on each of its places, so adding up the file counted them
+many times. `event_locations` and `event_counts` are new and join on `event_id`. The old layout stays for one release as
+`events_by_location`.
+
+## 2026-12-26 — Maps follow United Nations conventions
+<!-- type: methodology -->
+
+`un_boundary_conventions` v1 (new). Until now maps showed who holds an area in practice. Crimea is now drawn in Ukraine, the Golan Heights in Syria, Northern
+Cyprus in Cyprus, Somaliland in Somalia, and Western Sahara in one piece. Jammu and Kashmir, Aksai Chin and Abyei belong to no country and show no figure.
+No figure changed. The list is in `config/boundary_policy.yaml`.
+
+## 2026-12-26 — Map shapes, label points and disputed areas
+<!-- type: methodology -->
+
+Label points lie inside their country; Australia's was in the Timor Sea. Overseas regions with their own code have their own shapes. Disputed areas get a dashed
+outline (see the entry above). `gazetteer_match` v3 matches the longest place name first. Influenza percentages based on fewer than 100 samples are striped.
+
+## 2026-12-26 — State per country and WHO statements, entered by a person
+<!-- type: methodology -->
+
+`country_status_review` v1 and `who_statement_review` v1 (new), described in the methodology. `checked_total_difference` v1 (new) lists the cases
+newly reported from one checked total to the next.
+
 ## 2026-12-26 — Outbreak places read from lists, districts added, background sentences ignored
 <!-- type: methodology -->
 

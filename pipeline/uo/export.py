@@ -14,8 +14,9 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from . import timeseries as ts
+from . import event_tables, timeseries as ts
 from .core import write_json
+from .events import GEOCODE_METHOD
 
 ROW_GROUP = 20_000
 
@@ -50,15 +51,17 @@ DICTIONARY = {
         ("transformations", "string", "JSON: ordered steps (operation, method_version, params)."),
         ("quality_flags", "string", "Semicolon-separated quality notes."),
     ],
-    "events": [
+    **event_tables.TABLES,
+    # Deprecated: one row per derived location, so an outbreak's totals stand on every one of its rows. Use the three tables above.
+    "events_by_location": [
         ("event_id", "string", "Stable event id."), ("disease", "string", "Normalized disease id; 'other' when unmapped."),
         ("name_in_source", "string", "Disease wording used in the notice title."), ("countries", "string", "ISO3 codes, semicolon-separated."),
         ("first_report", "date", "Date of the first grouped notice."), ("last_report", "date", "Date of the latest grouped notice."),
         ("status", "string", "reported, ongoing, declared_over (source-stated) or no_recent_update (recency indicator, not a judgment)."),
         ("status_basis", "string", "source-stated, source-published or recency-indicator."),
-        ("cases", "int64", "Case count stated in the latest notice that gives one (automated extraction)."),
+        ("cases", "int64", "Case count stated in the latest notice that gives one (checked by a person; repeated on every row of the event, never add it up)."),
         ("cases_definition", "string", "Definition wording next to the count."), ("cases_as_of", "date", "Publication date of the notice the count came from."),
-        ("deaths", "int64", "Death count stated in the notice (automated extraction)."), ("n_reports", "int64", "Number of notices grouped into the event."),
+        ("deaths", "int64", "Death count stated in the notice (checked by a person; repeated on every row of the event, never add it up)."), ("n_reports", "int64", "Number of notices grouped into the event."),
         ("location_name", "string", "Derived location name."), ("location_precision", "string", "country, admin1, admin2 or point."),
         ("lon", "double", "Longitude of the derived location."), ("lat", "double", "Latitude of the derived location."),
         ("location_method", "string", "Geocoding method and version."), ("rank_score", "double", "Ordering score (method active_rank)."),
@@ -161,7 +164,16 @@ def write_bulk(ctx, out: Path, meta: pd.DataFrame, lags: dict, defaults: dict, f
         _write_parquet(g[["series_id", "period", "snapshot_id", "value", "disease"]], p)
         result["revisions"].append({"disease": disease, "parquet": f"bulk/revisions/disease={disease}/revisions.parquet",
                                     "rows": int(len(g)), "bytes": p.stat().st_size})
-    # events (one row per derived location)
+    # outbreaks: three tables that join on event_id
+    tables = event_tables.build(ctx.events, ctx.registry, ctx.snapshot_id)
+    for name, df in tables.items():
+        _write_parquet(df, bulk / "events" / f"{name}.parquet")
+        _write_csv_gz(df, bulk / "events" / f"{name}.csv.gz")
+        result[name] = {"parquet": f"bulk/events/{name}.parquet", "csv": f"bulk/events/{name}.csv.gz", "rows": int(len(df))}
+    result["events"]["geojson"] = "bulk/events/events.geojson"
+    write_json(bulk / "events" / "events.geojson", event_tables.geojson(ctx.events, tables["event_locations"], provenance_block(
+        ctx, sorted({s for e in events_idx for s in e["source_ids"]} | {"geonames", "naturalearth"}))))
+    # deprecated, kept for one release: one row per derived location
     rows = []
     for e in events_idx:
         locs = e["locations"] or [{"iso3": None, "precision": None, "lon": None, "lat": None, "name": None}]
@@ -172,7 +184,7 @@ def write_bulk(ctx, out: Path, meta: pd.DataFrame, lags: dict, defaults: dict, f
                          "cases": e["cases"]["value"] if e["cases"] else None, "cases_definition": e["cases"]["case_definition"] if e["cases"] else None,
                          "cases_as_of": e["cases"]["as_of"] if e["cases"] else None, "deaths": e["deaths"]["value"] if e["deaths"] else None,
                          "n_reports": e["n_reports"], "location_name": l["name"], "location_precision": l["precision"], "lon": l["lon"], "lat": l["lat"],
-                         "location_method": "gazetteer_match v1", "rank_score": e["rank"]["score"], "source_id": ";".join(e["source_ids"]),
+                         "location_method": f"{GEOCODE_METHOD['name']} v{GEOCODE_METHOD['version']}", "rank_score": e["rank"]["score"], "source_id": ";".join(e["source_ids"]),
                          "source_url": e["latest_url"], "origin_type": "site-derived", "snapshot_id": ctx.snapshot_id,
                          "license": "; ".join(ctx.registry[s]["license"] for s in e["source_ids"]), "quality_flags": ";".join(e["quality_flags"])})
     edf = pd.DataFrame(rows)
@@ -180,14 +192,10 @@ def write_bulk(ctx, out: Path, meta: pd.DataFrame, lags: dict, defaults: dict, f
         edf["cases"] = edf["cases"].astype("Int64")
         edf["deaths"] = edf["deaths"].astype("Int64")
         edf = edf.sort_values(["disease", "countries", "first_report"])
-        _write_parquet(edf, bulk / "events" / "events.parquet")
-        _write_csv_gz(edf, bulk / "events" / "events.csv.gz")
-        gj = {"type": "FeatureCollection", "provenance": provenance_block(ctx, sorted({s for e in events_idx for s in e["source_ids"]} | {"geonames", "naturalearth"})),
-              "features": [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [r["lon"], r["lat"]]},
-                            "properties": {k: (None if pd.isna(v) else v) for k, v in r.items() if k not in ("lon", "lat")}}
-                           for r in edf.to_dict("records") if r["lon"] is not None and not pd.isna(r["lon"])]}
-        write_json(bulk / "events" / "events.geojson", gj)
-        result["events"] = {"parquet": "bulk/events/events.parquet", "csv": "bulk/events/events.csv.gz", "geojson": "bulk/events/events.geojson", "rows": int(len(edf))}
+        _write_parquet(edf, bulk / "events" / "events_by_location.parquet")
+        _write_csv_gz(edf, bulk / "events" / "events_by_location.csv.gz")
+        result["events_by_location"] = {"parquet": "bulk/events/events_by_location.parquet", "csv": "bulk/events/events_by_location.csv.gz", "rows": int(len(edf)),
+                                        "deprecated": "Repeats an outbreak's totals on every location. Use events, event_locations and event_counts."}
     # flags
     fdf = pd.DataFrame([{"series_id": f["series_id"], "disease": f["disease"], "iso3": f["iso3"], "period": f["period"], "value": f["value"],
                          "status": f["status"], "baseline_mean": f["baseline_mean"], "baseline_sd": f["baseline_sd"], "threshold": f["threshold"],
@@ -210,13 +218,14 @@ def write_bulk(ctx, out: Path, meta: pd.DataFrame, lags: dict, defaults: dict, f
                   "sources": [{"title": ctx.registry[s]["name"], "path": ctx.registry[s]["landing_url"]} for s in t["source_ids"]],
                   "licenses": [{"name": ctx.registry[s]["license"], "path": ctx.registry[s]["license_url"]} for s in t["source_ids"]]}
                  for t in result["timeseries"]]
-    if result["events"]:
-        resources.append({"name": "events", "path": f"{base}/bulk/events/events.parquet", "format": "parquet",
-                          "schema": {"fields": [{"name": n, "type": ftype[ty], "description": d} for n, ty, d in DICTIONARY["events"]]}})
+    for name, spec in event_tables.TABLES.items():
+        resources.append({"name": name.replace("_", "-"), "path": f"{base}/{result[name]['parquet']}", "format": "parquet",
+                          "schema": {"fields": [{"name": n, "type": ftype[ty], "description": d} for n, ty, d in spec]}})
     write_json(out / "catalog" / "datapackage.json", {
         "profile": "data-package", "name": "understandingoutbreaks", "title": f"{ctx.site['name']} bulk datasets", "version": ctx.snapshot_id,
         "homepage": ctx.site["baseUrl"], "created": ctx.now.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "description": "Aggregated official public reports of infectious disease activity, with record-level provenance. Not a surveillance system; not medical advice.",
+        "licenses": [{"name": "Each source keeps its own terms", "path": ctx.site["baseUrl"].rstrip("/") + "/en/sources"}],
         "contributors": [{"title": ident["creator"], "role": "author"}], "resources": resources}, compact=False)
     datasets = [{"@type": "dcat:Dataset", "@id": f"{base}/{t['parquet']}", "dct:title": f"{ctx.site['name']}: {t['disease']} time series",
                  "dct:identifier": f"uo-timeseries-{t['disease']}-{ctx.snapshot_id}", "dct:issued": ctx.now.strftime("%Y-%m-%d"),
@@ -235,7 +244,7 @@ def write_bulk(ctx, out: Path, meta: pd.DataFrame, lags: dict, defaults: dict, f
         "@context": "https://schema.org", "@type": "Dataset", "name": f"{ctx.site['name']} bulk datasets", "version": ctx.snapshot_id,
         "description": "Aggregated official public reports of infectious disease activity (time series, event notices, revision history, signal flags) with record-level provenance. Not a surveillance system; not medical advice.",
         "url": ctx.site["baseUrl"].rstrip("/") + "/en/researchers", "dateModified": ctx.now.strftime("%Y-%m-%d"), "isAccessibleForFree": True,
-        "creator": {"@type": "Organization", "name": ident["creator"]}, "license": "https://creativecommons.org/licenses/by/4.0/",
+        "creator": {"@type": "Organization", "name": ident["creator"]}, "license": ctx.site["baseUrl"].rstrip("/") + "/en/sources",   # each source keeps its own terms, listed there
         "isBasedOn": [{"@type": "Dataset", "name": ctx.registry[s]["name"], "url": ctx.registry[s]["landing_url"], "license": ctx.registry[s]["license_url"],
                        "creator": {"@type": "Organization", "name": ctx.registry[s]["publisher"]}} for s in srcs_all],
         "distribution": [{"@type": "DataDownload", "encodingFormat": "application/vnd.apache.parquet", "contentUrl": f"{base}/{t['parquet']}", "name": f"timeseries {t['disease']}"} for t in result["timeseries"]],
