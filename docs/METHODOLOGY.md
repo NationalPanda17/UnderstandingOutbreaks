@@ -258,11 +258,12 @@ flagged up to about 4 in 100 periods, so a single flag means little. "Recent" fl
 
 ## Geocoding and precision
 
-`gazetteer_match` v3, offline only. The longest name is matched first and then taken out of the text, so "San Miguel de Tucumán" is not
+`gazetteer_match` v4, offline only. The longest name is matched first and then taken out of the text, so "San Miguel de Tucumán" is not
 also read as "San Miguel". Countries come from the notice title (or a feed's country list), matched
 longest-name-first. A region or district is added when the notice calls it one, alone or in a list ("Ituri and Tshopo provinces",
 "districts of A and B", "eight provinces: A, B and C"), and its name fits exactly one place of the countries concerned; a city of
-100,000 or more when written as "city of X" or "X city". Sentences about an earlier year, another outbreak, or where a disease
+100,000 or more when written as "city of X" or "X city", or when the notice puts the cases "in Urumqi, Xinjiang": a city followed at
+once by the region it lies in. Sentences about an earlier year, another outbreak, or where a disease
 could spread are not used, and neither is a state named only through its laboratory or health department. A region that shares its
 country's name needs the word after it, because "a region of Mexico" is any region. Region and district positions are the
 population-weighted centre of their GeoNames cities; a district without a listed city is not placed. Every location carries its
