@@ -50,6 +50,7 @@
   "zeros.unconfirmed": "{n, plural, one {# país que suele notificar casos muestra cero} other {# países que suelen notificar casos muestran cero}} en este período: {places}. El cero puede ser un informe ausente.",
   "zeros.badge": "cero, sin confirmar",
   "disease.small": "Sin clasificar, menos de 20 casos: {places}.",
+  "disease.smallSamples": "Sin clasificar, menos de 100 muestras analizadas: {places}.",
   "disease.alphabetical": "Por nombre, sin clasificar: los países cuentan el dengue de formas distintas.",
   "movers.rule": "{shown} de {total} cambios mostrados. Incluidos: al menos {pct} % hasta al menos {min} notificados, o un descenso de al menos {fall}, en la semana en que el período se considera completo por primera vez o se revisa.",
   "flagrate.title": "Con qué frecuencia el método marca un período",

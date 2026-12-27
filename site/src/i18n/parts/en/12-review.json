@@ -50,6 +50,7 @@
   "zeros.unconfirmed": "{n, plural, one {# country that usually reports cases shows zero} other {# countries that usually report cases show zero}} for this period: {places}. The zero may be a missing report.",
   "zeros.badge": "zero, unconfirmed",
   "disease.small": "Not ranked, fewer than 20 cases: {places}.",
+  "disease.smallSamples": "Not ranked, fewer than 100 samples tested: {places}.",
   "disease.alphabetical": "Listed by name, not ranked: countries count dengue in different ways.",
   "movers.rule": "{shown} of {total} changes shown. Listed: changes of at least {pct}% to at least {min} reported, or a fall of at least {fall}, in the week the period first counts as complete or is revised.",
   "flagrate.title": "How often the method marks a period",

@@ -50,6 +50,7 @@
   "zeros.unconfirmed": "{n, plural, one {# pays qui signale habituellement des cas affiche zéro} other {# pays qui signalent habituellement des cas affichent zéro}} pour cette période : {places}. Ce zéro peut être une déclaration manquante.",
   "zeros.badge": "zéro, non confirmé",
   "disease.small": "Non classés, moins de 20 cas : {places}.",
+  "disease.smallSamples": "Non classés, moins de 100 échantillons testés : {places}.",
   "disease.alphabetical": "Liste alphabétique, sans classement : les pays comptent la dengue de façons différentes.",
   "movers.rule": "{shown} changements affichés sur {total}. Retenus : au moins {pct} % vers au moins {min} signalés, ou une baisse d’au moins {fall}, la semaine où la période est jugée complète ou révisée.",
   "flagrate.title": "Fréquence des signalements de la méthode",

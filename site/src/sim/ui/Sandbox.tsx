@@ -190,7 +190,7 @@ function ContactMatrix({ o, set }: { o: Options; set: (p: Partial<Options>) => v
     <div data-testid="contact-matrix">
       <p class="small"><span class="badge sim">{t('age.synthetic')}</span> {t('age.note')}</p>
       <table class="data" style={{ maxWidth: '480px' }}><caption class="sr">{t('age.caption')}</caption>
-        <thead><tr><th>{t('age.contactsOf')}</th>{o.ageGroups.map((g) => <th key={g.label} class="n">{t('age.' + g.label)}</th>)}</tr></thead>
+        <thead><tr><th scope="col">{t('age.contactsOf')}</th>{o.ageGroups.map((g) => <th scope="col" key={g.label} class="n">{t('age.' + g.label)}</th>)}</tr></thead>
         <tbody>{o.contact.map((row, i) => <tr key={i}><th scope="row">{t('age.' + o.ageGroups[i].label)}</th>{row.map((c, j) => <td key={j} class="n"><input type="number" min={0} max={50} step={0.5} value={c} aria-label={`${o.ageGroups[i].label} × ${o.ageGroups[j].label}`} style={{ width: '5em' }} onInput={(e) => { const v = Math.max(0, Math.min(50, Number((e.target as HTMLInputElement).value) || 0)); set({ contact: o.contact.map((r, a) => r.map((x, b) => (a === i && b === j ? v : x))) }); }} /></td>)}</tr>)}</tbody></table>
     </div>
   );
@@ -245,7 +245,7 @@ export function ModelDocs({ spec, ngm }: { spec: ModelSpec; ngm: Ngm | null }) {
         <section class="card simwrap"><h3>{t('doc.diagram')}</h3><div style={{ overflowX: 'auto' }} tabIndex={0} role="img" aria-label={t('doc.diagramAlt', { comps: spec.compartments.map((c) => c.id).join(', '), n: spec.flows.length })} dangerouslySetInnerHTML={{ __html: svg }} />
           <p class="small">{t('doc.plain', { n: spec.compartments.length, flows: spec.flows.length, comps: spec.compartments.map((c) => `${c.id} (${c.label ?? c.id})`).join(', ') })}</p></section>
         <section class="card simwrap"><h3>{t('doc.equations')}</h3><div tabIndex={0} style={{ overflowX: 'auto' }}>{equationsTex(spec).slice(0, 24).map((e, i) => <div key={i} style={{ margin: '6px 0' }}><Tex tex={e} block /></div>)}</div>
-          <table class="data"><caption class="sr">{t('doc.params')}</caption><thead><tr><th>{t('doc.param')}</th><th class="n">{t('table.value')}</th><th>{t('doc.unit')}</th><th>{t('doc.range')}</th></tr></thead>
+          <table class="data"><caption class="sr">{t('doc.params')}</caption><thead><tr><th scope="col">{t('doc.param')}</th><th scope="col" class="n">{t('table.value')}</th><th scope="col">{t('doc.unit')}</th><th scope="col">{t('doc.range')}</th></tr></thead>
             <tbody>{Object.entries(spec.parameters).slice(0, 30).map(([k, v]) => <tr key={k}><th scope="row"><code>{k}</code> <span class="muted small">{v.label}</span></th><td class="n">{smart(v.value)}</td><td>{v.unit}</td><td class="small">{smart(v.min)} – {smart(v.max)}</td></tr>)}</tbody></table></section>
         <section class="card simwrap" data-testid="assumptions"><h3>{t('doc.assumptions')}</h3>
           <ul class="list small">{assumptions(spec).map((a) => <li key={a.key}>{t('assume.' + a.key)} {a.fails && <span class="badge">{t('assume.fails')}</span>}<div class="muted">{a.fails ? t('assume.' + a.key + '.why') : ''}</div></li>)}</ul></section>
@@ -261,7 +261,7 @@ export function ModelDocs({ spec, ngm }: { spec: ModelSpec; ngm: Ngm | null }) {
   );
 }
 function Mat({ name, m, labels }: { name: string; m: number[][]; labels: string[] }) {
-  return <table class="data" style={{ width: 'auto', margin: '6px 0' }}><caption style={{ textAlign: 'start' }} class="small muted">{name}</caption><thead><tr><th />{labels.map((l) => <th key={l} class="n">{l}</th>)}</tr></thead><tbody>{m.map((r, i) => <tr key={i}><th scope="row">{labels[i]}</th>{r.map((x, j) => <td key={j} class="n">{Math.abs(x) < 1e-12 ? '0' : Number(x.toPrecision(4))}</td>)}</tr>)}</tbody></table>;
+  return <table class="data" style={{ width: 'auto', margin: '6px 0' }}><caption style={{ textAlign: 'start' }} class="small muted">{name}</caption><thead><tr><th scope="col" />{labels.map((l) => <th scope="col" key={l} class="n">{l}</th>)}</tr></thead><tbody>{m.map((r, i) => <tr key={i}><th scope="row">{labels[i]}</th>{r.map((x, j) => <td key={j} class="n">{Math.abs(x) < 1e-12 ? '0' : Number(x.toPrecision(4))}</td>)}</tr>)}</tbody></table>;
 }
 
 /** Optional, off by default: look at a completed historical reported series next to the simulation, on its own axis.

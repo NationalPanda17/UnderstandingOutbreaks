@@ -50,6 +50,7 @@
   "zeros.unconfirmed": "{n, plural, one {# Land, das sonst Fälle meldet, zeigt} other {# Länder, die sonst Fälle melden, zeigen}} für diesen Zeitraum null: {places}. Die Null kann eine fehlende Meldung sein.",
   "zeros.badge": "null, unbestätigt",
   "disease.small": "Nicht eingeordnet, weniger als 20 Fälle: {places}.",
+  "disease.smallSamples": "Nicht eingeordnet, weniger als 100 Proben getestet: {places}.",
   "disease.alphabetical": "Nach Namen, nicht nach Rang: Länder zählen Dengue unterschiedlich.",
   "movers.rule": "{shown} von {total} Änderungen gezeigt. Aufgenommen: mindestens {pct} % auf mindestens {min} Meldungen oder ein Rückgang um mindestens {fall}, in der Woche, in der der Zeitraum erstmals als vollständig gilt oder geändert wird.",
   "flagrate.title": "Wie oft die Methode einen Zeitraum markiert",

@@ -3,6 +3,13 @@
 Versioned log of method changes. Each entry starts with `## YYYY-MM-DD — title`. Method versions appear in every trace
 panel and export, so a change here must come with a version bump in the code.
 
+## 2026-12-27 — Influenza rankings need at least 100 samples
+<!-- type: methodology -->
+
+The table "Highest reported values" on the influenza page leaves out countries with fewer than 100 tested samples in the weeks shown, and
+names them below the table. A share from so few samples can swing by many points. Maps already hatch these countries, and still show their
+figure. No figure changed.
+
 ## 2026-12-26 — Counts from notices need a person's check
 <!-- type: methodology -->
 

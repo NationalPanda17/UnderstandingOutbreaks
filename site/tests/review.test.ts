@@ -174,7 +174,10 @@ describe('rankings', () => {
   it('lists dengue by name', () => {
     expect(rankedPlaces({ disease: 'dengue', map_metric: 'rate', latest }, nameOf).top.map(([k]) => k)).toEqual(['FRA', 'UGA']);
   });
-  it('does not apply a case threshold to a share of samples', () => {
-    expect(rankedPlaces({ disease: 'influenza', map_metric: 'percent_positive', latest }, nameOf).small).toEqual([]);
+  it('leaves out places with fewer than 100 tested samples from a share of samples, and names them', () => {
+    const share = { FRA: { ...r(3, 12), specimens: 400 }, COD: { ...r(30, 60), specimens: 50, few_samples: true }, UGA: { ...r(9, 9), specimens: 100 }, KEN: { ...r(0, 0), specimens: 60, few_samples: true }, NGA: { value: 1, metric_value: null, specimens: 20, few_samples: true } } as any;
+    const out = rankedPlaces({ disease: 'influenza', map_metric: 'percent_positive', latest: share }, nameOf);
+    expect(out.top.map(([k]) => k)).toEqual(['FRA', 'UGA']);      // three cases do not matter here, the samples do
+    expect(out.small).toEqual(['COD', 'KEN']);                     // a share of 0% from few samples is named too
   });
 });
