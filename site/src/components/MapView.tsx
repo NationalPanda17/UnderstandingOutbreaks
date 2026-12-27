@@ -18,23 +18,36 @@ maplibregl.setWorkerUrl(workerUrl);
 /** Water is a neutral grey: the basemap's own blue is close to a class of the colour scale, and would read as a value. */
 const WATER = '#e9eef0';
 let protocolAdded = false;
-async function buildStyle(): Promise<any> {
+const basemapStyle = SITE as { basemapGlyphsUrl?: string; basemapSpriteUrl?: string };
+
+/** The map opens on this: plain water, ready for the site's own country shapes. */
+function openingStyle(): any {
   const style: any = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': WATER } }] };
   if (SITE.basemapUrl) {
-    try {
-      const [{ Protocol }, basemaps] = await Promise.all([import('pmtiles'), import('@protomaps/basemaps')]);
-      if (!protocolAdded) { maplibregl.addProtocol('pmtiles', new Protocol().tile); protocolAdded = true; }
-      style.sources.protomaps = { type: 'vector', url: 'pmtiles://' + SITE.basemapUrl, attribution: '' };
-      const glyphs = (SITE as any).basemapGlyphsUrl as string | undefined;
-      let layers = (basemaps as any).layers('protomaps', { ...(basemaps as any).namedFlavor('light'), water: WATER }, { lang: locale() });
-      // The basemap's own borders follow other rules than this site's (config/boundary_policy.yaml): only one set is drawn.
-      layers = layers.filter((l: any) => l['source-layer'] !== 'boundaries');
-      if (!glyphs) layers = layers.filter((l: any) => l.type !== 'symbol'); else style.glyphs = glyphs;
-      if ((SITE as any).basemapSpriteUrl) style.sprite = (SITE as any).basemapSpriteUrl;
-      style.layers = layers;
-    } catch { /* basemap unavailable: boundaries-only map still works */ }
+    if (basemapStyle.basemapGlyphsUrl) style.glyphs = basemapStyle.basemapGlyphsUrl;
+    if (basemapStyle.basemapSpriteUrl) style.sprite = basemapStyle.basemapSpriteUrl;
   }
   return style;
+}
+
+/** Adds the basemap around the data once the data is drawn. Its tiles and label fonts are larger than the country shapes,
+ *  and loading them first kept the figures off the screen for seconds on a slow connection. */
+async function addBasemap(map: maplibregl.Map, isDead: () => boolean): Promise<void> {
+  if (!SITE.basemapUrl) return;
+  try {
+    const [{ Protocol }, basemaps] = await Promise.all([import('pmtiles'), import('@protomaps/basemaps')]);
+    if (isDead()) return;
+    if (!protocolAdded) { maplibregl.addProtocol('pmtiles', new Protocol().tile); protocolAdded = true; }
+    map.addSource('protomaps', { type: 'vector', url: 'pmtiles://' + SITE.basemapUrl, attribution: '' });
+    const layers = (basemaps as any).layers('protomaps', { ...(basemaps as any).namedFlavor('light'), water: WATER }, { lang: locale() });
+    for (const l of layers) {
+      // The basemap's own borders follow other rules than this site's (config/boundary_policy.yaml): only one set is drawn.
+      if (l.type === 'background' || l['source-layer'] === 'boundaries') continue;
+      if (l.type === 'symbol' && !basemapStyle.basemapGlyphsUrl) continue;
+      // Land and water go under the shaded areas; place names go over them so they stay readable.
+      map.addLayer(l, l.type === 'symbol' ? 'l-line' : 'c-fill');
+    }
+  } catch { /* basemap unavailable: boundaries-only map still works */ }
 }
 
 function hatch(): ImageData {
@@ -77,37 +90,34 @@ export default function MapView(props: MapProps) {
 
   useEffect(() => {
     let dead = false;
-    (async () => {
-      const style = await buildStyle();
-      if (dead || !el.current) return;
+    if (el.current) {
       const v = props.view ?? { lng: 15, lat: 18, z: 1.1 };
-      const map = new maplibregl.Map({ container: el.current, style, center: [v.lng, v.lat], zoom: v.z, minZoom: 0.5, maxZoom: 9, attributionControl: false, dragRotate: false, pitchWithRotate: false,
+      const map = new maplibregl.Map({ container: el.current, style: openingStyle(), center: [v.lng, v.lat], zoom: v.z, minZoom: 0.5, maxZoom: 9, attributionControl: false, dragRotate: false, pitchWithRotate: false,
         // On phones and other touch screens a one-finger drag scrolls the page; two fingers move the map.
         cooperativeGestures: window.matchMedia?.('(max-width: 760px), (pointer: coarse)').matches ?? false, canvasContextAttributes: { preserveDrawingBuffer: true }, preserveDrawingBuffer: true } as any);
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
       map.keyboard.enable();
       mapRef.current = map;
-      map.on('load', () => {
+      map.once('style.load', () => {
         if (dead) return;
         try { map.addImage('uo-hatch', hatch() as any); map.addImage('uo-dots', dots() as any); map.addImage('uo-few', stripes() as any); } catch { /* image already present */ }
         map.addSource('countries', { type: 'geojson', data: dataUrl('boundaries.geojson'), promoteId: 'iso3' } as any);
-        // With a basemap, shaded areas go underneath its place labels so country and city names stay readable.
-        const below = map.getStyle().layers?.find((l: any) => l.type === 'symbol')?.id;
-        map.addLayer({ id: 'c-fill', type: 'fill', source: 'countries', paint: { 'fill-color': ['to-color', ['coalesce', ['feature-state', 'color'], '#f4f4f4']], 'fill-opacity': ['case', ['boolean', ['feature-state', 'has'], false], 1, 0] } } as any, below);
-        map.addLayer({ id: 'c-few', type: 'fill', source: 'countries', paint: { 'fill-pattern': 'uo-few', 'fill-opacity': ['case', ['boolean', ['feature-state', 'few'], false], 1, 0] } } as any, below);
-        map.addLayer({ id: 'c-missing', type: 'fill', source: 'countries', paint: { 'fill-pattern': 'uo-hatch', 'fill-opacity': ['case', ['boolean', ['feature-state', 'has'], false], 0, ['boolean', ['feature-state', 'pending'], false], 0, 1] } } as any, below);
-        map.addLayer({ id: 'c-pending', type: 'fill', source: 'countries', paint: { 'fill-pattern': 'uo-dots', 'fill-opacity': ['case', ['boolean', ['feature-state', 'has'], false], 0, ['boolean', ['feature-state', 'pending'], false], 1, 0] } } as any, below);
-        map.addLayer({ id: 'c-line', type: 'line', source: 'countries', paint: { 'line-color': '#8fa1a5', 'line-width': 0.6 } }, below);
+        map.addLayer({ id: 'c-fill', type: 'fill', source: 'countries', paint: { 'fill-color': ['to-color', ['coalesce', ['feature-state', 'color'], '#f4f4f4']], 'fill-opacity': ['case', ['boolean', ['feature-state', 'has'], false], 1, 0] } } as any);
+        map.addLayer({ id: 'c-few', type: 'fill', source: 'countries', paint: { 'fill-pattern': 'uo-few', 'fill-opacity': ['case', ['boolean', ['feature-state', 'few'], false], 1, 0] } } as any);
+        map.addLayer({ id: 'c-missing', type: 'fill', source: 'countries', paint: { 'fill-pattern': 'uo-hatch', 'fill-opacity': ['case', ['boolean', ['feature-state', 'has'], false], 0, ['boolean', ['feature-state', 'pending'], false], 0, 1] } } as any);
+        map.addLayer({ id: 'c-pending', type: 'fill', source: 'countries', paint: { 'fill-pattern': 'uo-dots', 'fill-opacity': ['case', ['boolean', ['feature-state', 'has'], false], 0, ['boolean', ['feature-state', 'pending'], false], 1, 0] } } as any);
+        map.addLayer({ id: 'c-line', type: 'line', source: 'countries', paint: { 'line-color': '#8fa1a5', 'line-width': 0.6 } });
         map.addSource('disputed', { type: 'geojson', data: dataUrl('disputed.geojson') } as any);
-        map.addLayer({ id: 'x-fill', type: 'fill', source: 'disputed', filter: ['==', ['get', 'kind'], 'undetermined'], paint: { 'fill-color': UNDETERMINED } } as any, below);
-        map.addLayer({ id: 'x-line', type: 'line', source: 'disputed', paint: { 'line-color': '#3b4346', 'line-width': 1.1, 'line-dasharray': [3, 2] } } as any, below);
-        map.addLayer({ id: 'c-sel', type: 'line', source: 'countries', paint: { 'line-color': '#1b1b1b', 'line-width': ['case', ['boolean', ['feature-state', 'sel'], false], 2.2, 0] } } as any, below);
+        map.addLayer({ id: 'x-fill', type: 'fill', source: 'disputed', filter: ['==', ['get', 'kind'], 'undetermined'], paint: { 'fill-color': UNDETERMINED } } as any);
+        map.addLayer({ id: 'x-line', type: 'line', source: 'disputed', paint: { 'line-color': '#3b4346', 'line-width': 1.1, 'line-dasharray': [3, 2] } } as any);
+        map.addLayer({ id: 'c-sel', type: 'line', source: 'countries', paint: { 'line-color': '#1b1b1b', 'line-width': ['case', ['boolean', ['feature-state', 'sel'], false], 2.2, 0] } } as any);
         map.addSource('lines', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         map.addLayer({ id: 'l-line', type: 'line', source: 'lines', paint: { 'line-color': '#6a3d9a', 'line-opacity': 0.45, 'line-width': ['get', 'w'], 'line-dasharray': [2, 2] } });
         map.addSource('draw', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         map.addLayer({ id: 'd-fill', type: 'fill', source: 'draw', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#1a3a7a', 'fill-opacity': 0.15 } });
         map.addLayer({ id: 'd-line', type: 'line', source: 'draw', paint: { 'line-color': '#1a3a7a', 'line-width': 2, 'line-dasharray': [2, 1] } });
         setReady(true);
+        map.once('idle', () => { void addBasemap(map, () => dead); });
       });
       map.on('moveend', () => { const c = map.getCenter(); latest.current.onMove?.({ lng: +c.lng.toFixed(2), lat: +c.lat.toFixed(2), z: +map.getZoom().toFixed(2) }); });
       map.on('mousemove', 'c-fill', (e: any) => {
@@ -133,7 +143,7 @@ export default function MapView(props: MapProps) {
         const cf = map.queryRenderedFeatures(e.point, { layers: ['c-fill', 'c-missing', 'c-pending'] });
         if (cf.length && p.onSelect) p.onSelect((cf[0] as any).properties.iso3);
       });
-    })();
+    }
     return () => { dead = true; mapRef.current?.remove(); mapRef.current = null; };
   }, []);
 
