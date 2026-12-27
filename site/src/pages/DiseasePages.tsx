@@ -80,14 +80,16 @@ function PastYears({ o, measure }: { o: Ov; measure: string }) {
 /** Diseases that countries count in too many different ways for a ranking to mean anything. */
 const BY_NAME = new Set(['dengue']);
 /** The places a table lists: the highest values, without places with fewer than 20 cases (a handful of cases in a small
- *  population makes a high rate by chance), which are named apart. Percentages are left as they are. */
+ *  population makes a high rate by chance), which are named apart. For a share of samples it is the number tested that
+ *  counts: places with fewer than 100 (`few_samples`, the same mark that hatches them on the map) are named apart. */
 export function rankedPlaces(o: Pick<Ov, 'latest' | 'map_metric' | 'disease'>, nameOf: (iso3: string) => string, limit = 15) {
   const all = Object.entries(o.latest).filter(([, r]) => r.metric_value !== null);
-  const few = (r: Ov['latest'][string]) => o.map_metric !== 'percent_positive' && (r.value ?? 0) < 20;
+  const share = o.map_metric === 'percent_positive';
+  const few = (r: Ov['latest'][string]) => (share ? !!r.few_samples : (r.value ?? 0) < 20);
   const big = all.filter(([, r]) => !few(r));
   const byName = BY_NAME.has(o.disease);
   big.sort((a, b) => (byName ? nameOf(a[0]).localeCompare(nameOf(b[0])) : (b[1].metric_value as number) - (a[1].metric_value as number)));
-  return { top: byName ? big : big.slice(0, limit), small: all.filter(([, r]) => few(r) && (r.value ?? 0) > 0).map(([k]) => k).sort((a, b) => nameOf(a).localeCompare(nameOf(b))) };
+  return { top: byName ? big : big.slice(0, limit), small: all.filter(([, r]) => few(r) && (share || (r.value ?? 0) > 0)).map(([k]) => k).sort((a, b) => nameOf(a).localeCompare(nameOf(b))) };
 }
 
 export function DiseasePage({ id }: { id: string }) {
@@ -148,7 +150,7 @@ export function DiseasePage({ id }: { id: string }) {
               <thead><tr><th scope="col">{t('table.place')}</th><th scope="col" class="n">{mapMetricLabel(core, id, o.method.window_periods, o.period_type)}</th><th scope="col" class="n">{t('table.count')}</th>{rep.data && <th scope="col" title={t('health.explain')}>{t('health.title')}</th>}</tr></thead>
               <tbody>{top.map(([k, r]) => <tr key={k}><th scope="row"><a href={href(route, 'place/' + k, { d: id })}>{placeName(core, k)}</a></th><td class="n">{smart(r.metric_value)}</td><td class="n">{num(r.value)}</td>{rep.data && <td class="small" data-testid="reporting-badge">{reportingShort(rep.data, k) ?? '–'}</td>}</tr>)}</tbody>
             </table></div>
-            {small.length > 0 && <p class="small muted" data-testid="small-counts">{t('disease.small', { places: small.map((k) => placeName(core, k)).join(', ') })}</p>}
+            {small.length > 0 && <p class="small muted" data-testid="small-counts">{t(o.map_metric === 'percent_positive' ? 'disease.smallSamples' : 'disease.small', { places: small.map((k) => placeName(core, k)).join(', ') })}</p>}
             <p class="small"><a href={href(route, '', { d: id })}>{t('disease.seeMap')}</a></p>
           </section>
         </>

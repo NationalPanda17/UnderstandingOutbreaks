@@ -2,6 +2,7 @@
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import './styles/main.css';
+import { watchTables } from './lib/a11y';
 import { SITE, applyRemembered, installLinkHandler, storage, useRoute } from './lib/app';
 import { loadCore, type Core } from './lib/data';
 import { loadLocale, t } from './lib/i18n';
@@ -85,6 +86,10 @@ function App() {
     const obs = new MutationObserver(name);
     obs.observe(main, { childList: true, subtree: true, characterData: true });
     return () => obs.disconnect();
+  }, [ready, core, route.parts.join('/')]);
+  useEffect(() => {
+    const main = ready && core ? document.getElementById('main') : null;
+    return main ? watchTables(main) : undefined;
   }, [ready, core, route.parts.join('/')]);
   if (err) return <div class="wrap"><ErrorBox error={err} /></div>;
   // A pre-built page already shows its headline content as plain HTML (#static, written at build time). It stays

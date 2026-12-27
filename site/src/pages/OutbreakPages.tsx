@@ -404,7 +404,7 @@ export function Outbreak({ id }: { id: string }) {
             <section class="card">
               <h2>{t('outbreak.revisions')}</h2>
               <p class="sub">{t('pin.vintage')}</p>
-              <div class="tablewrap" tabIndex={0}><table class="data"><thead><tr><th>{t('trace.snapshot')}</th><th>{t('outbreak.status')}</th><th class="n">{t('outbreak.cases')}</th><th class="n">{t('outbreak.deaths')}</th><th class="n">{t('outbreak.reports')}</th></tr></thead>
+              <div class="tablewrap" tabIndex={0}><table class="data"><thead><tr><th scope="col">{t('trace.snapshot')}</th><th scope="col">{t('outbreak.status')}</th><th scope="col" class="n">{t('outbreak.cases')}</th><th scope="col" class="n">{t('outbreak.deaths')}</th><th scope="col" class="n">{t('outbreak.reports')}</th></tr></thead>
                 <tbody>{(e.history as any[]).slice().reverse().map((h) => <tr key={h.snapshot_id}><th scope="row" title={h.snapshot_id}>{snapLabel(h.snapshot_id)}</th><td>{t('status.' + h.status)}{h.status === 'declared_over' && ev.data.status !== 'declared_over' && <div class="small"><a href={href(route, 'corrections')}>{t('history.corrected')}</a></div>}</td>{(['cases', 'deaths'] as const).map((k) => <td key={k} class="n">{h.not_checked?.includes(k) ? <span class="small muted">{t('history.notChecked')} <a href={href(route, 'corrections')}>{t('history.corrected')}</a></span> : num(h[k])}</td>)}<td class="n">{h.n_reports}</td></tr>)}</tbody></table></div>
             </section>
           )}
@@ -415,7 +415,7 @@ export function Outbreak({ id }: { id: string }) {
             {points.length ? <LazyMap points={points} pointMode="markers" names={names} ariaLabel={t('map.aria', { title })} view={{ lng: points[0].lon, lat: points[0].lat, z: 2.4 }} /> : <p class="muted">{t('outbreak.noLocation')}</p>}
             <HowToRead><p>{t('outbreak.precisionNote')}</p></HowToRead>
             <p class="btnrow"><a class="btn small" href={href(route, 'spread/' + id)} data-testid="open-spread">{t('spread.open')}</a><a class="btn small" href={href(route, 'outbreak/' + id + '/kit')} data-testid="open-kit">{t('kit.open')}</a></p>
-            <div class="tablewrap" tabIndex={0}><table class="data"><thead><tr><th>{t('table.place')}</th><th>{t('map.precision')}</th>{analyst && <th>{t('trace.method')}</th>}</tr></thead>
+            <div class="tablewrap" tabIndex={0}><table class="data"><thead><tr><th scope="col">{t('table.place')}</th><th scope="col">{t('map.precision')}</th>{analyst && <th scope="col">{t('trace.method')}</th>}</tr></thead>
               <tbody>{(e.locations as any[]).map((l, i) => <tr key={i}><th scope="row">{l.name}{l.precision !== 'country' && <span class="muted">, {placeName(core, l.iso3)}</span>}</th><td>{t('precision.' + l.precision)}</td>{analyst && <td class="small"><code>{l.method} v{l.method_version}</code> {l.gazetteer_ref}</td>}</tr>)}</tbody></table></div>
           </section>
           {e.linked_series?.length > 0 && (

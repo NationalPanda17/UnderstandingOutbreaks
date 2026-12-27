@@ -3,6 +3,7 @@
 import { render } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import '../styles/main.css';
+import { watchTables } from '../lib/a11y';
 import { SITE, absoluteUrl, parseRoute, type Route } from '../lib/app';
 import { getJSON, loadCore, loadTs, type Core, type Overview as Ov, type PType, type TsFile } from '../lib/data';
 import { altText } from '../lib/exporters';
@@ -129,3 +130,4 @@ function App() {
 }
 
 render(<App />, document.getElementById('app')!);
+watchTables(document.getElementById('app')!);

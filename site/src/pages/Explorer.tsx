@@ -131,7 +131,7 @@ function EventExplorer() {
       </div>
       {idx.loading && <Loading />}
       <div class="tablewrap" tabIndex={0}><table class="data">
-        <thead><tr><th>{t('filter.disease')}</th><th>{t('table.place')}</th><th>{t('outbreak.lastReport')}</th><th>{t('outbreak.status')}</th><th class="n">{t('outbreak.cases')}</th><th class="n">{t('outbreak.deaths')}</th><th>{t('map.precision')}</th><th>{t('table.sources')}</th></tr></thead>
+        <thead><tr><th scope="col">{t('filter.disease')}</th><th scope="col">{t('table.place')}</th><th scope="col">{t('outbreak.lastReport')}</th><th scope="col">{t('outbreak.status')}</th><th scope="col" class="n">{t('outbreak.cases')}</th><th scope="col" class="n">{t('outbreak.deaths')}</th><th scope="col">{t('map.precision')}</th><th scope="col">{t('table.sources')}</th></tr></thead>
         <tbody>{rows.slice(0, 300).map((e) => <tr key={e.event_id}><th scope="row"><a href={href(route, 'outbreak/' + e.event_id)}>{diseaseName(core, e.disease)}</a></th><td>{eventPlaces(core, e)}</td><td>{date(e.last_report)}</td><td>{t('status.' + e.status)}</td><td class="n">{num(e.cases?.value)}</td><td class="n">{num(e.deaths?.value)}</td><td>{Array.from(new Set(e.locations.map((l) => t('precision.' + l.precision)))).join(', ') || '–'}</td><td>{e.source_ids.map((s) => core.sources[s]?.short_name).join(', ')}</td></tr>)}</tbody>
       </table></div>
       <div class="btnrow" style={{ marginTop: '8px' }}>
@@ -162,7 +162,7 @@ function RevExplorer() {
         <label>{t('filter.place')} <select value={iso3} onChange={(e) => setParams({ c: (e.target as HTMLSelectElement).value })}>{Object.values(core.places).sort((a, b) => a.name.localeCompare(b.name)).map((p) => <option key={p.iso3} value={p.iso3}>{placeName(core, p.iso3)}</option>)}</select></label>
       </div>
       <p>{t('explorer.revCount', { n: rows.length, snapshots: core.manifest.snapshots.length })}</p>
-      {rows.length > 0 && <div class="tablewrap" tabIndex={0}><table class="data"><thead><tr><th>{t('table.series')}</th><th>{t('table.period')}</th><th>{t('trace.snapshot')}</th><th class="n">{t('table.value')}</th></tr></thead>
+      {rows.length > 0 && <div class="tablewrap" tabIndex={0}><table class="data"><thead><tr><th scope="col">{t('table.series')}</th><th scope="col">{t('table.period')}</th><th scope="col">{t('trace.snapshot')}</th><th scope="col" class="n">{t('table.value')}</th></tr></thead>
         <tbody>{rows.slice(0, 300).map((r, i) => <tr key={i}><td class="small"><code>{r.series_id}</code></td><td>{r.period}</td><td><code>{r.snapshot_id}</code></td><td class="n">{r.value === null ? t('revisions.removed') : num(r.value)}</td></tr>)}</tbody></table></div>}
       <div class="btnrow" style={{ marginTop: '8px' }}>
         <button type="button" class="btn" disabled={!rows.length} onClick={() => exportBundle(core, prov, rows, 'csv', 'explorer-revisions')}>{t('action.downloadCsv')}</button>
