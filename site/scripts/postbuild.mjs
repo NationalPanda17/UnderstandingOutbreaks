@@ -129,11 +129,12 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
   const cname = (iso3) => { const p = placesDoc[iso3]; if (!p) return iso3; try { return PLAIN0[p.iso2] ?? regions0.of(p.iso2) ?? p.name; } catch { return p.name; } };
   // an outbreak is named by the countries where it continues, when a person recorded them (same rule as components/Events.tsx)
   const evWhere = (e) => { const on = e.status === 'ongoing' ? Object.entries(e.country_status ?? {}).filter(([, v]) => v.status === 'ongoing').map(([c]) => c) : []; return on.length ? on : e.countries; };
-  const evPlaces = (cs) => (cs.length ? cs.slice(0, 4).map(cname).join(', ') + (cs.length > 4 ? ` +${cs.length - 4}` : '') : 'several countries');
+  const unnamedScope = (e) => e.geographic_scope === 'global' ? 'global' : e.geographic_scope === 'multiple_countries' ? 'multiple countries' : 'geographic scope unknown';
+  const evPlaces = (cs, e) => (cs.length ? cs.slice(0, 4).map(cname).join(', ') + (cs.length > 4 ? ` +${cs.length - 4}` : '') : unnamedScope(e));
   // one unchanged sentence of a notice that says what was reported, or the figure it states (same rule as components/Events.tsx)
   const evWhat = (e) => (e.what ? ` <a href="${esc(e.what.url)}" rel="noopener noreferrer">${esc(sourceNames[e.what.source_id] ?? 'Official notice')}, ${longDate(e.what.published)}</a>: “${esc(e.what.quote)}”`
     : e.cases ? ` The notice of ${longDate(e.cases.as_of)} states “${esc(e.cases.quote)}”.` : '');
-  const evLine = (e) => `${a('outbreak/' + e.event_id, `${dnameAll[e.disease] ?? 'Outbreak'}, ${evPlaces(evWhere(e))}`)}.${evWhat(e)} (${e.n_reports} official notice${e.n_reports === 1 ? '' : 's'} so far, the latest on ${longDate(e.last_report)}.)`;
+  const evLine = (e) => `${a('outbreak/' + e.event_id, `${dnameAll[e.disease] ?? 'Outbreak'}, ${evPlaces(evWhere(e), e)}`)}.${evWhat(e)} (${e.n_reports} official notice${e.n_reports === 1 ? '' : 's'} so far, the latest on ${longDate(e.last_report)}.)`;
   const recent = (list, n = 8) => list.slice().sort((x, y) => (x.last_report < y.last_report ? 1 : -1)).slice(0, n);
   const homeBody = () => { const act = allEvents.filter((e) => e.rank?.active).sort((x, y) => y.rank.score - x.rank.score); const named = [...act.filter((e) => e.countries.length && e.disease !== 'other'), ...act.filter((e) => !e.countries.length)].slice(0, 5);
     const ds = Object.keys(overviews).sort((x, y) => 'WMY'.indexOf(overviews[x].period_type) - 'WMY'.indexOf(overviews[y].period_type)).slice(0, 3);
@@ -205,9 +206,9 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
   const pname = {};
   for (const p of places) { if (!p.iso3) continue; let n = p.name; try { n = PLAIN[p.iso2] ?? regions.of(p.iso2) ?? p.name; } catch { /* keep the source's name */ } pname[p.iso3] = n; }
   for (const [iso3, n] of Object.entries(pname)) write(`place/${iso3}`, n, `${n}: officially reported infectious disease figures, how up to date its reporting is, and official outbreak notices that name it.`, { lastmod: built, body: placeBody(iso3) });
-  const where = (cs) => (cs.length ? cs.slice(0, 4).map((c) => pname[c] ?? c).join(', ') + (cs.length > 4 ? ` +${cs.length - 4}` : '') : 'several countries');
+  const where = (cs, e) => (cs.length ? cs.slice(0, 4).map((c) => pname[c] ?? c).join(', ') + (cs.length > 4 ? ` +${cs.length - 4}` : '') : unnamedScope(e));
   for (const e of J('events/index.json').events) {
-    const title = `${dname[e.disease] ?? 'Outbreak'}, ${where(evWhere(e))}`;
+    const title = `${dname[e.disease] ?? 'Outbreak'}, ${where(evWhere(e), e)}`;
     write(`outbreak/${e.event_id}`, title, `${title}: ${e.n_reports} official notice${e.n_reports === 1 ? '' : 's'} between ${longDate(e.first_report)} and ${longDate(e.last_report)}, with the source of each.`, { article: true, lastmod: e.last_report, body: eventBody(e) });
   }
   if (existsSync(join(data, 'weekly', 'index.json'))) for (const w of J('weekly/index.json').weeks) {

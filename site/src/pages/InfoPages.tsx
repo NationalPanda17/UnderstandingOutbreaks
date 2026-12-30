@@ -1,4 +1,7 @@
+import { FigureLookup } from '../components/Figure';
 /** Informational pages: what changed, data quality, methodology, about, glossary, reporter's guide, sources, cite, researchers. */
+import eventPython from '../examples/events.py?raw';
+import eventR from '../examples/events.R?raw';
 import { useEffect, useState } from 'preact/hooks';
 import { SITE, absoluteUrl, dataUrl, href, reportUrl } from '../lib/app';
 import { getJSON, getOptional, type EventIdx, type Flag, type PType } from '../lib/data';
@@ -49,10 +52,10 @@ export function Changes() {
       <div class="grid two">
         <section class="card"><h2>{t('changes.newEvents', { n: d.new_events.length })}</h2>{!d.new_events.length && <p class="muted">{t('changes.none')}</p>}<ul class="list">{(d.new_events as EventIdx[]).map((e) => <EventRow key={e.event_id} e={e} />)}</ul></section>
         <section class="card"><h2>{t('changes.updated', { n: d.updated_events.length })}</h2>{!d.updated_events.length && <p class="muted">{t('changes.none')}</p>}<ul class="list">{(d.updated_events as EventIdx[]).map((e) => <EventRow key={e.event_id} e={e} />)}</ul></section>
-        <section class="card"><h2>{t('changes.movers')}</h2><p class="sub">{t('changes.moversCaveat')}</p>
+        <section class="card"><h2>{t('changes.movers')}</h2><p>{t('briefing.release', { from: d.from, to: d.to })}</p><p class="sub">{t('changes.moversCaveat')}</p>
           {!movers.length && <p class="muted">{t(d.movers.some((m: any) => core.seriesByKey[m.skey]?.period_type === 'Y') ? 'briefing.moversWithdrawn' : 'changes.none')}</p>}
-          <ul class="list small">{movers.map((m) => { const meta = core.seriesByKey[m.skey]; return <li key={m.disease + m.iso3}><a href={href(route, 'place/' + m.iso3, { d: m.disease })}>{placeName(core, m.iso3)}</a> · {diseaseName(core, m.disease)}<div class="muted">{t('changes.moverLine', { period: periodLabel(m.period, meta?.period_type ?? 'W'), value: num(m.value), prev: periodLabel(m.prev_period, meta?.period_type ?? 'W'), pct: num(m.change_pct, { signDisplay: 'always', maximumFractionDigits: 0 }) })}</div></li>; })}</ul></section>
-        <section class="card"><h2>{t('changes.flags', { n: new Set((d.new_flags as Flag[]).map((f) => f.series_id)).size })}</h2><p class="sub">{t('flags.neutral')} {t('flags.caveat')}</p><FlagList flags={d.new_flags} limit={12} /></section>
+          <ul class="list small">{movers.map((m) => { const meta = core.seriesByKey[m.skey]; return <li key={m.disease + m.iso3}><a href={href(route, 'place/' + m.iso3, { d: m.disease })}>{placeName(core, m.iso3)}</a> · {diseaseName(core, m.disease)}<div class="muted">{t('changes.moverLine', { period: periodLabel(m.period, m.period_type ?? meta?.period_type ?? 'W'), value: num(m.value), prev: periodLabel(m.prev_period, m.period_type ?? meta?.period_type ?? 'W'), pct: num(m.change_pct, { signDisplay: 'always', maximumFractionDigits: 0 }) })} · {t('briefing.reason.' + (m.inclusion_reason ?? 'unknown'))}</div></li>; })}</ul></section>
+        <section class="card"><h2>{t('changes.flags', { n: new Set((d.new_flags as Flag[]).map((f) => f.series_id)).size })}</h2><p class="sub">{t('flags.neutral')} {t('flags.caveat')}</p><FlagList snapshot={d.snapshot_id} flags={d.new_flags} limit={12} /></section>
         <section class="card"><h2>{t('changes.status', { n: d.status_changes.length })}</h2>{!d.status_changes.length && <p class="muted">{t('changes.none')}</p>}<ul class="list small">{d.status_changes.map((s: any) => <li key={s.event_id}><a href={href(route, 'outbreak/' + s.event_id)}>{s.event_id}</a>: {t('status.' + s.from)} → {t('status.' + s.to)}</li>)}</ul></section>
       </div>
     </>
@@ -251,13 +254,15 @@ export function Sources() {
 }
 
 export function Cite() {
-  const { core } = useApp();
+  const { core, route } = useApp();
+  const record = route.params.get("record"), release = route.params.get("release") ?? "";
   useDatasetJsonLd();
   const id = SITE.identity;
   const text = `${id.creator}. ${SITE.name} (snapshot ${core.manifest.snapshot_id}). ${SITE.baseUrl}${id.doi ? '. https://doi.org/' + id.doi : ''}`;
   return (
     <div class="prose">
       <h1>{t('nav.cite')}</h1>
+      {record && <FigureLookup key={record + release} record={record} release={release} />}
       <p class="lead">{t('cite.lead')}</p>
       <h2>{t('cite.version')}</h2>
       <pre style={{ whiteSpace: 'pre-wrap' }}>{text}</pre>
@@ -284,28 +289,37 @@ export function Researchers() {
         <section class="card"><h2>{t('workbench.title')}</h2><p>{t('researchers.workbench')}</p><a class="btn primary" href={href(route, 'workbench')}>{t('workbench.open')}</a></section>
         <section class="card"><h2>{t('nav.cite')}</h2><p>{t('researchers.cite')}</p><a class="btn" href={href(route, 'cite')}>{t('nav.cite')}</a></section>
       </div>
-      <h2>{t('researchers.bulk')}</h2>
+      <h2 id="researchers-bulk">{t('researchers.bulk')}</h2>
       <p class="muted">{t('researchers.bulkNote', { snapshot: m.snapshot_id })}</p>
       <div class="tablewrap" tabIndex={0}><table class="data">
         <thead><tr><th scope="col">{t('researchers.dataset')}</th><th scope="col" class="n">{t('researchers.rows')}</th><th scope="col">Parquet</th><th scope="col">CSV</th><th scope="col">{t('table.sources')}</th></tr></thead>
         <tbody>
           {m.bulk.timeseries.map((b: any) => <tr key={b.disease}><th scope="row">{t('researchers.ts', { disease: diseaseName(core, b.disease) })}</th><td class="n">{num(b.rows)}</td><td><a href={`${SITE.dataPath}/${b.parquet}`}>data.parquet</a> <span class="small muted">({num(b.bytes / 1024, { maximumFractionDigits: 0 })} KB)</span></td><td><a href={`${SITE.dataPath}/${b.csv}`}>data.csv.gz</a></td><td class="small">{b.source_ids.map((s: string) => core.sources[s]?.short_name).join(', ')} · <a href={`${SITE.dataPath}/bulk/timeseries/disease=${b.disease}/provenance.json`}>provenance.json</a></td></tr>)}
-          {m.bulk.events?.parquet && <tr><th scope="row">{t('researchers.events')}</th><td class="n">{num(m.bulk.events.rows)}</td><td><a href={`${SITE.dataPath}/${m.bulk.events.parquet}`}>events.parquet</a></td><td><a href={`${SITE.dataPath}/${m.bulk.events.csv}`}>events.csv.gz</a> · <a href={`${SITE.dataPath}/${m.bulk.events.geojson}`}>GeoJSON</a></td><td class="small">WHO DON, CDC</td></tr>}
-          {([['event_locations', 'researchers.eventLocations'], ['event_counts', 'researchers.eventCounts'], ['events_by_location', 'researchers.eventsOld']] as const).map(([k, label]) => m.bulk[k]?.parquet && <tr key={k}><th scope="row">{t(label)}</th><td class="n">{num(m.bulk[k].rows)}</td><td><a href={`${SITE.dataPath}/${m.bulk[k].parquet}`}>{m.bulk[k].parquet.split('/').pop()}</a></td><td><a href={`${SITE.dataPath}/${m.bulk[k].csv}`}>{m.bulk[k].csv.split('/').pop()}</a></td><td class="small">WHO DON, CDC</td></tr>)}
+          {m.bulk.events?.parquet && <tr><th scope="row">{t('researchers.events')}</th><td class="n">{num(m.bulk.events.rows)}</td><td><a href={`${SITE.dataPath}/${m.bulk.events.parquet}`}>events.parquet</a></td><td><a href={`${SITE.dataPath}/${m.bulk.events.csv}`}>events.csv.gz</a></td><td class="small">WHO DON, CDC, ECDC</td></tr>}
+          {m.bulk.events?.geojson && <tr><th scope="row">{t('researchers.geo')}</th><td class="n">{m.bulk.events.features == null ? '–' : num(m.bulk.events.features)}</td><td colSpan={2}><a href={`${SITE.dataPath}/${m.bulk.events.geojson}`}>events.geojson</a></td><td class="small">WHO DON, CDC · GeoNames · Natural Earth</td></tr>}
+          {([['event_locations', 'researchers.eventLocations'], ['event_counts', 'researchers.eventCounts']] as const).map(([k, label]) => m.bulk[k]?.parquet && <tr key={k}><th scope="row">{t(label)}</th><td class="n">{num(m.bulk[k].rows)}</td><td><a href={`${SITE.dataPath}/${m.bulk[k].parquet}`}>{m.bulk[k].parquet.split('/').pop()}</a></td><td><a href={`${SITE.dataPath}/${m.bulk[k].csv}`}>{m.bulk[k].csv.split('/').pop()}</a></td><td class="small">WHO DON, CDC, ECDC</td></tr>)}
           {m.bulk.flags?.parquet && <tr><th scope="row">{t('researchers.flags')}</th><td class="n">{num(m.bulk.flags.rows)}</td><td><a href={`${SITE.dataPath}/${m.bulk.flags.parquet}`}>flags.parquet</a></td><td><a href={`${SITE.dataPath}/${m.bulk.flags.csv}`}>flags.csv.gz</a></td><td class="small">{t('origin.site-derived')}</td></tr>}
           {m.bulk.revisions.map((b: any) => <tr key={'r' + b.disease}><th scope="row">{t('researchers.rev', { disease: diseaseName(core, b.disease) })}</th><td class="n">{num(b.rows)}</td><td><a href={`${SITE.dataPath}/${b.parquet}`}>revisions.parquet</a></td><td>–</td><td class="small">{t('origin.site-derived')}</td></tr>)}
         </tbody>
       </table></div>
-      <p class="small">{t('researchers.eventsHow')}</p>
+      <p>{t('researchers.eventsHow')}</p>
+      <p class="notice" id="events-by-location">{t('researchers.eventsOld')}</p>
+      <p>{t('researchers.examples')}</p>
+      <h3 id="event-python">Python</h3>
+      <pre tabIndex={0} role="region" aria-labelledby="researchers-bulk event-python">{eventPython}</pre>
+      <h3 id="event-r">R</h3>
+      <pre tabIndex={0} role="region" aria-labelledby="researchers-bulk event-r">{eventR}</pre>
       <p class="small">{t('researchers.dictionary')} <a href={`${SITE.dataPath}/catalog/dictionary.json`}>dictionary.json</a> · <a href={`${SITE.dataPath}/catalog/datapackage.json`}>datapackage.json</a> · <a href={`${SITE.dataPath}/catalog/dcat.jsonld`}>dcat.jsonld</a></p>
-      <h2>{t('researchers.api')}</h2>
+      <h2 id="researchers-api">{t('researchers.api')}</h2>
       <p>{t('researchers.apiNote')}</p>
       <div class="tablewrap" tabIndex={0}><table class="data"><thead><tr><th scope="col">{t('researchers.endpoint')}</th><th scope="col">{t('researchers.path')}</th></tr></thead>
         <tbody>{Object.entries(m.endpoints).map(([k, v]) => <tr key={k}><th scope="row">{t('endpoint.' + k)}</th><td><code>{SITE.dataPath}/{v as string}</code></td></tr>)}</tbody></table></div>
-      <h3>Python</h3>
-      <pre>{`import pandas as pd, requests\nBASE = "${base}"\nsources = requests.get(f"{BASE}/sources.json").json()["sources"]          # the source registry\nts = requests.get(f"{BASE}/ts/measles/KEN.json").json()                   # one disease and country\nlineage = requests.get(f"{BASE}/lineage/measles/KEN.json").json()         # raw record refs for every value\ndf = pd.read_parquet(f"{BASE}/bulk/timeseries/disease=measles/data.parquet",\n                     storage_options={"User-Agent": "understandingoutbreaks-example/1.0"})  # bulk, with per-row provenance\nprint(df[df.is_default_series & ~df.likely_incomplete].tail())`}</pre>
-      <h3>R</h3>
-      <pre>{`library(jsonlite); library(arrow)\nBASE <- "${base}"\nsources <- fromJSON(paste0(BASE, "/sources.json"))$sources\nts <- fromJSON(paste0(BASE, "/ts/measles/KEN.json"))\ntmp <- tempfile(fileext = ".parquet"); download.file(paste0(BASE, "/bulk/timeseries/disease=measles/data.parquet"), tmp, mode = "wb")\ndf <- read_parquet(tmp)\ntail(subset(df, is_default_series & !likely_incomplete))`}</pre>
+      <details><summary>{t('researchers.api')} · Python / R</summary>
+      <h3 id="api-python">Python</h3>
+      <pre tabIndex={0} role="region" aria-labelledby="researchers-api api-python">{`import pandas as pd, requests\nBASE = "${base}"\nsources = requests.get(f"{BASE}/sources.json").json()["sources"]          # the source registry\nts = requests.get(f"{BASE}/ts/measles/KEN.json").json()                   # one disease and country\nlineage = requests.get(f"{BASE}/lineage/measles/KEN.json").json()         # raw record refs for every value\ndf = pd.read_parquet(f"{BASE}/bulk/timeseries/disease=measles/data.parquet",\n                     storage_options={"User-Agent": "understandingoutbreaks-example/1.0"})  # bulk, with per-row provenance\nprint(df[df.is_default_series & ~df.likely_incomplete].tail())`}</pre>
+      <h3 id="api-r">R</h3>
+      <pre tabIndex={0} role="region" aria-labelledby="researchers-api api-r">{`library(jsonlite); library(arrow)\nBASE <- "${base}"\nsources <- fromJSON(paste0(BASE, "/sources.json"))$sources\nts <- fromJSON(paste0(BASE, "/ts/measles/KEN.json"))\ntmp <- tempfile(fileext = ".parquet"); download.file(paste0(BASE, "/bulk/timeseries/disease=measles/data.parquet"), tmp, mode = "wb")\ndf <- read_parquet(tmp)\ntail(subset(df, is_default_series & !likely_incomplete))`}</pre>
+      </details>
       <p class="small muted">{t('researchers.snapshots', { n: m.snapshots.length })} <a href={`${SITE.dataPath}/manifest.json`}>manifest.json</a></p>
     </>
   );

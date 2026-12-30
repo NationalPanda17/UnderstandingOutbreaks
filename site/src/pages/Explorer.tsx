@@ -1,3 +1,4 @@
+import { eventMeasures, countText } from '../lib/counts';
 /** Data Explorer: pick diseases, places, dates, metric, case definition, source and vintage; preview; export with provenance. */
 import { useMemo } from 'preact/hooks';
 import { SITE, href, setParams } from '../lib/app';
@@ -108,17 +109,17 @@ function TsExplorer() {
 function EventExplorer() {
   const { core, route } = useApp();
   const q = route.params;
-  const idx = useAsync(() => getJSON<{ events: EventIdx[] }>('events/index.json'), []);
+  const idx = useAsync(() => getJSON<{ events: EventIdx[]; methods?: {grouping?: {version: string}} }>('events/index.json'), []);
   const fd = q.get('ed') ?? ''; const fs = q.get('status') ?? ''; const fsrc = q.get('src') ?? ''; const from = q.get('from'); const to = q.get('to');
   const all = idx.data?.events ?? [];
   const rows = all.filter((e) => (!fd || e.disease === fd) && (!fs || e.status === fs) && (!fsrc || e.source_ids.includes(fsrc)) && (!from || e.last_report >= from) && (!to || e.first_report <= to));
-  const prov: Prov = { title: t('explorer.eventsTitle'), origin: 'site-derived', sourceIds: Array.from(new Set([...rows.flatMap((e) => e.source_ids), 'geonames', 'naturalearth'])), asOf: all.map((e) => e.last_report).sort().pop() ?? null, asOfKind: 'published', snapshotId: core.manifest.snapshot_id, method: { name: 'group_by_disease_place_gap', version: '1' } };
+  const prov: Prov = { title: t('explorer.eventsTitle'), origin: 'site-derived', sourceIds: Array.from(new Set([...rows.flatMap((e) => e.source_ids), 'geonames', 'naturalearth'])), asOf: all.map((e) => e.last_report).sort().pop() ?? null, asOfKind: 'published', snapshotId: core.manifest.snapshot_id, method: idx.data?.methods?.grouping ? { name: 'group_by_disease_place_gap', version: idx.data.methods.grouping.version } : undefined };
   const flat = () => rows.map((e) => ({
     event_id: e.event_id, disease: e.disease, name_in_source: e.name_in_source, countries: e.countries.join(';'), first_report: e.first_report, last_report: e.last_report, status: e.status, status_basis: e.status_basis,
-    cases: e.cases?.value ?? null, cases_definition: e.cases?.case_definition ?? '', cases_scope: (e.cases?.scope ?? []).join(';'), cases_data_as_of: e.cases?.data_as_of ?? '', cases_notice_date: e.cases?.as_of ?? '', deaths: e.deaths?.value ?? null, n_reports: e.n_reports,
+    ...eventMeasures(e),  n_reports: e.n_reports,
     counts_status: e.cases || e.deaths ? 'checked by a person' : Object.keys(e.counts_withheld ?? {}).length ? 'not yet checked' : 'none read', places: e.locations.map((l) => l.name).join(';'), rank_score: e.rank.score, rank_method: `${e.rank.method} v${e.rank.method_version}`,
     source_id: e.source_ids.join(';'), source_url: e.latest_url, origin_type: 'site-derived', snapshot_id: prov.snapshotId }));
-  const geojson = () => JSON.stringify({ type: 'FeatureCollection', provenance: provBlock(core, prov), features: rows.flatMap((e) => (e.locations.length ? e.locations : [{ iso3: '', precision: '', lon: null, lat: null, name: '' }]).map((l) => ({ type: 'Feature', geometry: l.lon === null || l.lat === null ? null : { type: 'Point', coordinates: [l.lon, l.lat] }, properties: { event_id: e.event_id, disease: e.disease, first_report: e.first_report, last_report: e.last_report, status: e.status, location_name: l.name, location_iso3: l.iso3, location_precision: l.precision, source_id: e.source_ids.join(';'), source_url: e.latest_url } }))) }, null, 1);
+  const geojson = () => JSON.stringify({ type: 'FeatureCollection', provenance: provBlock(core, prov), features: rows.flatMap((e) => (e.locations.length ? e.locations : [{ iso3: '', precision: '', lon: null, lat: null, name: '' }]).map((l) => ({ type: 'Feature', geometry: l.lon === null || l.lat === null ? null : { type: 'Point', coordinates: [l.lon, l.lat] }, properties: { event_id: e.event_id, geographic_scope: e.geographic_scope ?? 'unknown', disease: e.disease, first_report: e.first_report, last_report: e.last_report, status: e.status, location_name: l.name, location_iso3: l.iso3, location_precision: l.precision, source_id: e.source_ids.join(';'), source_url: e.latest_url } }))) }, null, 1);
   return (
     <section class="card">
       <header><h2>{t('explorer.eventsTitle')} ({rows.length})</h2><SourceChip prov={prov} /></header>
@@ -132,7 +133,7 @@ function EventExplorer() {
       {idx.loading && <Loading />}
       <div class="tablewrap" tabIndex={0}><table class="data">
         <thead><tr><th scope="col">{t('filter.disease')}</th><th scope="col">{t('table.place')}</th><th scope="col">{t('outbreak.lastReport')}</th><th scope="col">{t('outbreak.status')}</th><th scope="col" class="n">{t('outbreak.cases')}</th><th scope="col" class="n">{t('outbreak.deaths')}</th><th scope="col">{t('map.precision')}</th><th scope="col">{t('table.sources')}</th></tr></thead>
-        <tbody>{rows.slice(0, 300).map((e) => <tr key={e.event_id}><th scope="row"><a href={href(route, 'outbreak/' + e.event_id)}>{diseaseName(core, e.disease)}</a></th><td>{eventPlaces(core, e)}</td><td>{date(e.last_report)}</td><td>{t('status.' + e.status)}</td><td class="n">{num(e.cases?.value)}</td><td class="n">{num(e.deaths?.value)}</td><td>{Array.from(new Set(e.locations.map((l) => t('precision.' + l.precision)))).join(', ') || '–'}</td><td>{e.source_ids.map((s) => core.sources[s]?.short_name).join(', ')}</td></tr>)}</tbody>
+        <tbody>{rows.slice(0, 300).map((e) => <tr key={e.event_id}><th scope="row"><a href={href(route, 'outbreak/' + e.event_id)}>{diseaseName(core, e.disease)}</a></th><td>{eventPlaces(core, e)}</td><td>{date(e.last_report)}</td><td>{t('status.' + e.status)}</td><td class="n">{countText(e.cases)}</td><td class="n">{countText(e.deaths)}</td><td>{Array.from(new Set(e.locations.map((l) => t('precision.' + l.precision)))).join(', ') || '–'}</td><td>{e.source_ids.map((s) => core.sources[s]?.short_name).join(', ')}</td></tr>)}</tbody>
       </table></div>
       <div class="btnrow" style={{ marginTop: '8px' }}>
         <button type="button" class="btn" onClick={() => exportBundle(core, prov, flat(), 'csv', 'explorer-events')}>{t('action.downloadCsv')}</button>

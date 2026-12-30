@@ -94,7 +94,10 @@ function App() {
   if (err) return <div class="wrap"><ErrorBox error={err} /></div>;
   // A pre-built page already shows its headline content as plain HTML (#static, written at build time). It stays
   // until the app has its data, then gives way to the app; a page without it shows the usual placeholder.
-  if (!core || ready !== route.locale) return document.getElementById('static') ? null : <div class="wrap"><Loading /></div>;
+  // Keep the skeleton quiet until the requested language can label the live region.
+  // Otherwise the first announcement on a cold load is the untranslated message key.
+  if (!core || ready !== route.locale) return document.getElementById('static') ? null :
+    <div class="wrap"><Loading what={ready === route.locale ? undefined : ''} /></div>;
   return (
     <AppCtx.Provider value={{ core, route }}>
       <Layout><Page parts={route.parts} /></Layout>

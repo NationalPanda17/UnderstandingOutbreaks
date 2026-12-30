@@ -1,3 +1,4 @@
+import { countText } from '../lib/counts';
 /** Snapshot diff, custom data overlay, map selection, and linked views. */
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { href, setParams } from '../lib/app';
@@ -14,6 +15,7 @@ import { ErrorBox, Loading, diseaseName, useAsync } from '../components/Layout';
 import { LazyMap } from '../components/LazyMap';
 import { quantileBreaks } from '../components/mapUtil';
 import { SourceChip, useApp } from '../components/SourceChip';
+import { mapRateNotes } from '../lib/rates';
 import { aggregateSeries, diffEvents, diffSnapshots, guessMapping, parseCSV, validateOverlay, type DiffRow, type EventState, type OverlayMapping } from './logic';
 
 function DiseaseSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -88,7 +90,7 @@ function EventDiff({ a, b }: { a: string; b: string }) {
   if (!hist.data) return null;
   const places = (cs: string[]) => (cs.length ? cs.slice(0, 4).map((c) => placeName(core, c)).join(', ') + (cs.length > 4 ? ` +${cs.length - 4}` : '') : t('event.multiCountry'));
   const prov: Prov = { title: t('evdiff.title'), origin: 'site-derived', sourceIds: hist.data.source_ids, asOf: core.manifest.generated_at.slice(0, 10), snapshotId: b, method: { name: 'snapshot_diff', version: '1', params: { a, b } } };
-  const cell = (s: EventState | null) => (s ? `${t('status.' + s.status)} · ${s.cases === null ? '–' : num(s.cases)} / ${s.deaths === null ? '–' : num(s.deaths)} · ${t('event.nReports', { n: s.n_reports })} · ${s.countries.length ? t('event.scope.multi', { n: s.countries.length }) : t('event.scope.none')}` : '–');
+  const cell = (s: EventState | null) => (s ? `${t('status.' + s.status)} · ${s.cases === null ? '–' : countText({value: s.cases, qualifier: s.cases_qualifier})} / ${s.deaths === null ? '–' : countText({value: s.deaths, qualifier: s.deaths_qualifier})} · ${t('event.nReports', { n: s.n_reports })} · ${s.countries.length ? t('event.scope.multi', { n: s.countries.length }) : t('event.scope.none')}` : '–');
   return (
     <section class="card" style={{ marginTop: '16px' }} data-testid="event-diff">
       <header><h2>{t('evdiff.title')}</h2><SourceChip prov={prov} /></header>
@@ -173,12 +175,15 @@ export function MapSelect() {
   const centroids = useMemo(() => Object.fromEntries(Object.values(core.places).map((p) => [p.iso3, p.centroid])), [core]);
   const d = core.diseaseById[disease];
   const build = (group: string[], label: string, color: string): SeriesData | null => {
-    const fs = (files.data ?? []).filter((f): f is TsFile => !!f && group.includes(f.iso3) && !!f.series[d.default_skey!]);
+    const fs = [...new Set(group)].map(k => files.data?.find(f => f?.iso3 === k)).filter((f): f is TsFile => !!f?.series[d.default_skey!]);
     if (!fs.length) return null;
     const ss = fs.map((f) => toSeries(core, f, d.default_skey!, f.iso3)).filter((s): s is SeriesData => !!s);
+    if (ss.length !== new Set(group).size) return null;
     const agg = aggregateSeries(ss);
-    const pop = fs.reduce((s, f) => s + (core.places[f.iso3]?.population ?? 0), 0);
-    return { id: label, label: `${label} (${fs.length})`, p: agg.p, v: agg.v, ptype: ss[0].ptype, population: pop || null, incompleteFrom: ss[0].incompleteFrom, color };
+    const years = new Set(ss.map(s => s.populationYear));
+    const pop = ss.every(s => !!s.population) && years.size === 1 && ss[0].populationYear
+      ? ss.reduce((n,s) => n + s.population!, 0) : null;
+    return { id: label, label: `${label} (${fs.length})`, p: agg.p, v: agg.v, ptype: ss[0].ptype, population: pop, populationYear: pop ? ss[0].populationYear : null, populationSnapshot: ss[0].populationSnapshot, incompleteFrom: ss[0].incompleteFrom, color };
   };
   const sA = build(groupA, t('mapsel.groupA'), '#0072B2'); const sB = build(groupB, t('mapsel.groupB'), '#E69F00');
   const series = [sA, sB].filter((s): s is SeriesData => !!s);
@@ -196,7 +201,7 @@ export function MapSelect() {
           <span class="seg" role="group" aria-label={t('mapsel.active')}><button type="button" aria-pressed={active === 'a'} onClick={() => setActive('a')}>{t('mapsel.groupA')} ({groupA.length})</button><button type="button" aria-pressed={active === 'b'} onClick={() => setActive('b')}>{t('mapsel.groupB')} ({groupB.length})</button></span>
           <button type="button" class="btn small" onClick={() => setParams({ a: null, b: null })}>{t('mapsel.clear')}</button>
         </div>
-        <LazyMap values={values} breaks={quantileBreaks(Object.values(values).filter((x): x is number => x !== null))} names={names} selected={[...groupA, ...groupB]} onSelect={toggle} onRegion={(list) => setParams({ [active]: Array.from(new Set([...(active === 'a' ? groupA : groupB), ...list])).slice(0, 40).join(',') })} centroids={centroids} ariaLabel={t('map.aria', { title })} />
+        <LazyMap values={values} notes={ov.data ? mapRateNotes(core, ov.data) : undefined} valueLabel={ov.data?.map_metric === 'percent_positive' ? t('map.metric.pctPeriod') : t('map.metric.ratePeriod')} breaks={quantileBreaks(Object.values(values).filter((x): x is number => x !== null))} names={names} selected={[...groupA, ...groupB]} onSelect={toggle} onRegion={(list) => setParams({ [active]: Array.from(new Set([...(active === 'a' ? groupA : groupB), ...list])).slice(0, 40).join(',') })} centroids={centroids} ariaLabel={t('map.aria', { title })} />
         <p class="small muted">{t('mapsel.hint')}</p>
         <label class="small">{t('mapsel.addByList')} <select value="" onChange={(e) => { const v = (e.target as HTMLSelectElement).value; if (v) toggle(v); }}><option value="">…</option>{Object.values(core.places).sort((x, y) => x.name.localeCompare(y.name)).map((p) => <option key={p.iso3} value={p.iso3}>{names[p.iso3]}</option>)}</select></label>
         <p class="small">{t('mapsel.groupA')}: {groupA.map((c) => names[c]).join(', ') || '–'}<br />{t('mapsel.groupB')}: {groupB.map((c) => names[c]).join(', ') || '–'}</p>
@@ -220,6 +225,7 @@ export function Linked() {
   if (ov.error) return <ErrorBox error={ov.error} />;
   if (!ov.data) return <Loading />;
   const o = ov.data;
+  const notes = mapRateNotes(core, o, true);
   const periods = o.grid.periods; const inRange = (p: string) => (!from || p >= from) && (!to || p <= to);
   const idx = periods.map((p, i) => (inRange(p) ? i : -1)).filter((i) => i >= 0);
   const values: Record<string, number | null> = {};
@@ -229,7 +235,7 @@ export function Linked() {
   const evs = (events.data?.events ?? []).filter((e) => (!from || e.last_report >= from) && (!to || e.first_report <= to) && (!sel.length || e.countries.some((c) => sel.includes(c))) && e.disease === disease);
   const meta = core.seriesByKey[o.skey];
   const range = `${from ? date(from) : periodLabel(periods[0], o.period_type)} – ${to ? date(to) : periodLabel(periods[periods.length - 1], o.period_type)}`;
-  const prov: Prov = { title: t('linked.resultTitle', { disease: diseaseName(core, disease), range }), origin: 'site-derived', sourceIds: Array.from(new Set([...o.source_ids, 'naturalearth'])), asOf: meta?.retrieved_at?.slice(0, 10) ?? null, snapshotId: route.snapshot ?? o.snapshot_id, series: [{ skey: o.skey }], method: { name: 'range_rate', version: '1', params: { from, to, places: sel } } };
+  const prov: Prov = { title: t('linked.resultTitle', { disease: diseaseName(core, disease), range }), origin: 'site-derived', sourceIds: Array.from(new Set([...o.source_ids, 'naturalearth'])), asOf: meta?.retrieved_at?.slice(0, 10) ?? null, snapshotId: o.snapshot_id, series: [{ skey: o.skey }], method: { name: 'range_rate', version: '1', params: { from, to, places: sel } } };
   return (
     <>
       <h2>{t('linked.title')}</h2>
@@ -237,8 +243,8 @@ export function Linked() {
       <div class="tools"><DiseaseSelect value={disease} onChange={(v) => setParams({ d: v, from: null, to: null })} /><button type="button" class="btn small" onClick={() => setParams({ from: null, to: null, sel: null })}>{t('linked.reset')}</button><span class="small"><b>{range}</b>{sel.length > 0 && <> · {sel.map((c) => names[c]).join(', ')}</>}</span><SourceChip prov={prov} /></div>
       <div class="grid two">
         <section class="card"><h3>{t('linked.brush')}</h3><Chart series={[total]} ariaLabel={t('linked.brush')} onBrush={(a, b) => setParams({ from: a, to: b })} compact bands={from && to ? [{ x0: from, x1: to, label: '' }] : undefined} /><p class="small muted">{t('linked.brushHint')}</p></section>
-        <section class="card"><h3>{t('linked.map')}</h3><LazyMap values={values} breaks={quantileBreaks(Object.values(values).filter((x): x is number => x !== null))} names={names} selected={sel} onSelect={(iso3) => setParams({ sel: (sel.includes(iso3) ? sel.filter((x) => x !== iso3) : [...sel, iso3]).join(',') || null })} ariaLabel={t('map.aria', { title: prov.title })} /></section>
-        <section class="card"><h3>{t('linked.table')}</h3><div class="tablewrap" tabIndex={0}><table class="data"><thead><tr><th scope="col">{t('table.place')}</th><th scope="col" class="n">{o.map_metric === 'percent_positive' ? t('map.metric.pctPeriod') : t('linked.rateInRange')}</th></tr></thead><tbody>{ranked.slice(0, 100).map(([k, v]) => <tr key={k}><th scope="row"><a href={href(route, 'place/' + k, { d: disease })}>{names[k]}</a></th><td class="n">{smart(v as number)}</td></tr>)}</tbody></table></div></section>
+        <section class="card"><h3>{t('linked.map')}</h3><LazyMap values={values} notes={notes} valueLabel={o.map_metric === 'percent_positive' ? t('map.metric.pctPeriod') : t('linked.rateInRange')} breaks={quantileBreaks(Object.values(values).filter((x): x is number => x !== null))} names={names} selected={sel} onSelect={(iso3) => setParams({ sel: (sel.includes(iso3) ? sel.filter((x) => x !== iso3) : [...sel, iso3]).join(',') || null })} ariaLabel={t('map.aria', { title: prov.title })} /></section>
+        <section class="card"><h3>{t('linked.table')}</h3><div class="tablewrap" tabIndex={0}><table class="data"><thead><tr><th scope="col">{t('table.place')}</th><th scope="col" class="n">{o.map_metric === 'percent_positive' ? t('map.metric.pctPeriod') : t('linked.rateInRange')}</th></tr></thead><tbody>{ranked.slice(0, 100).map(([k, v]) => <tr key={k}><th scope="row"><a href={href(route, 'place/' + k, { d: disease })}>{names[k]}</a></th><td class="n">{smart(v as number)}{notes?.[k] && <div class="small">{notes[k]}</div>}</td></tr>)}</tbody></table></div></section>
         <section class="card"><h3>{t('linked.events', { n: evs.length })}</h3>{!evs.length && <p class="muted small">{t('changes.none')}</p>}<ul class="list">{evs.slice(0, 8).map((e) => <EventRow key={e.event_id} e={e} />)}</ul></section>
       </div>
     </>

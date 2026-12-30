@@ -10,7 +10,8 @@ import { altText } from '../lib/exporters';
 import { loadLocale, periodLabel, t } from '../lib/i18n';
 import { seriesProv, type Prov } from '../lib/prov';
 import { mapMetricLabel, placeName, seriesLabel, toSeries } from '../lib/series';
-import { activeTransformKeys, applyTransforms, transformsFromParam, type SeriesData } from '../lib/transforms';
+import { chartSeries, mapRateNotes } from '../lib/rates';
+import { activeTransformKeys, transformsFromParam, type SeriesData } from '../lib/transforms';
 import { Chart } from '../components/Chart';
 import { SeriesTable } from '../components/ChartCard';
 import { LazyMap } from '../components/LazyMap';
@@ -42,12 +43,13 @@ function EmbedChart({ core, route }: { core: Core; route: Route }) {
   const d = core.diseaseById[disease];
   const countries = (q.get('c') ?? '').split(',').filter((c) => core.places[c]).slice(0, 10);
   const skeys = (q.get('s') ?? '').split('~').filter((k) => core.seriesByKey[k]);
+  const [failed, setFailed] = useState(false);
   const [files, setFiles] = useState<(TsFile | null)[] | null>(null);
   const [ov, setOv] = useState<Ov | null>(null);
   const [table, setTable] = useState(false);
   useEffect(() => {
     if (q.get('global') === '1' || !countries.length) getJSON<Ov>(`overview/${disease}.json`).then(setOv).catch(() => setFiles([]));
-    else Promise.all(countries.map((c) => loadTs(core, disease, c, route.snapshot))).then(setFiles);
+    else Promise.all(countries.map((c) => loadTs(core, disease, c, route.snapshot))).then(setFiles).catch(() => setFailed(true));
   }, []);
   const series: SeriesData[] = useMemo(() => {
     if (ov) return [{ id: 'global', label: t('disease.globalLabel', { n: Math.max(...ov.global.n) }), p: ov.global.p, v: ov.global.v, ptype: ov.period_type as PType, incompleteFrom: ov.incomplete_from, skey: ov.skey }];
@@ -63,21 +65,26 @@ function EmbedChart({ core, route }: { core: Core; route: Route }) {
     return out;
   }, [files, ov]);
   if (!d) return <p role="alert">{t('disease.unknown', { id: disease })}</p>;
+  if (failed) return <p role="alert">{t('chart.noData')}</p>;
   if (!files && !ov) return <p role="status">{t('state.loading')}</p>;
   // as on the site: laboratory detections are never shown as a rate per person
   const asked = transformsFromParam(q.get('tf'));
-  const tr = series.some((s) => core.seriesByKey[s.skey ?? '']?.metric === 'detections') ? { ...asked, perCapita: false } : asked;
-  const shown = series.map((s) => applyTransforms(s, tr));
+  const tr = series.some((s) => ['detections', 'specimens_processed'].includes(core.seriesByKey[s.skey ?? '']?.metric)) ? { ...asked, perCapita: false } : asked;
+  const snapshot = route.snapshot ?? core.manifest.snapshot_id;
+  if ((ov && ov.snapshot_id !== snapshot) || files?.some(f => f && f.snapshot_id !== snapshot)) return <p role="status">{t('pin.latestOnly',{id:snapshot})}</p>;
+  const shown = series.map(s => chartSeries(core, s, tr, snapshot));
+  const years = [...new Set(shown.filter(s => s.population).map(s => s.populationYear ?? '–'))];
+  const basis = tr.perCapita ? shown.map(s => s.label).join(', ') : '';
   const keys = activeTransformKeys(tr);
   const title = ov ? t('disease.globalTitle', { name: diseaseLabel(core, disease) }) : countries.length === 1 ? t('place.chartTitle', { disease: diseaseLabel(core, disease), name: placeName(core, countries[0]) }) : `${diseaseLabel(core, disease)}: ${countries.map((c) => placeName(core, c)).join(', ')}`;
   const base = seriesProv(core, title, series.filter((s) => s.skey).map((s) => ({ skey: s.skey!, iso3: s.iso3 })), route.snapshot, ov ? { method: { name: 'sum_reporting_countries', version: '1' } } : {});
-  const prov: Prov = { ...base, transforms: keys.filter((k) => k !== 'log'), origin: keys.some((k) => k !== 'log') ? 'site-derived' : base.origin };
+  const prov: Prov = { ...base, ...(basis ? {title: title + ' · ' + basis, sourceIds:[...new Set([...base.sourceIds, 'worldbank'])]} : {}), transforms: keys.filter((k) => k !== 'log'), origin: keys.some((k) => k !== 'log') ? 'site-derived' : base.origin };
   const inc = series.some((s) => s.incompleteFrom && s.p.some((p) => p >= s.incompleteFrom!));
   const sitePath = `/${route.locale}/${ov ? 'disease/' + disease : countries.length === 1 ? 'place/' + countries[0] + '?d=' + disease : 'explorer?d=' + disease + '&c=' + countries.join(',')}`;
   return (
-    <Frame title={title} subtitle={keys.length ? keys.map((k) => t('transform.' + k, { n: tr.rolling })).join(' · ') : t('transform.none')} prov={prov} route={route} sitePath={sitePath}>
+    <Frame title={title} subtitle={keys.length ? keys.map((k) => t('transform.' + k, { n: tr.rolling }) + (k === 'perCapita' && basis ? ' · ' + basis : '')).join(' · ') : t('transform.none')} prov={prov} route={route} sitePath={sitePath}>
       {!shown.length && <p>{t('explorer.empty')}</p>}
-      {shown.length > 0 && !table && <Chart series={shown} xMode={tr.align ? 'index' : 'time'} log={tr.log} ariaLabel={altText(shown, title)} xLabel={tr.align ? t('chart.sinceFirst') : undefined} />}
+      {shown.length > 0 && !table && <Chart series={shown} yLabel={tr.rebase ? t('transform.rebase') : tr.perCapita ? [t('transform.perCapita'), ...years].join(' · ') : undefined} xMode={tr.align ? 'index' : 'time'} log={tr.log} ariaLabel={altText(shown, title)} xLabel={tr.align ? t('chart.sinceFirst') : undefined} />}
       {table && <SeriesTable series={shown} />}
       {inc && !tr.excludeIncomplete && <p class="small muted"><span class="badge inc">{t('chart.incompleteShort')}</span> {t('chart.incompleteNote')}</p>}
       <button type="button" class="btn small" onClick={() => setTable(!table)}>{table ? t('action.viewChart') : t('action.viewData')}</button>
@@ -90,8 +97,13 @@ function EmbedMap({ core, route }: { core: Core; route: Route }) {
   const region = route.params.get('region') ?? '';
   const [ov, setOv] = useState<Ov | null>(null);
   const [table, setTable] = useState(false);
-  useEffect(() => { getJSON<Ov>(`overview/${disease}.json`).then(setOv).catch(() => undefined); }, []);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { getJSON<Ov>(`overview/${disease}.json`).then(setOv).catch(() => setFailed(true)); }, []);
+  if (failed) return <p role="alert">{t('chart.noData')}</p>;
   if (!ov) return <p role="status">{t('state.loading')}</p>;
+  const target = route.snapshot ?? core.manifest.snapshot_id;
+  if (ov.snapshot_id !== target) return <p role="status">{t('pin.latestOnly',{id:target})}</p>;
+  const notes = mapRateNotes(core, ov);
   const values: Record<string, number | null> = {};
   for (const [iso3, r] of Object.entries(ov.latest)) if (!region || core.places[iso3]?.region === region) values[iso3] = r.metric_value;
   const names: Record<string, string> = {}; for (const k of Object.keys(core.places)) names[k] = placeName(core, k);
@@ -102,8 +114,8 @@ function EmbedMap({ core, route }: { core: Core; route: Route }) {
   const ranked = Object.entries(values).filter(([, v]) => v !== null).sort((a, b) => (b[1] as number) - (a[1] as number));
   return (
     <Frame title={title} subtitle={periodLabel(ov.anchor, ov.period_type)} prov={prov} route={route} sitePath={`/${route.locale}/?d=${disease}`}>
-      {!table && <LazyMap values={values} names={names} valueLabel={metric} sourceLabel={ov.source_ids.map((s) => core.sources[s]?.short_name).join(', ')} ariaLabel={t('map.aria', { title })} />}
-      {table && <div class="tablewrap" tabIndex={0}><table class="data"><thead><tr><th scope="col">{t('table.place')}</th><th scope="col" class="n">{metric}</th></tr></thead><tbody>{ranked.map(([k, v]) => <tr key={k}><th scope="row">{names[k]}</th><td class="n">{(v as number).toPrecision(3)}</td></tr>)}</tbody></table></div>}
+      {!table && <LazyMap values={values} notes={notes} names={names} valueLabel={metric} sourceLabel={ov.source_ids.map((s) => core.sources[s]?.short_name).join(', ')} ariaLabel={t('map.aria', { title })} />}
+      {table && <div class="tablewrap" tabIndex={0}><table class="data"><thead><tr><th scope="col">{t('table.place')}</th><th scope="col" class="n">{metric}</th></tr></thead><tbody>{ranked.map(([k, v]) => <tr key={k}><th scope="row">{names[k]}</th><td class="n">{(v as number).toPrecision(3)}{notes?.[k] && <div class="small">{notes[k]}</div>}</td></tr>)}</tbody></table></div>}
       <button type="button" class="btn small" onClick={() => setTable(!table)}>{table ? t('action.viewMap') : t('action.viewData')}</button>
     </Frame>
   );

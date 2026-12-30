@@ -11,7 +11,7 @@ import type { SeriesData } from '../lib/transforms';
 import { fetchCsvGz, pivot, rowSafeguards, type Cell } from './logic';
 
 type Row = Record<string, Cell>;
-const NUMERIC = new Set(['value', 'population', 'rate_per_100k']);
+const NUMERIC = new Set(['value', 'population', 'population_year', 'rate_per_100k']);
 const BOOL = new Set(['likely_incomplete', 'is_default_series']);
 
 export function useBulk(disease: string) {
@@ -22,11 +22,21 @@ export function useBulk(disease: string) {
       const o: Row = {};
       csv.columns.forEach((c, i) => { const v = r[i]; o[c] = NUMERIC.has(c) ? (v === '' ? null : Number(v)) : BOOL.has(c) ? v === 'True' || v === 'true' : v; });
       o.year = String(o.period_start).slice(0, 4);
+      if (o.snapshot_id !== core.manifest.snapshot_id) throw new Error(t('rate.unavailable'));
+      const place = core.places[String(o.iso3)];
+      if (o.rate_per_100k !== null && o.population_year === undefined && o.population === place?.population)
+        o.population_year = place?.population_year ?? null;
       o.region = core.places[String(o.iso3)]?.region ?? '';
       return o;
     });
     return rows;
   }, [disease]);
+}
+
+function rateLabel(rows: Row[], field: string) {
+  if (field !== 'rate_per_100k') return t('pivot.col.' + field);
+  const years = [...new Set(rows.filter(r => r.rate_per_100k !== null).map(r => r.population_year ?? '–'))].sort();
+  return t('pivot.col.' + field) + ' · ' + t('rate.fixed', { year: years.join('/') || '–' });
 }
 
 function Guards({ rows, groupCols, onRestrict }: { rows: Row[]; groupCols: string[]; onRestrict: () => void }) {
@@ -78,8 +88,14 @@ export function Pivot() {
   const sortedRows = useMemo(() => pv.rowKeys.slice().sort((a, b) => { const va = sortCol === '__total' ? pv.rowTotals[a] : sortCol === '__key' ? null : pv.cells[a][sortCol]; const vb = sortCol === '__total' ? pv.rowTotals[b] : sortCol === '__key' ? null : pv.cells[b][sortCol]; return sortCol === '__key' ? a.localeCompare(b) : (vb ?? -Infinity) - (va ?? -Infinity); }), [pv, sortCol]);
   const colKeys = pv.colKeys.slice(-24);
   if (bulk.error) return <ErrorBox error={bulk.error} />;
-  const title = t('pivot.resultTitle', { disease: diseaseName(core, disease), fn: t('pivot.fn.' + fn), value: t('pivot.col.' + value), rows: t('pivot.col.' + rowsBy) });
+  const title = t('pivot.resultTitle', { disease: diseaseName(core, disease), fn: t('pivot.fn.' + fn), value: rateLabel(filtered, value), rows: t('pivot.col.' + rowsBy) });
   const prov = bulkProv(core, disease, title, 'pivot', { rows: rowsBy, columns: colsBy, value, fn });
+  const byRow = new Map<string, Set<string>>();
+  if (value === 'rate_per_100k') for (const r of filtered) {
+    const key = String(r[rowsBy]);
+    if (!byRow.has(key)) byRow.set(key, new Set());
+    if (r.rate_per_100k !== null) byRow.get(key)!.add(String(r.population_year ?? 'unknown'));
+  }
   const linked: SeriesData | null = sel && colsBy ? { id: sel, label: sel, p: pv.colKeys, v: pv.colKeys.map((c) => pv.cells[sel]?.[c] ?? null), ptype: 'Y' } : null;
   return (
     <>
@@ -106,7 +122,7 @@ export function Pivot() {
         <p class="small muted">{t('pivot.note', { rows: num(filtered.length) })}</p>
         {linked && <><h3>{t('pivot.linked', { name: sel! })}</h3><Chart series={[linked]} xMode="index" ariaLabel={t('pivot.linked', { name: sel! })} xLabel={t('pivot.col.' + colsBy)} compact /></>}
         <div class="btnrow">
-          <button type="button" class="btn small" onClick={() => exportBundle(core, prov, sortedRows.map((rk) => ({ [rowsBy]: rk, ...Object.fromEntries(pv.colKeys.map((c) => [c, pv.cells[rk][c]])), total: pv.rowTotals[rk], source_id: prov.sourceIds.join(';'), snapshot_id: prov.snapshotId })), 'csv', 'pivot-' + disease)}>{t('action.downloadCsv')}</button>
+          <button type="button" class="btn small" onClick={() => exportBundle(core, prov, sortedRows.map((rk) => ({ [rowsBy]: rk, ...Object.fromEntries(pv.colKeys.map((c) => [c, pv.cells[rk][c]])), total: pv.rowTotals[rk], ...(value === 'rate_per_100k' ? { reference_years: [...(byRow.get(rk) ?? [])].sort().join(';'), rate_basis: 'fixed_reference_population' } : {}), source_id: prov.sourceIds.join(';'), snapshot_id: prov.snapshotId })), 'csv', 'pivot-' + disease)}>{t('action.downloadCsv')}</button>
         </div>
       </section>
     </>
@@ -130,7 +146,7 @@ export function ChartBuilder() {
   const plotRef = useRef<any>(null);
   const list = places.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
   const rows = useMemo(() => f.apply(bulk.data ?? []).filter((r) => !list.length || list.includes(String(r.iso3))).filter((r) => r[y] !== null), [bulk.data, f, places, y]);
-  const title = t('builder.resultTitle', { disease: diseaseName(core, disease), y: t('pivot.col.' + y) });
+  const title = t('builder.resultTitle', { disease: diseaseName(core, disease), y: rateLabel(rows, y) });
   const prov = bulkProv(core, disease, title, 'chart_builder', { mark, x, y, color, places: list, log });
   const spec = { mark, x, y, color, log, disease, places: list, filters: 'see provenance', snapshot: prov.snapshotId };
 
@@ -140,7 +156,7 @@ export function ChartBuilder() {
     const data = rows.map((r) => ({ ...r, period_start: new Date(String(r.period_start) + 'T00:00:00Z') }));
     const ch = { x, y, [mark === 'dot' ? 'fill' : mark === 'line' ? 'stroke' : 'fill']: color || undefined } as any;
     const m = mark === 'line' ? Plot.lineY(data, { ...ch, sort: x }) : mark === 'bar' ? (x === 'period_start' ? Plot.rectY(data, { ...ch, interval: undefined, x1: x, x2: (d: any) => new Date(+d.period_start + 6 * 864e5) }) : Plot.barY(data, Plot.groupX({ y: 'sum' }, ch))) : mark === 'area' ? Plot.areaY(data, { ...ch, sort: x, fillOpacity: 0.4 }) : Plot.dot(data, ch);
-    const el = Plot.plot({ width: 760, height: 360, marginLeft: 60, style: { fontFamily: 'system-ui, sans-serif', fontSize: '11px', background: '#fff' }, y: { type: log ? 'log' : 'linear', grid: true, label: t('pivot.col.' + y) }, x: { label: t('pivot.col.' + x) }, color: { legend: !!color, scheme: 'observable10' }, marks: [m, Plot.ruleY([log ? undefined : 0].filter((v) => v !== undefined))] });
+    const el = Plot.plot({ width: 760, height: 360, marginLeft: 60, style: { fontFamily: 'system-ui, sans-serif', fontSize: '11px', background: '#fff' }, y: { type: log ? 'log' : 'linear', grid: true, label: rateLabel(rows, y) }, x: { label: t('pivot.col.' + x) }, color: { legend: !!color, scheme: 'observable10' }, marks: [m, Plot.ruleY([log ? undefined : 0].filter((v) => v !== undefined))] });
     host.current.replaceChildren(el);
   }, [state, rows, mark, x, y, color, log]);
 

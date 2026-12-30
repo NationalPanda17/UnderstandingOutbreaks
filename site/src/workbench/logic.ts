@@ -184,16 +184,22 @@ export function buildSQL(q: QuerySpec, base: string): string {
   } else select = q.columns.length ? q.columns.map(ident).join(', ') : '*';
   const lines: string[] = [];
   let from = `read_parquet('${datasetPath(base, q.dataset, q.disease)}')`;
+  // Legacy partitions lack population_year and rate_basis. Keep the missing year null.
+  if (q.dataset === 'timeseries' && (q.snapshot || q.columns.includes('population_year') || q.columns.includes('rate_basis') || q.aggregate?.column === 'rate_per_100k')) {
+    from = `(SELECT * FROM ${from} UNION ALL BY NAME SELECT NULL::BIGINT AS population_year, NULL::VARCHAR AS rate_basis WHERE FALSE)`;
+    if (q.aggregate?.column === 'rate_per_100k')
+      select += ", string_agg(DISTINCT coalesce(population_year::VARCHAR, 'unknown'), ',') AS reference_years";
+  }
   if (q.dataset === 'timeseries' && q.snapshot) {
     // a pinned snapshot is rebuilt from the revision history; the latest file supplies the descriptive columns
-    lines.push('WITH asof AS (');
+    lines.push('WITH observed AS (');
     lines.push('  SELECT series_id, period, value');
     lines.push(`  FROM read_parquet('${datasetPath(base, 'revisions', q.disease)}')`);
     lines.push(`  WHERE snapshot_id <= '${q.snapshot.replace(/'/g, "''")}'`);
     lines.push('  QUALIFY row_number() OVER (PARTITION BY series_id, period ORDER BY snapshot_id DESC) = 1');
     lines.push('), pinned AS (');
-    lines.push(`  SELECT t.* REPLACE (a.value AS value, a.value / t.population * 1e5 AS rate_per_100k, '${q.snapshot.replace(/'/g, "''")}' AS snapshot_id)`);
-    lines.push(`  FROM ${from} t JOIN asof a ON a.series_id = t.series_id AND a.period = strftime(t.period_start, '%Y-%m-%d')`);
+    lines.push(`  SELECT t.* REPLACE (a.value AS value, NULL::BIGINT AS population, NULL::BIGINT AS population_year, NULL::VARCHAR AS rate_basis, NULL::DOUBLE AS rate_per_100k, '${q.snapshot.replace(/'/g, "''")}' AS snapshot_id)`);
+    lines.push(`  FROM ${from} t JOIN observed a ON a.series_id = t.series_id AND a.period = strftime(t.period_start, '%Y-%m-%d')`);
     lines.push('  WHERE a.value IS NOT NULL');
     lines.push(')');
     from = 'pinned';
@@ -267,7 +273,7 @@ export function diffSnapshots(changes: Record<string, Record<string, [number, nu
 
 // ---------------------------------------------------------------- event changes between snapshots
 
-export interface EventState { snapshot_id: string; status: string; cases: number | null; deaths: number | null; n_reports: number; last_report: string; countries: string[] }
+export interface EventState { snapshot_id: string; status: string; cases: number | null; deaths: number | null; cases_qualifier?: string; deaths_qualifier?: string; geographic_scope?: string; n_reports: number; last_report: string; countries: string[] }
 export interface EventChange { event_id: string; disease: string; countries: string[]; kind: 'new' | 'changed'; before: EventState | null; after: EventState; what: ('status' | 'cases' | 'deaths' | 'notices' | 'countries')[] }
 
 /** What an event looked like at a snapshot: its last recorded state at or before that snapshot, or null if the
@@ -287,8 +293,8 @@ export function diffEvents(events: Record<string, { disease: string; countries: 
     if (!before) { out.push({ event_id, disease: e.disease, countries: after.countries, kind: 'new', before: null, after, what: [] }); continue; }
     const what: EventChange['what'] = [];
     if (before.status !== after.status) what.push('status');
-    if (before.cases !== after.cases) what.push('cases');
-    if (before.deaths !== after.deaths) what.push('deaths');
+    if (before.cases !== after.cases || before.cases_qualifier !== after.cases_qualifier) what.push('cases');
+    if (before.deaths !== after.deaths || before.deaths_qualifier !== after.deaths_qualifier) what.push('deaths');
     if (before.n_reports !== after.n_reports) what.push('notices');
     if (before.countries.join() !== after.countries.join()) what.push('countries');
     if (what.length) out.push({ event_id, disease: e.disease, countries: after.countries, kind: 'changed', before, after, what });

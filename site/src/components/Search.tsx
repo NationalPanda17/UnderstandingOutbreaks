@@ -7,6 +7,7 @@ import { date, periodLabel, t } from '../lib/i18n';
 import { entry, search, type Entry } from '../lib/search';
 import { placeName } from '../lib/series';
 import { diseaseName } from './Layout';
+import { eventPlaces } from './Events';
 import { useApp } from './SourceChip';
 
 const PAGES: [string, string][] = [['', 'nav.overview'], ['outbreaks', 'nav.outbreaks'], ['map', 'nav.map'], ['diseases', 'nav.diseases'], ['learn', 'nav.learn'],
@@ -37,7 +38,7 @@ export function Search({ hero, id = 'site-search' }: { hero?: boolean; id?: stri
     for (const p of Object.values(core.places)) out.push(entry('place', p.iso3, placeName(core, p.iso3), 'place/' + p.iso3, [p.name, p.iso3, ...(SHORT[p.iso3] ?? [])], t('search.kind.place')));
     for (const [path, key] of PAGES) out.push(entry('page', path, t(key), path, [], t('search.kind.page')));
     for (const e of events ?? []) {
-      const where = e.countries.map((c) => placeName(core, c)).join(', ');
+      const where = e.countries.map((c) => placeName(core, c)).join(', ') || eventPlaces(core, e);
       out.push(entry('event', e.event_id, `${diseaseName(core, e.disease)}${where ? ' · ' + where : ''}`, 'outbreak/' + e.event_id, [e.name_in_source, ...e.countries.map((c) => core.places[c]?.name ?? '')], t('search.kind.event', { date: date(e.last_report) })));
     }
     return out;

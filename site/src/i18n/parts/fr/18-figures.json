@@ -1,0 +1,16 @@
+{
+  "coverage.title": "Pays couverts pour toute la version",
+  "coverage.rule": "La carte reprend les pays des avis de portée limitée ou des lieux repérés dans le texte. Un statut seul ne crée pas de point. L’explorateur conserve les centres des pays avec les positions approximatives plus fines. Le fichier global omet les centres redondants. Un point ne prouve ni exposition ni limite sanitaire.",
+  "coverage.save": "Télécharger la couverture (JSON)",
+  "coverage.place": "Pays",
+  "coverage.ruleLabel": "Sélection de la carte",
+  "coverage.mapped": "Dans un avis ou repéré dans son texte",
+  "coverage.statusOnly": "Hors carte. Seul le statut est documenté.",
+  "figure.json": "Copier la référence JSON",
+  "figure.failed": "Échec de la copie. Sélectionnez et copiez le texte ci-dessous.",
+  "figure.unavailable": "Observation ou version indisponible.",
+  "figure.reason": "Motif de révision inconnu",
+  "figure.archive": "Métadonnées historiques indisponibles. Seule la valeur a été reconstituée.",
+  "figure.label": "Observation à citer",
+  "figure.save": "Enregistrer la référence (JSON)"
+}

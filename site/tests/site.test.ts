@@ -236,8 +236,11 @@ describe('pinned views and shareable state', () => {
   it('reconstructs exactly what was shown at an earlier snapshot (TEST DATA fixture)', async () => {
     const ts: TsFile = { disease: 'testdisease', iso3: 'KEN', snapshot_id: 'S3', series: { k: { p: ['2026-01-05', '2026-01-12', '2026-01-19'], v: [10, 25, 5] }, late: { p: ['2026-01-19'], v: [1] } } };
     const files: Record<string, any> = {
-      'revisions/index.json': { snapshots: ['S1', 'S2', 'S3'], countries_with_changes: { testdisease: ['KEN'] }, base_exceptions: { 'late.KEN': 2 } },
-      'revisions/testdisease/KEN.json': { changes: { k: { '2026-01-12': [[0, 20], [1, 25]], '2026-01-19': [[1, 5]], '2026-01-26': [[0, 7], [2, null]] } } },
+      'revisions/index.json': { snapshots: ['S1', 'S2', 'S3'], countries_with_changes: { testdisease: ['KEN','USA','AAA'] }, base_exceptions: { 'late.KEN': 2 } },
+      'snapshots/S1.json': { snapshot_id: 'S1', reference_populations: { KEN: { population: 200, population_year: 2020 } } },
+      'snapshots/S2.json': { snapshot_id: 'S3', reference_populations: { KEN: { population: 300, population_year: 2025 } } },
+      'revisions/testdisease/AAA.json': { disease: 'testdisease', iso3: 'KEN', changes:{} },
+      'revisions/testdisease/KEN.json': { disease:'testdisease', iso3:'KEN', changes: { k: { '2026-01-12': [[0, 20], [1, 25]], '2026-01-19': [[1, 5]], '2026-01-26': [[0, 7], [2, null]] } } },
     };
     vi.stubGlobal('fetch', async (url: string) => { const key = Object.keys(files).find((k) => String(url).endsWith(k)); return key ? { ok: true, json: async () => files[key] } : { ok: false, status: 404, json: async () => ({}) }; });
     const core = { manifest: { snapshot_id: 'S3' } } as any;
@@ -246,7 +249,12 @@ describe('pinned views and shareable state', () => {
     const s2 = await reconstructAsOf(core, ts, 'S2');
     expect(s2.series.k).toEqual({ p: ['2026-01-05', '2026-01-12', '2026-01-19', '2026-01-26'], v: [10, 25, 5, 7] });
     expect((await reconstructAsOf(core, ts, 'S3')).series.k).toEqual(ts.series.k);
-    expect((await reconstructAsOf(core, ts, 'unknown')).series).toEqual(ts.series);
+    expect(s1.reference_population).toEqual({ population:200, population_year:2020 });
+    expect(s2.reference_population).toBeNull();
+    await expect(reconstructAsOf(core, ts, 'unknown')).rejects.toThrow(/snapshot/);
+    await expect(reconstructAsOf(core, {...ts,snapshot_id:'S1'}, 'S2')).rejects.toThrow(/snapshot/);
+    await expect(reconstructAsOf(core, {...ts,iso3:'USA'}, 'S2')).rejects.toThrow(/404/);
+    await expect(reconstructAsOf(core, {...ts,iso3:'AAA'}, 'S2')).rejects.toThrow(/history/);
     vi.unstubAllGlobals();
   });
   it('URLs carry locale, mode, snapshot and view state', () => {

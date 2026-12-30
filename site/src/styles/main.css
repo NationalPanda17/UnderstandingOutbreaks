@@ -529,3 +529,18 @@ html { scroll-padding-top: 76px; }
 @media print {
   :root, :root[data-theme="dark"], :root:not([data-theme="light"]) { --accent: #1a3a7a; --accent-ink: #0b4c9e; --ink: #1b1b1b; --ink-2: #4b4f54; --ink-3: #63676d; --line: #d3d6da; --line-2: #e8eaec; --rule: #1b1b1b; --bg: #fff; --card: #fff; --paper: #fff; --wash: #fff; --note: #fff9dc; --note-line: #e3cf7a; color-scheme: light; }
 }
+
+/* Long translated reporting labels must fit next to the numeric columns. */
+@media (max-width: 480px) {
+  table.bars th { overflow-wrap: anywhere; }
+  table.bars td.barcell { width: 15%; padding-inline: 2px; }
+  table.bars th, table.bars td { padding-inline: 4px; }
+}
+
+@media (max-width: 640px) {
+  .readouts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.375rem), 1fr)); overflow-wrap: anywhere; }
+  .wordmark, .persist .asof, .badge { white-space: normal; overflow-wrap: anywhere; }
+  .themepick, .tools label, .row label { flex-wrap: wrap; max-width: 100%; }
+  .themepick select, .row select, .btn { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  main h1, main h2, main h3, .figures, table.bars td { overflow-wrap: anywhere; }
+}

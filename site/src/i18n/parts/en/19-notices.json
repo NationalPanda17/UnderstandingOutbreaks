@@ -1,0 +1,6 @@
+{
+  "cstatus.undated": "Waiting period reported. Current outcome unverified.",
+  "cstatus.milestone": "Conditional date",
+  "cstatus.last": "Last notice",
+  "event.methodUnknown": "Grouping method at this release unavailable."
+}

@@ -81,6 +81,7 @@ function stripes(): ImageData {
 export default function MapView(props: MapProps) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [tip, setTip] = useState<{ x: number; y: number; html: any } | null>(null);
   const [drawing, setDrawing] = useState<[number, number][] | null>(null);
@@ -90,11 +91,12 @@ export default function MapView(props: MapProps) {
 
   useEffect(() => {
     let dead = false;
-    if (el.current) {
+    if (el.current) try {
       const v = props.view ?? { lng: 15, lat: 18, z: 1.1 };
       const map = new maplibregl.Map({ container: el.current, style: openingStyle(), center: [v.lng, v.lat], zoom: v.z, minZoom: 0.5, maxZoom: 9, attributionControl: false, dragRotate: false, pitchWithRotate: false,
         // On phones and other touch screens a one-finger drag scrolls the page; two fingers move the map.
         cooperativeGestures: window.matchMedia?.('(max-width: 760px), (pointer: coarse)').matches ?? false, canvasContextAttributes: { preserveDrawingBuffer: true }, preserveDrawingBuffer: true } as any);
+      map.on('error', () => { if (!dead) setFailed(true); });
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
       map.keyboard.enable();
       mapRef.current = map;
@@ -143,7 +145,7 @@ export default function MapView(props: MapProps) {
         const cf = map.queryRenderedFeatures(e.point, { layers: ['c-fill', 'c-missing', 'c-pending'] });
         if (cf.length && p.onSelect) p.onSelect((cf[0] as any).properties.iso3);
       });
-    }
+    } catch { if (!dead) setFailed(true); }
     return () => { dead = true; mapRef.current?.remove(); mapRef.current = null; };
   }, []);
 
@@ -259,13 +261,14 @@ export default function MapView(props: MapProps) {
 
   return (
     <div>
+      {failed && <p class="notice warn" role="status">{t('map.failed')}</p>}
       {props.onRegion && (
         <div class="btnrow" style={{ marginBottom: '6px' }}>
           {!drawing && <button type="button" class="btn small" onClick={() => setDrawing([])}>{t('map.draw')}</button>}
           {drawing && <><span class="small">{t('map.drawHint', { n: drawing.length })}</span><button type="button" class="btn small primary" disabled={drawing.length < 3} onClick={finishRegion}>{t('map.drawFinish')}</button><button type="button" class="btn small" onClick={() => setDrawing(null)}>{t('action.cancel')}</button></>}
         </div>
       )}
-      <div class={'map' + (props.tall ? ' tall' : '')} role="application" aria-label={props.ariaLabel}>
+      <div hidden={failed && !mapRef.current} class={'map' + (props.tall ? ' tall' : '')} role="application" aria-label={props.ariaLabel}>
         <div ref={el} style={{ position: 'absolute', inset: 0 }} />
         {tip && <div class="tip" style={{ left: Math.min(tip.x + 12, (el.current?.clientWidth ?? 600) - 220) + 'px', top: tip.y + 12 + 'px' }}>{tip.html}</div>}
       </div>

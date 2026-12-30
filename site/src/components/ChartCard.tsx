@@ -2,6 +2,7 @@
  *  comparability warning, transform panel, table alternative, and export / embed / cite / copy-as-code actions. */
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { SITE, absoluteUrl, href, setParams } from '../lib/app';
+import { chartNumber, chartSeries, rateFields } from '../lib/rates';
 import { codeFor, type ViewSpec } from '../lib/codegen';
 import { altText, caption, copyText, exportBundle, exportChartPack, exportImage, imageMeta, seriesRows, serializeSvg } from '../lib/exporters';
 import { CiteButton } from './Cite';
@@ -46,7 +47,7 @@ export function ChartCard(props: ChartCardProps) {
   const analyst = route.mode === 'analyst';
   const pkey = 'tf_' + props.id;
   // laboratory detections are not a count of people ill: no rate per person, also when a saved link asks for one
-  const noRate = props.series.some((s) => core.seriesByKey[s.skey ?? '']?.metric === 'detections');
+  const noRate = props.series.some((s) => ['detections','specimens_processed'].includes(core.seriesByKey[s.skey ?? '']?.metric));
   const tr = useMemo<TransformState>(() => { const x = transformsFromParam(route.params.get(pkey) ?? props.defaultTransforms ?? ''); return noRate ? { ...x, perCapita: false } : x; }, [route.params.get(pkey), props.defaultTransforms, noRate]);
   const setTr = (patch: Partial<TransformState>) => setParams({ [pkey]: transformsToParam({ ...tr, ...patch }) || (props.defaultTransforms ? 'none' : null) });
   const [view, setView] = useState<View>('line');
@@ -57,10 +58,12 @@ export function ChartCard(props: ChartCardProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const H = props.heading ?? 'h2';
 
-  const shown = useMemo(() => props.series.map((s) => applyTransforms(s, tr)), [props.series, tr]);
+  const shown = useMemo(() => props.series.map(s => chartSeries(core, s, tr, props.prov.snapshotId)),
+    [props.series, tr, core, props.prov.snapshotId]);
+  const basis = tr.perCapita ? shown.filter(s => s.population).map(s => s.label).join(', ') : '';
   const keys = activeTransformKeys(tr);
-  const prov: Prov = useMemo(() => ({ ...props.prov, transforms: keys.filter((k) => k !== 'log'), origin: keys.some((k) => k !== 'log' && k !== 'excludeIncomplete') && props.prov.origin === 'source-reported' ? 'site-derived' : props.prov.origin }), [props.prov, keys.join()]);
-  const subtitle = keys.length ? keys.map((k) => t('transform.' + k, { n: tr.rolling })).join(' · ') : t('transform.none');
+  const prov: Prov = useMemo(() => ({ ...props.prov, ...(basis ? { title: props.prov.title + ' · ' + basis, sourceIds: [...new Set([...props.prov.sourceIds, 'worldbank'])] } : {}), transforms: keys.filter((k) => k !== 'log'), origin: keys.some((k) => k !== 'log' && k !== 'excludeIncomplete') && props.prov.origin === 'source-reported' ? 'site-derived' : props.prov.origin }), [props.prov, keys.join(), basis]);
+  const subtitle = keys.length ? keys.map((k) => t('transform.' + k, { n: tr.rolling }) + (k === 'perCapita' && basis ? ' · ' + basis : '')).join(' · ') : t('transform.none');
   const issues = comparabilityIssues(props.series, core.seriesByKey);
   const mixedDefs = issues.defs.length > 1;
   const mixedSources = issues.sources.length > 1 && props.series.length > 1;
@@ -69,18 +72,19 @@ export function ChartCard(props: ChartCardProps) {
   const at = Math.max(0, shown.findIndex((s) => s.id === one));
   const first = shown[at];
   // A running total starts again every year in the view that compares years.
-  const forYears = first && tr.cumulative ? applyTransforms(props.series[at], { ...tr, cumulative: false, rebase: false, align: false }) : first;
+  const forYears = first && tr.cumulative ? chartSeries(core, props.series[at], { ...tr, cumulative: false, rebase: false, align: false }, prov.snapshotId) : first;
   const gaps = tr.cumulative ? shown.reduce((a, s) => a + gapsInside(s.v), 0) : 0;
   const metrics = new Set(props.series.map((s) => core.seriesByKey[s.skey ?? '']?.metric));
   const unit = props.yLabel ?? (metrics.size === 1 && [...metrics][0] ? t('metric.' + [...metrics][0]) : undefined);
-  const axis = tr.rebase ? t('transform.rebase') : tr.perCapita ? unit ? t('chart.unitPer100k', { unit }) : t('transform.perCapita') : unit;
+  const years = [...new Set(shown.filter(s => s.population).map(s => rateFields(core, s, prov.snapshotId).population_year ?? '–'))];
+  const axis = tr.rebase ? t('transform.rebase') : tr.perCapita ? t('transform.perCapita') + (years.length ? ' · ' + years.join('/') : '') : unit;
   // Annual series can be a year or two behind. People read titles, and screenshots drop captions, so the year goes in the title.
   const lastP = ptype === 'Y' ? props.series.flatMap((x) => x.p).sort().pop() : undefined;
   const title = lastP ? t('age.titleLatest', { title: props.title, year: lastP.slice(0, 4) }) : props.title;
 
   const spec = (): ViewSpec | null => {
     if (!props.disease) return null;
-    const items = props.series.filter((s) => s.skey && s.iso3).map((s) => ({ seriesId: `${s.skey}.${s.iso3}`, label: s.label, population: s.population ?? null, incompleteFrom: s.incompleteFrom }));
+    const items = props.series.filter((s) => s.skey && s.iso3).map((s) => ({ seriesId: `${s.skey}.${s.iso3}`, label: s.label, population: rateFields(core, s, prov.snapshotId).population, populationYear: rateFields(core,s,prov.snapshotId).population_year, incompleteFrom: s.incompleteFrom }));
     if (!items.length) return null;
     return { disease: props.disease, ptype, snapshot: prov.snapshotId, base: absoluteUrl(SITE.dataPath), items, transforms: tr, viewUrl: absoluteUrl(window.location.pathname + window.location.search), sources: prov.sourceIds.map((s) => core.sources[s]?.short_name ?? s) };
   };
@@ -110,8 +114,13 @@ export function ChartCard(props: ChartCardProps) {
   const doPack = async () => {
     if (!svgRef.current) { setView('line'); return; }
     const esc = (x: string) => (/[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x);
-    const rows = ['series,period,value,likely_incomplete,sources,data_as_of,snapshot_id'];
-    for (const s of shown) s.p.forEach((p, i) => rows.push([esc(s.label), p, s.v[i] === null ? '' : String(s.v[i]), s.incompleteFrom && p >= s.incompleteFrom ? 'yes' : 'no', esc(prov.sourceIds.join(';')), prov.asOf ?? '', prov.snapshotId].join(',')));
+    const rows = ['series,period,value,likely_incomplete,sources,data_as_of,snapshot_id,population,population_year,rate_basis,population_snapshot'];
+    for (const s of shown) {
+      const ref = tr.perCapita ? rateFields(core, s, prov.snapshotId) : null;
+      s.p.forEach((p, i) => rows.push([esc(s.label), p, s.v[i] ?? '', s.incompleteFrom && p >= s.incompleteFrom ? 'yes' : 'no',
+        esc(prov.sourceIds.join(';')), prov.asOf ?? '', prov.snapshotId, ref?.population, ref?.population_year,
+        ref?.rate_basis, ref?.population_snapshot].join(',')));
+    }
     await exportChartPack(await atPrintWidth(), imageMeta(core, prov, imgTitle, subtitle), imgTitle, provBlock(core, prov), caption(core, prov, imgTitle, subtitle), altText(shown, title), rows.join('\n') + '\n');
   };
 
@@ -125,6 +134,7 @@ export function ChartCard(props: ChartCardProps) {
         <SourceChip prov={prov} />
       </header>
 
+      {tr.perCapita && shown.some(s => !s.population) && <p role="note">{t('rate.unavailable')}</p>}
       {(mixedDefs || mixedSources) && (
         <div class="notice warn" role="note" data-testid="comparability-warning">
           {mixedDefs && <div>{t('warn.mixedDefinitions', { defs: issues.defs.map((d) => t('def.' + d)).join(', ') })}</div>}
@@ -139,7 +149,7 @@ export function ChartCard(props: ChartCardProps) {
             <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{t('view.' + v)}</button>
           ))}
         </span>
-        {canPerCapita && <label><input type="checkbox" checked={tr.perCapita} onChange={(e) => setTr({ perCapita: (e.target as HTMLInputElement).checked })} /> {t('transform.perCapita')}</label>}
+        {(canPerCapita || tr.perCapita) && <label><input type="checkbox" checked={tr.perCapita} onChange={(e) => setTr({ perCapita: (e.target as HTMLInputElement).checked })} /> {t('transform.perCapita')}</label>}
         <label><input type="checkbox" checked={tr.cumulative} onChange={(e) => setTr({ cumulative: (e.target as HTMLInputElement).checked })} /> {t('transform.cumulative')}</label>
         {analyst && (
           <>
@@ -179,7 +189,10 @@ export function ChartCard(props: ChartCardProps) {
       <div class="btnrow" role="group" aria-label={t('chart.actions')}>
         <button type="button" class="btn small" onClick={() => doImage('png')}>{t('action.png')}</button>
         <button type="button" class="btn small" onClick={() => doImage('svg')}>{t('action.svg')}</button>
-        <CiteButton prov={prov} title={title} subtitle={keys.length ? subtitle : undefined} />
+        <CiteButton rows={() => seriesRows(core, shown.filter(s => !s.userSupplied), prov).map(row => ({
+          ...row, transform_params: transformsToParam({...tr,log:false}), input_id:row.record_id,
+          denominator:row.population, method_version:row.transforms ? '1' : null
+        }))} unit={axis} prov={prov} title={title} subtitle={keys.length ? subtitle : undefined} />
         <button type="button" class="btn small" onClick={doPack} data-testid="chart-pack">{t('action.chartPack')}</button>
         {props.embed && <button type="button" class="btn small" onClick={() => setDialog('embed')}>{t('action.embed')}</button>}
         {analyst && (
@@ -247,7 +260,7 @@ export function SeriesTable({ series, maxRows = 400 }: { series: SeriesData[]; m
             return (
               <tr key={p} class={inc ? 'inc' : undefined}>
                 <th scope="row">{/^\d{4}-\d{2}-\d{2}$/.test(p) ? periodLabel(p, ptype) : p}{inc && <> <span class="badge inc">{t('chart.incompleteShort')}</span></>}</th>
-                {look.map((m, i) => <td class="n" key={i}>{m.has(p) && m.get(p) !== null ? smart(m.get(p) as number) : <span class="muted">{t('chart.noData')}</span>}</td>)}
+                {look.map((m, i) => <td class="n" key={i}>{m.has(p) && m.get(p) !== null ? chartNumber(series[i],m.get(p) as number) : <span class="muted">{t('chart.noData')}</span>}</td>)}
                 {counts && <td class="n">{counts.has(p) ? num(counts.get(p) as number) : '–'}</td>}
               </tr>
             );
@@ -284,7 +297,7 @@ function CalendarHeat({ s, title, svgRef }: { s: SeriesData; title: string; svgR
             {Array.from({ length: cols }, (_, c) => {
               const i = y.x.indexOf(c + 1); const v = i >= 0 ? y.v[i] : null;
               const fill = v === null ? 'url(#uo-miss)' : RAMP[Math.min(RAMP.length - 1, Math.floor((Math.sqrt(v) / Math.sqrt(max)) * (RAMP.length - 0.001)))];
-              return <rect key={c} x={L + c * cw} y={r * ch} width={cw - 1} height={ch - 1} fill={fill}><title>{`${y.year} · ${c + 1}: ${v === null ? t('chart.noData') : num(v)}`}</title></rect>;
+              return <rect key={c} x={L + c * cw} y={r * ch} width={cw - 1} height={ch - 1} fill={fill}><title>{`${s.label} · ${y.year} · ${c + 1}: ${v === null ? t('chart.noData') : num(v)}`}</title></rect>;
             })}
           </g>
         ))}

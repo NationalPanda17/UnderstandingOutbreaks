@@ -3,6 +3,7 @@
  * Rule: no export leaves the site without provenance. Mixed-source tables keep per-row source_id and source_url.
  */
 import { SITE, absoluteUrl, pinSupport } from './app';
+import { rateFields } from './rates';
 import { snapLabel } from './i18n';
 import { markSvg } from './theme';
 import type { Core } from './data';
@@ -31,12 +32,15 @@ export function seriesRows(core: Core, series: SeriesData[], prov: Prov): Row[] 
     s.p.forEach((period, i) => {
       rows.push({
         series: s.label, iso3: s.iso3 ?? '', period_start: period, period_type: s.ptype, value: s.v[i],
+        ...(prov.transforms?.includes('perCapita') ? rateFields(core, s, prov.snapshotId) : {}),
         likely_incomplete: s.incompleteFrom ? period >= s.incompleteFrom : false,
         origin_type: s.userSupplied ? 'user-supplied' : s.simulated ? 'simulated' : prov.transforms?.length ? 'site-derived' : meta?.origin_type ?? prov.origin,
         case_definition: meta?.case_definition ?? '', metric: meta?.metric ?? '',
         source_id: s.userSupplied ? 'user-supplied' : meta?.source_id ?? prov.sourceIds.join(';'),
         source_url: meta ? deepLink(meta, place) : '',
-        record_id: meta && s.iso3 ? `${s.skey}.${s.iso3}@${period}` : '',
+        record_id: meta && s.iso3 ? `${s.skey}.${s.iso3}@${period}`
+          : prov.series?.length === 1 ? `${prov.series[0].skey}.${s.id}@${period}` : '',
+        reporters: s.n?.[i],
         snapshot_id: prov.snapshotId, transforms: (prov.transforms ?? []).join(';'),
       });
     });
@@ -92,6 +96,14 @@ export function slugify(s: string): string {
 
 const DICT_NOTE = `See ${SITE.dataPath}/catalog/dictionary.json for the full data dictionary.`;
 export const ROW_DICTIONARY: Record<string, string> = {
+  population: 'Fixed reference denominator for the rate.',
+  population_year: 'Reference year of that population, independent of period_start.',
+  population_snapshot: 'Release supplying the reference population.',
+  rate_basis: 'fixed_reference_population for per 100,000. Missing denominator suppresses the rate.',
+  release_start: 'Start of the briefing release window.', release_end: 'Last day covered by the release.',
+  comparison_period: 'First day of the comparison period.', comparison_value: 'Value for comparison_period.',
+  inclusion_reason: 'Selection evidence for this release. newly_published means first observed here.',
+  publication_date: 'Source publication date, when recorded.',
   series: 'Series label as shown on screen.', iso3: 'ISO 3166-1 alpha-3 country code.', period_start: 'First day of the reporting period.',
   period_type: 'W = ISO week, M = month, Y = year.', value: 'Value shown on screen, after the listed transforms.',
   likely_incomplete: 'True for recent periods that are probably still being reported or revised.',
@@ -233,16 +245,17 @@ export function composeExportSVG(inner: { svg?: string; imageHref?: string; widt
   const W = Math.max(640, inner.width + 32);
   const titleLines = wrap(meta.title, Math.floor(W / 9));
   const foot = [meta.sourceLine, meta.licenseLine + (meta.asOf ? ` · ${asOfText(meta)}` : ''), ...(meta.simLine ? [meta.simLine] : []), ...(meta.caveatLine ? [meta.caveatLine] : []), meta.shortUrl].flatMap((l) => wrap(l, Math.floor(W / 6.2)));
-  const top = 20 + titleLines.length * 24 + (meta.subtitle ? 20 : 0) + (meta.watermark ? 22 : 0);
+  const subtitleLines = wrap(meta.subtitle ?? '', Math.floor((W - 32) / 8));
+  const top = 20 + titleLines.length * 24 + subtitleLines.length * 20 + (meta.watermark ? 22 : 0);
   const band = 34;  // brand band under the notes: mark, name and address, the same on every exported image
   const key = keyRows(inner.key ?? [], W - 32);
   const keyH = key.length ? (key[key.length - 1].row + 1) * 20 + 6 : 0;
   const H = top + inner.height + keyH + 16 + foot.length * 16 + 12 + band;
   const font = 'font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif"';
   let y = 30;
-  let out = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img"><title>${esc(meta.title)}</title><desc>${esc(foot.join(' '))}</desc><rect width="${W}" height="${H}" fill="#ffffff"/>`;
+  let out = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img"><title>${esc(meta.title)}</title><desc>${esc([meta.subtitle, ...foot].filter(Boolean).join(' '))}</desc><rect width="${W}" height="${H}" fill="#ffffff"/>`;
   for (const l of titleLines) { out += `<text x="16" y="${y}" ${font} font-size="18" font-weight="600" fill="#1b1b1b">${esc(l)}</text>`; y += 24; }
-  if (meta.subtitle) { out += `<text x="16" y="${y - 4}" ${font} font-size="13" fill="#4b4f54">${esc(meta.subtitle)}</text>`; y += 20; }
+  for (const line of subtitleLines) { out += `<text x="16" y="${y - 4}" ${font} font-size="13" fill="#4b4f54">${esc(line)}</text>`; y += 20; }
   if (meta.watermark) { out += `<rect x="16" y="${y - 14}" width="${W - 32}" height="20" fill="#f1eafa" stroke="#6a3d9a" stroke-dasharray="4 3"/><text x="${W / 2}" y="${y}" text-anchor="middle" ${font} font-size="11" font-weight="700" fill="#4b2a73" letter-spacing="0.5">${esc(meta.watermark)}</text>`; y += 22; }
   if (inner.svg) out += `<g transform="translate(16 ${top})">${inner.svg.replace(/<\?xml[^>]*>/, '').replace(/<svg([^>]*)>/, (_m, a) => `<svg${a.replace(/\s(width|height)="[^"]*"/g, '')} width="${inner.width}" height="${inner.height}">`)}</g>`;
   else if (inner.imageHref) out += `<image x="16" y="${top}" width="${inner.width}" height="${inner.height}" href="${inner.imageHref}" xlink:href="${inner.imageHref}"/>`;
@@ -311,9 +324,12 @@ export async function exportChartPack(inner: { svg?: string; imageHref?: string;
 
 export async function copyText(text: string): Promise<boolean> {
   try { await navigator.clipboard.writeText(text); return true; } catch {
+    const trigger = document.activeElement;
+    const ta = document.createElement('textarea');
     try {
-      const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok;
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); return document.execCommand('copy');
     } catch { return false; }
+    finally { ta.remove(); if (trigger instanceof HTMLElement) trigger.focus(); }
   }
 }

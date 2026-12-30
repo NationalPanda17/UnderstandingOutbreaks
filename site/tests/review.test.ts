@@ -31,8 +31,10 @@ beforeAll(async () => { await loadLocale('en'); });
 
 describe('checked counts', () => {
   it('leaves people with no stated outcome out of the crude fatality ratio, and says how many', () => {
-    expect(openOutcomes(ebola)).toBe(2900);                       // 13,392 − 6,710 deaths − 3,782 recoveries
-    expect(draw(h(CfrNote, { e: ebola })).textContent).toContain('2,900');
+    expect(openOutcomes(ebola)).toBeNull(); // legacy qualifiers unavailable
+    const exact = { ...ebola, cases:{ ...ebola.cases!, qualifier:'exact' }, deaths:{ ...ebola.deaths!, qualifier:'exact' } };
+    expect(openOutcomes(exact)).toBe(2900);                       // 13,392 − 6,710 deaths − 3,782 recoveries
+    expect(draw(h(CfrNote, { e: exact })).textContent).toContain('2,900');
     expect(openOutcomes({ cases: null, deaths: ebola.deaths })).toBeNull();
   });
   it('never prints a figure that nobody has checked', () => {
@@ -63,7 +65,7 @@ describe('where an outbreak is', () => {
     const row = (n: string) => Array.from(rows).find((r) => r.querySelector('th')!.textContent!.includes(n))!.textContent!;
     expect(row('DR Congo')).toContain(t('cstatus.ongoing'));
     expect(row('Uganda')).toContain(t('cstatus.ended'));
-    expect(row('Kenya')).toContain(t('cstatus.countdown'));       // 42 days not over: Kenya is not declared free
+    expect(row('Kenya')).toContain(t('cstatus.undated')); // No current outcome inferred without a reviewed milestone
     expect(row('Kenya')).not.toContain(t('cstatus.ended'));
   });
   it('names events a map cannot place', () => {
@@ -110,11 +112,12 @@ describe('the notice timeline', () => {
 });
 
 describe('newly reported cases', () => {
-  const c = (data_as_of: string | null, value: number, o = {}) => ({ counts: { cases: { data_as_of, value, case_definition: 'confirmed', scope: ['COD'], review: { action: 'confirmed' }, ...o } } });
+  const c = (data_as_of: string | null, value: number, o = {}) => ({ counts: { cases: { data_as_of, value, qualifier: 'exact', population: 'same reviewed cohort', period_start:'2026-01-01', case_definition: 'confirmed', scope: ['COD'], review: { action: 'confirmed' }, ...o } } });
   it('subtracts only totals that count the same thing', () => {
     expect(newlyReported([c('2026-11-03', 10668), c('2026-11-17', 11613)])).toEqual([{ from: '2026-11-03', to: '2026-11-17', n: 945, days: 14 }]);
     expect(newlyReported([c('2026-05-27', 906, { case_definition: 'suspected' }), c('2026-06-06', 515)])).toEqual([]);
     expect(newlyReported([c('2026-11-03', 5), c('2026-11-17', 9, { scope: ['COD', 'UGA'] })])).toEqual([]);
+    expect(newlyReported([c('2026-11-03', 5, {population:null}), c('2026-11-17', 9, {population:null})])).toEqual([]);
     expect(newlyReported([c(null, 5), c('2026-11-17', 9), c('2026-11-20', 9, { review: undefined })])).toEqual([]);
   });
 });
@@ -165,7 +168,7 @@ describe('areas that belong to no country', () => {
 });
 
 describe('rankings', () => {
-  const r = (value: number, metric_value: number) => ({ value, metric_value }) as any;
+  const r = (value: number, metric_value: number) => ({ value, metric_value, n_periods: 4, detections_paired: value }) as any;
   const latest = { FRA: r(500, 1), COD: r(19, 9), UGA: r(20, 5), KEN: r(0, 0) };
   const nameOf = (k: string) => names[k];
   it('leaves out places with fewer than 20 cases and names them', () => {
@@ -180,4 +183,124 @@ describe('rankings', () => {
     expect(out.top.map(([k]) => k)).toEqual(['FRA', 'UGA']);      // three cases do not matter here, the samples do
     expect(out.small).toEqual(['COD', 'KEN']);                     // a share of 0% from few samples is named too
   });
+});
+
+describe('qualified measures and dated status', () => {
+  it('preserves the DON637 bound in legacy cards and new citations', async () => {
+    const { eventStatement } = await import('../src/components/Events');
+    const { countText } = await import('../src/lib/counts');
+    expect(draw(h(EventRow, { e: yf })).querySelector('dl')?.textContent).toContain('at least 43');
+    expect(eventStatement(core, yf)).toContain('at least 43');
+    expect(countText({ value: 0, qualifier: 'exact' })).toBe('0');
+    expect(countText(null)).toBe('–');
+    expect(countText({ value: 4, qualifier: 'maximum' })).toBe('at most 4');
+    expect(countText({ value: 4, qualifier: 'approximate' })).toBe('about 4');
+    expect(openOutcomes({ ...ebola, deaths: { ...ebola.deaths!, qualifier: 'minimum' } })).toBeNull();
+  });
+  it('distinguishes unknown geography from an explicit global report', () => {
+    expect(eventPlaces(core, { ...yf, countries: [] })).toBe('geographic scope unknown');
+    expect(eventPlaces(core, { ...yf, countries: [], geographic_scope: 'global' })).toBe('global');
+  });
+  it('never treats the Kenya milestone as closure', async () => {
+    const { statusKey } = await import('../src/lib/counts');
+    const v = { status: 'countdown', milestone: '2026-12-23' };
+    expect(['22', '23', '24'].map(day => statusKey(v, '2026-12-' + day))).toEqual(['countdown', 'unverified', 'unverified']);
+    expect(statusKey({ ...v, status: 'ended' }, '2026-12-25')).toBe('ended');
+  });
+});
+
+it('refreshes an open conditional status after midnight while a pinned date stays fixed', async () => {
+  const { act } = await import('preact/test-utils');
+  const { useStatusDay } = await import('../src/lib/statusDay');
+  const host = document.createElement('div');
+  function Days() { return h('p', null, useStatusDay() + '/' + useStatusDay('20261222T170000Z')); }
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date('2026-12-22T23:59:59Z'));
+    act(() => { render(h(Days, {}),host); });
+    expect(host.textContent).toBe('2026-12-22/2026-12-22');
+    act(() => { vi.advanceTimersByTime(1500); });
+    expect(host.textContent).toBe('2026-12-23/2026-12-22');
+  } finally {
+    render(null, host);
+    vi.useRealTimers();
+  }
+});
+
+it('does not backfill newer geographic or review metadata when the old row only saved a value', () => {
+  const event = { reports: [{ published:'2026-12-01', report_id:'test', counts:{ cases:{
+    value:4, population:'new', scope:['AAA'], qualifier:'exact', quote:'four cases',
+    review:{action:'confirmed',date:'2026-12-22'}
+  } } }], history:[{snapshot_id:'20261202T000000Z',cases:4, status:'reported', n_reports:1}],
+    country_status:{AAA:{status:'ended',report_id:'test',reviewed:'2026-12-22'}} };
+  const result = eventAt(event as any,'20261203T000000Z').event;
+  expect(result.cases.value).toBe(4);
+  expect(result.cases.population).toBeUndefined();
+  expect(result.cases.scope).toBeUndefined();
+  expect(result.cases.review).toBeUndefined();
+  expect(result.country_status).toEqual({});
+});
+
+it('does not attach later revisions to an earlier dated report in a release', () => {
+  const base = { reports: [
+    { published:'2026-12-01', report_id:'a', counts:{ cases:{value:18, quote:'18 cases', review:{action:'confirmed',date:'2026-12-20'}} } },
+    { published:'2026-12-01', report_id:'b', counts:{ cases:{value:4, quote:'4 cases'} } }
+  ], history:[{snapshot_id:'20261202T000000Z',cases:4, status:'reported', n_reports:1, report_ids:['b'],
+    country_status:{AAA:{status:'countdown',milestone:'2026-12-23', report_id:'b'}}}],
+    country_status:{AAA:{status:'ended',report_id:'b',reviewed:'2026-12-24'}} };
+  const result = eventAt(base as any,'20261203T000000Z').event;
+  expect(result.reports.map((r:any)=>r.report_id)).toEqual(['b']);
+  expect(result.country_status.AAA.status).toBe('countdown');
+  expect(result.cases.value).toBe(4);
+});
+
+it('keeps the qualifying clause and measure context on both export paths', async () => {
+  const { bound, eventMeasures, statusSentence } = await import('../src/lib/counts');
+  expect(statusSentence({status_quote:'ongoing outbreaks affecting A,', last_report:'2026-12-18',
+    what:{published:'2026-12-18',quote:'Reported ongoing outbreaks affecting A, B and C.'}})).toContain('B and C.');
+  const row = eventMeasures(yf);
+  expect(row.deaths_qualifier).toBe('minimum');
+  expect(row.deaths_report_id).toBe(yf.deaths?.report_id);
+  expect(row.deaths_source).toBe(yf.deaths?.url);
+  expect(bound({value:43, quote:'At least 43 deaths among 43 cases.'})).toBe('unknown');
+  expect(bound({value:43, quote:'About 43.5% were reported.'})).toBe('unknown');
+  expect(bound({value:1230, quote:'At most 1,230 cases.'})).toBe('maximum');
+});
+
+it('does not replay a newly qualified sentence as historical wording', async () => {
+  const { bound } = await import('../src/lib/counts');
+  const release = '20261202T000000Z';
+  const { event } = eventAt({ history:[{snapshot_id:release, cases:4, report_ids:['a'], measure_metadata:{
+    cases:{report_id:'a', review:{action:'confirmed', date:'2026-12-02'}} }}],
+    reports:[{report_id:'a', published:'2026-12-01', counts:{cases:{value:4, sentence:'at least 4 cases'}}}]
+  } as any, release);
+  expect(event.cases.value).toBe(4);
+  expect(bound(event.cases)).toBe('unknown');
+  expect(event.cases.quote).toBeUndefined();
+});
+
+it('does not subtract rejected, pending, or undated-start counts', () => {
+  const reading = (value:number, action:string, period_start?:string) => ({counts:{cases:{
+    value, review:{action}, population:'cohort', qualifier:'exact', scope:['COD'], period_start,
+    case_definition:'confirmed', data_as_of:'2026-12-0'+value}}});
+  for (const action of ['pending','rejected']) {
+    expect(newlyReported([reading(1,'confirmed','2026-01-01'), reading(2,action,'2026-01-01')])).toEqual([]);
+  }
+  expect(newlyReported([reading(1,'confirmed'), reading(2,'confirmed')])).toEqual([]);
+});
+
+it('does not turn a lower bound on recoveries into exact open outcomes', () => {
+  const quote='10 cases with 3 deaths and at least 4 recoveries.';
+  const c={quote,qualifier:'exact',report_id:'same'};
+  expect(openOutcomes({cases:{...ebola.cases!, ...c, value:10}, deaths:{...ebola.deaths!, ...c, value:3}})).toBeNull();
+});
+
+it('never plots a pending numeric candidate as a checked observation', () => {
+  const reports = ['pending','confirmed'].map((action,i) => ({
+    report_id:action,published:'2026-12-0'+(i+1),source_id:'who_don',title:'TEST DATA',
+    counts:{cases:{value:i ? 123 : 987, review:{action}, case_definition:'confirmed', qualifier:'exact', quote:'test'}}
+  }));
+  const marks = draw(h(NoticeDots,{reports,sources:core.sources as any})).querySelectorAll('g[role=img]');
+  expect(marks[0].getAttribute('aria-label')).not.toContain('987');
+  expect(marks[1].getAttribute('aria-label')).toContain('123');
 });

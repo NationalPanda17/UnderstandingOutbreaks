@@ -77,7 +77,11 @@ export function Regions({ disease, iso3 }: { disease: string; iso3: string }) {
         <button type="button" class="btn small" onClick={() => setTable(!table)}>{table ? t('action.viewMap') : t('action.viewData')}</button>
         <button type="button" class="btn small" disabled={table} onClick={() => doExport('png')}>{t('action.png')}</button>
         <button type="button" class="btn small" disabled={table} onClick={() => doExport('svg')}>{t('action.svg')}</button>
-        <CiteButton prov={prov} title={title} subtitle={t('regions.metric')} />
+        <CiteButton rows={() => rows.map(u => ({
+          record_id:['region',disease,iso3,u.name_in_source,y].join('/'), scope:u.name_in_source, iso3,
+          period_start:String(y), period_type:'Y', value:u.values[yi], unit:'cases',
+          case_definition:u.definitions[yi], source_id:d.source_ids[0], source_release:d.release
+        }))} prov={prov} title={title} subtitle={t('regions.metric')} />
       </div>
     </section>
   );

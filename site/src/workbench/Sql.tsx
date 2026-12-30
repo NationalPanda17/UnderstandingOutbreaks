@@ -54,13 +54,13 @@ function toRows(result: any): { columns: string[]; rows: Record<string, Cell>[] 
   return { columns, rows };
 }
 
-const TS_COLUMNS = ['iso3', 'place_name', 'period_start', 'period_type', 'metric', 'value', 'rate_per_100k', 'case_definition', 'surveillance_system', 'origin_type', 'likely_incomplete', 'is_default_series', 'source_id', 'source_url', 'snapshot_id', 'license', 'record_id'];
+const TS_COLUMNS = ['iso3', 'place_name', 'period_start', 'period_type', 'metric', 'value', 'rate_per_100k', 'population', 'population_year', 'rate_basis', 'case_definition', 'surveillance_system', 'origin_type', 'likely_incomplete', 'is_default_series', 'source_id', 'source_url', 'snapshot_id', 'license', 'record_id'];
 
 export function Sql() {
   const { core, route } = useApp();
   const base = window.location.origin + SITE.dataPath;
   const tsDiseases = core.diseases.filter((d) => d.has_timeseries);
-  const [spec, setSpec] = useState<QuerySpec>({ dataset: 'timeseries', disease: 'measles', columns: ['iso3', 'place_name', 'period_start', 'value', 'rate_per_100k', 'case_definition', 'source_id'], filters: [{ column: 'iso3', op: 'IN', value: 'KEN,ETH' }], groupBy: [], aggregate: null, comparableOnly: true, excludeIncomplete: true, snapshot: route.snapshot, limit: 500 });
+  const [spec, setSpec] = useState<QuerySpec>({ dataset: 'timeseries', disease: 'measles', columns: ['iso3', 'place_name', 'period_start', 'value', 'rate_per_100k', 'population', 'population_year', 'rate_basis', 'case_definition', 'source_id'], filters: [{ column: 'iso3', op: 'IN', value: 'KEN,ETH' }], groupBy: [], aggregate: null, comparableOnly: true, excludeIncomplete: true, snapshot: route.snapshot, limit: 500 });
   const [sql, setSql] = useState(() => route.params.get('q') ?? buildSQL(spec, base));
   const [fromBuilder, setFromBuilder] = useState(!route.params.get('q'));
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'running' | 'error'>('idle');
@@ -109,7 +109,7 @@ export function Sql() {
 
   const samples: { key: string; sql: string }[] = [
     { key: 'sample.topRates', sql: buildSQL({ ...spec, dataset: 'timeseries', disease: 'measles', columns: [], filters: [{ column: 'period_start', op: '>=', value: '2025-01-01' }], groupBy: ['place_name'], aggregate: { fn: 'sum', column: 'rate_per_100k' }, comparableOnly: true, excludeIncomplete: true, snapshot: null, limit: 20 }, base).replace('ORDER BY place_name', 'ORDER BY 2 DESC') },
-    { key: 'sample.series', sql: buildSQL({ ...spec, dataset: 'timeseries', disease: 'covid19', columns: ['iso3', 'period_start', 'value', 'rate_per_100k', 'source_id', 'source_url'], filters: [{ column: 'iso3', op: '=', value: 'BRA' }, { column: 'metric', op: '=', value: 'cases' }], groupBy: [], aggregate: null, comparableOnly: true, excludeIncomplete: true, snapshot: null, limit: 500 }, base) },
+    { key: 'sample.series', sql: buildSQL({ ...spec, dataset: 'timeseries', disease: 'covid19', columns: ['iso3', 'period_start', 'value', 'rate_per_100k', 'population', 'population_year', 'rate_basis', 'source_id', 'source_url'], filters: [{ column: 'iso3', op: '=', value: 'BRA' }, { column: 'metric', op: '=', value: 'cases' }], groupBy: [], aggregate: null, comparableOnly: true, excludeIncomplete: true, snapshot: null, limit: 500 }, base) },
     { key: 'sample.revised', sql: `SELECT series_id, period, count(*) AS versions, min(value) AS lowest, max(value) AS highest\nFROM read_parquet('${datasetPath(base, 'revisions', 'covid19')}')\nGROUP BY series_id, period\nHAVING count(*) > 1\nORDER BY versions DESC\nLIMIT 100;` },
     { key: 'sample.events', sql: `SELECT disease, count(DISTINCT event_id) AS events, max(last_report) AS latest_notice\nFROM read_parquet('${datasetPath(base, 'events', '*')}')\nGROUP BY disease\nORDER BY events DESC\nLIMIT 50;` },
     { key: 'sample.eventCounts', sql: `SELECT published, data_as_of, location_iso3, case_definition, measure, value, quote\nFROM read_parquet('${base}/bulk/events/event_counts.parquet')\nWHERE event_id = 'ebola-cod-202605-69a17d'\nORDER BY measure, published;` },
@@ -189,6 +189,8 @@ export function Sql() {
       {result && (
         <section class="card" style={{ marginTop: '16px' }} aria-live="polite">
           <header><h3>{t('sql.result', { n: result.rows.length, ms: num(result.ms, { maximumFractionDigits: 0 }) })}</h3><SourceChip prov={prov} /></header>
+          {result.columns.some(k => k.includes('rate_per_100k')) && <p class="small">{spec.snapshot ? t('rate.unavailable') :
+            t('rate.fixed', { year: [...new Set(result.rows.map(r => r.population_year ?? r.reference_years ?? '–'))].sort().join('/') || '–' })}</p>}
           <div class="tablewrap" tabIndex={0} role="region" aria-label={t('sql.resultTitle')}>
             <table class="data"><caption class="sr">{t('sql.resultTitle')}</caption>
               <thead><tr>{result.columns.map((c) => <th scope="col" key={c}>{c}</th>)}</tr></thead>

@@ -1,0 +1,16 @@
+{
+  "coverage.title": "Country coverage for the full release",
+  "coverage.rule": "The map includes countries listed in notices with a defined local scope and places identified in notice text. Status reviews alone add no point. Explorer keeps country centres alongside finer proxies. Bulk locations omit redundant country centres. Points do not establish exposure or a health-zone boundary.",
+  "coverage.save": "Download coverage (JSON)",
+  "coverage.place": "Country",
+  "coverage.ruleLabel": "Map selection",
+  "coverage.mapped": "Listed in a notice or located from its text",
+  "coverage.statusOnly": "Excluded from map. Reviewed status with no matching map location.",
+  "figure.json": "Copy citation JSON",
+  "figure.failed": "Copy failed. Select and copy the text below.",
+  "figure.unavailable": "This observation or version is unavailable.",
+  "figure.reason": "Reason for revision unknown",
+  "figure.archive": "Historical metadata unavailable. Only the value was reconstructed.",
+  "figure.label": "Observation to cite",
+  "figure.save": "Save citation (JSON)"
+}

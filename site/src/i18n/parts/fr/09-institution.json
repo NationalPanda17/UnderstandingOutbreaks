@@ -59,8 +59,8 @@
   "briefing.noneNew": "Aucun nouvel événement épidémique n’est apparu dans les avis officiels cette semaine.",
   "briefing.updated": "Events with new notices ({n})",
   "briefing.noneUpdated": "Aucun événement antérieur n’a reçu de nouvel avis cette semaine.",
-  "briefing.movers": "Plus fortes variations des chiffres déclarés",
-  "briefing.mover": "{value} {measure} pour {period}, contre {prev} pour {prevPeriod}.",
+  "briefing.movers": "Plus fortes variations par période observée",
+  "briefing.mover": "{period} · {value} {measure}, contre {prev} pour {prevPeriod}.",
   "briefing.noneMovers": "Aucun changement de 25 % ou plus entre deux semaines ou mois récents n’a été publié cette semaine.",
   "briefing.moversWithdrawn": "La liste publiée initialement pour cette semaine comparait des chiffres annuels et a été retirée.",
   "briefing.moversNote": "Une variation d’un chiffre déclaré peut venir de déclarations tardives, de corrections ou d’un changement dans les tests, autant que de l’activité de la maladie.",
@@ -95,5 +95,11 @@
   "policy.privacy.updated": "2026-11-25",
   "policy.accessibility.updated": "2026-11-18",
   "policy.editorial-standards.updated": "2026-11-18",
-  "title.homeTag": "rapports officiels sur les maladies infectieuses, avec leurs sources"
+  "title.homeTag": "rapports officiels sur les maladies infectieuses, avec leurs sources",
+  "briefing.reason.unknown": "Motif d’inclusion inconnu",
+  "briefing.reason.newly_complete": "Désormais considéré comme complet",
+  "briefing.reason.revised": "Révisé cette semaine de publication",
+  "briefing.reason.newly_published": "Première publication ici cette semaine",
+  "briefing.release": "Période de publication {from} – {to}",
+  "briefing.copyFailed": "Échec de la copie. Sélectionnez le texte ci-dessous."
 }

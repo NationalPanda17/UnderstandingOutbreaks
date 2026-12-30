@@ -59,8 +59,8 @@
   "briefing.noneNew": "Esta semana no apareció ningún evento de brote nuevo en los avisos oficiales.",
   "briefing.updated": "Events with new notices ({n})",
   "briefing.noneUpdated": "Ningún evento anterior recibió un aviso nuevo esta semana.",
-  "briefing.movers": "Mayores cambios en los recuentos notificados",
-  "briefing.mover": "{value} {measure} en {period}, frente a {prev} en {prevPeriod}.",
+  "briefing.movers": "Mayores cambios por período de observación",
+  "briefing.mover": "{period} · {value} {measure}, frente a {prev} en {prevPeriod}.",
   "briefing.noneMovers": "Esta semana no se publicó ningún cambio del 25 % o más entre dos semanas o meses recientes.",
   "briefing.moversWithdrawn": "La lista publicada inicialmente para esta semana comparaba cifras anuales y se retiró.",
   "briefing.moversNote": "Un cambio en un recuento notificado puede deberse a notificaciones tardías, correcciones o cambios en las pruebas, además de a la actividad de la enfermedad.",
@@ -95,5 +95,11 @@
   "policy.privacy.updated": "2026-11-25",
   "policy.accessibility.updated": "2026-11-18",
   "policy.editorial-standards.updated": "2026-11-18",
-  "title.homeTag": "informes oficiales sobre enfermedades infecciosas, con sus fuentes"
+  "title.homeTag": "informes oficiales sobre enfermedades infecciosas, con sus fuentes",
+  "briefing.reason.unknown": "Motivo de inclusión desconocido",
+  "briefing.reason.newly_complete": "Ahora se considera completo",
+  "briefing.reason.revised": "Revisado esta semana de publicación",
+  "briefing.reason.newly_published": "Primera publicación aquí esta semana",
+  "briefing.release": "Período de publicación {from} – {to}",
+  "briefing.copyFailed": "Error al copiar. Selecciona el texto siguiente."
 }

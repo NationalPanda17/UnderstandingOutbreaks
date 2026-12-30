@@ -59,8 +59,8 @@
   "briefing.noneNew": "In dieser Woche erschien kein neues Ausbruchsereignis in offiziellen Meldungen.",
   "briefing.updated": "Events with new notices ({n})",
   "briefing.noneUpdated": "Kein früheres Ereignis erhielt in dieser Woche eine neue Meldung.",
-  "briefing.movers": "Größte Änderungen gemeldeter Zahlen",
-  "briefing.mover": "{value} {measure} für {period}, gegenüber {prev} für {prevPeriod}.",
+  "briefing.movers": "Größte Änderungen nach Beobachtungszeitraum",
+  "briefing.mover": "{period} · {value} {measure}, gegenüber {prev} für {prevPeriod}.",
   "briefing.noneMovers": "In dieser Woche wurde keine Veränderung von 25 % oder mehr zwischen zwei aktuellen Wochen oder Monaten veröffentlicht.",
   "briefing.moversWithdrawn": "Die ursprünglich für diese Woche veröffentlichte Liste verglich Jahreszahlen und wurde zurückgezogen.",
   "briefing.moversNote": "Eine Änderung einer gemeldeten Zahl kann von Nachmeldungen, Korrekturen oder geänderten Tests herrühren, ebenso wie vom Krankheitsgeschehen.",
@@ -95,5 +95,11 @@
   "policy.privacy.updated": "2026-11-25",
   "policy.accessibility.updated": "2026-11-18",
   "policy.editorial-standards.updated": "2026-11-18",
-  "title.homeTag": "offizielle Berichte zu Infektionskrankheiten, mit Quellen"
+  "title.homeTag": "offizielle Berichte zu Infektionskrankheiten, mit Quellen",
+  "briefing.reason.unknown": "Grund für die Aufnahme unbekannt",
+  "briefing.reason.newly_complete": "Jetzt als vollständig gewertet",
+  "briefing.reason.revised": "In dieser Ausgabewoche korrigiert",
+  "briefing.reason.newly_published": "In dieser Ausgabewoche hier erstmals veröffentlicht",
+  "briefing.release": "Ausgabezeitraum {from} – {to}",
+  "briefing.copyFailed": "Kopieren fehlgeschlagen. Text unten auswählen."
 }
