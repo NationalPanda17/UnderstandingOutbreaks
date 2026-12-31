@@ -3,6 +3,13 @@
 Versioned log of method changes. Each entry starts with `## YYYY-MM-DD — title`. Method versions appear in every trace
 panel and export, so a change here must come with a version bump in the code.
 
+## 2026-12-31 — Vaccination coverage on country pages
+<!-- type: methodology -->
+
+`vaccine_coverage` v1 (new). Country pages show WHO/UNICEF estimates of coverage with DTP3 and MCV2 from data.who.int, by year since 2000. Where WHO's
+file gives 0 the site shows "no figure", because WHO's immunization database has none for those years. The estimates are background and enter no
+calculation. No case figure changed.
+
 ## 2026-12-31 — The area stated in a notice's title
 <!-- type: methodology -->
 

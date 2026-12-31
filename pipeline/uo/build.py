@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import checks, connectors, events as ev, publish, reference, reports as reports_mod, reviews as reviews_mod, signals, subnational, timeseries as ts
+from . import checks, connectors, coverage as coverage_mod, events as ev, publish, reference, reports as reports_mod, reviews as reviews_mod, signals, subnational, timeseries as ts
 from .core import (http_get, CADENCE_DAYS, CONFIG, DATA_OUT, R2_OUT, STATE, Fetch, PipelineError, SchemaChange, iso, load_datasets,
                    load_diseases, load_registry, load_site, load_yaml, read_json, record_issue, utcnow, write_json)
 
@@ -246,6 +246,8 @@ def run(offline: bool = False, now: dt.datetime | None = None) -> dict:
 
     linked, linked_at = build_linked_reports(registry, diseases_doc, places, offline, now, status, all_fetches, log)
 
+    coverage = build_coverage(registry, {c["m49"]: c["iso3"] for c in countryinfo if c["iso3"] in places}, offline, now, status, all_fetches, log)
+
     # ---- subnational products (their own cadence; a failure keeps the last published files)
     sub = subnational.run(registry, offline, now, _load_fetches, _save_fetches, log)
 
@@ -276,7 +278,7 @@ def run(offline: bool = False, now: dt.datetime | None = None) -> dict:
                           fetches=all_fetches, ref_fetches={**{k: f.public() for k, f in ref_fetches.items()}, **({} if not sub else {v['dataset_id']: v for prods in sub.values() for prod in prods for v in prod['fetches'].values()}),
                                        **{v['dataset_id']: v for by in weekly_regions.values() for prod in by.values() for v in prod['fetches'].values()}},
                           status=status, events=ev_out["events"], event_history=ev_out["history"],
-                          unmapped=ev_out["unmapped"], subnational=sub, weekly_regions=weekly_regions, linked_reports=linked, linked_reports_at=linked_at, now=now, changes=changes if is_new_snapshot else changes.iloc[0:0])
+                          unmapped=ev_out["unmapped"], subnational=sub, weekly_regions=weekly_regions, linked_reports=linked, linked_reports_at=linked_at, coverage=coverage, now=now, changes=changes if is_new_snapshot else changes.iloc[0:0])
     summary = publish.publish_all(ctx, log)
     _restore_public_raw(snapshot_id)
     # Notice ids this run already knows about. The hourly check (uo.notice_check) compares the live feeds with this
@@ -442,6 +444,46 @@ def build_events(registry, diseases_doc, places, gazetteer, offline, now, status
     known_ids = sorted({r["report_id"] for rs in last_good.values() for r in rs} | {i for ids in seen.values() for i in ids})
     return {"events": events, "id_map": id_map, "history": history, "unmapped": unmapped, "changed": changed,
             "known_ids": known_ids}
+
+
+def build_coverage(registry, m49_to_iso3, offline, now, status, all_fetches, log) -> dict | None:
+    """Vaccination coverage (uo.coverage), asked for once a month. A failure keeps the last good files."""
+    ds = load_yaml(CONFIG / "datasets.yaml")["vaccine_coverage"]
+    dsid = ds["id"]
+    st = status.setdefault(dsid, {})
+    stored = _load_fetches(dsid)
+    if stored and [f.url for f in stored] != [ds["url"].format(id=i["id"]) for i in ds["indicators"]]:
+        stored = None
+    try:
+        due = not stored or not st.get("last_checked") or (now - dt.datetime.fromisoformat(st["last_checked"].replace("Z", "+00:00"))).total_seconds() / 86400 >= CHECK_EVERY_DAYS[registry[ds["source_id"]]["cadence"]] - 0.2
+        if due and not offline:
+            log("fetching", dsid)
+            fresh = coverage_mod.fetch(ds, registry)
+            if [f.raw_file_hash for f in fresh] != [f.raw_file_hash for f in stored or []]:
+                st["last_changed"] = iso(now)
+            _save_fetches(dsid, fresh)
+            stored, st["last_checked"] = fresh, iso(now)
+            st.update(last_success=iso(now), state="ok", error=None, fetch_ids=[f.fetch_id for f in fresh])
+    except Exception as e:
+        log(f"  {dsid}: FAILED {type(e).__name__}: {e}")
+        if not isinstance(e, PipelineError):
+            traceback.print_exc()
+        _issue_for_failure(dsid, registry[ds["source_id"]], e, status)
+        st.update(state="quarantined", error=f"{type(e).__name__}: {e}", last_failure=iso(now))
+    if not stored:
+        return None
+    for f in stored:
+        all_fetches[f.fetch_id] = f.public()
+    by_key = {i["key"]: f for i, f in zip(ds["indicators"], stored)}
+    parsed = {i["key"]: coverage_mod.parse(Path(by_key[i["key"]].raw_path).read_bytes(), i) for i in ds["indicators"]}
+    doc = coverage_mod.document(parsed, ds, m49_to_iso3, by_key, st.get("last_checked"))
+    log(f"  {dsid}: {len(doc['places'])} places, {doc['years'][0]}-{doc['years'][-1]}, codes without a place: {doc['unmatched_m49']}")
+    if len(doc["places"]) < ds["expected_min_places"]:   # the files are fine, but their country codes no longer meet ours
+        e = SchemaChange(f"vaccination coverage: only {len(doc['places'])} places recognised, expected at least {ds['expected_min_places']}")
+        _issue_for_failure(dsid, registry[ds["source_id"]], e, status)
+        st.update(state="quarantined", error=f"{type(e).__name__}: {e}", last_failure=iso(now))
+        return None
+    return doc
 
 
 def build_linked_reports(registry, diseases_doc, places, offline, now, status, all_fetches, log) -> tuple[dict, str | None]:

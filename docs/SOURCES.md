@@ -107,6 +107,7 @@ issue request so a person can extend `config/diseases.yaml`. Nothing is guessed.
 |---|---|---|---|
 | Boundaries | Natural Earth admin-0 countries 1:50m (`naciscdn.org`) | Public domain (verified live) | yes |
 | Population | World Bank `SP.POP.TOTL`, most recent year per country | CC BY 4.0 | yes |
+| Vaccination coverage (DTP3, MCV2) | WHO/UNICEF estimates, `srhdpeuwpubsa.blob.core.windows.net/whdh/DATADOT/INDICATOR/{F8E084C,BB4567B}_ALL_LATEST.csv` (the download behind data.who.int) | CC BY 4.0 with WHO's additional terms (indicator page read 2026-12-31) | no, until a person confirms |
 | Countries, neighbours, area | GeoNames `countryInfo.txt` | CC BY 4.0 (verified live) | yes |
 | First-level regions and cities for offline geocoding | GeoNames `admin1CodesASCII.txt`, `cities15000.zip` | CC BY 4.0 (verified live) | yes |
 | Basemap (optional) | Protomaps build from OpenStreetMap | ODbL (data), BSD/CC0 (style) | built by a maintainer |
@@ -119,6 +120,7 @@ No second-level (district) gazetteer is bundled, so `admin2` precision is never 
 |---|---|---|---|
 | WHO FluNet, mpox, measles, WIISE, GHO | WHO terms of use (attribution) | stated-unverified | **no** (hash + link only) |
 | WHO COVID-19 dashboard data | CC BY 4.0 with WHO's additional terms, as stated on data.who.int | verified-live (WHO terms-and-conditions page, read 2026-11-18) | **no**, until a person confirms |
+| WHO/UNICEF coverage estimates | CC BY 4.0 with WHO's additional terms, as stated on data.who.int | verified-live (indicator pages, read 2026-12-31) | **no**, until a person confirms |
 | WHO Disease Outbreak News | WHO terms; text not redistributed | verified-live (WHO copyright page) | **no** |
 | Our World in Data | CC BY 4.0 | stated-unverified | yes |
 | OpenDengue | CC BY 4.0 as described by the project | stated-unverified (repository has no license file; site is JavaScript-rendered) | **no**, until confirmed |

@@ -228,6 +228,20 @@ sources:
     citation: "ReliefWeb, United Nations Office for the Coordination of Humanitarian Affairs. https://reliefweb.int"
     cadence: daily
     kind: reports
+  - id: who_immunization_coverage
+    name: WHO/UNICEF estimates of national immunization coverage (data.who.int)
+    short_name: WHO/UNICEF coverage estimates
+    publisher: World Health Organization
+    landing_url: https://data.who.int/indicators/i/48D7D19/F8E084C
+    license: CC BY 4.0, with WHO's additional terms (as stated on data.who.int)
+    license_url: https://data.who.int/about/data/terms-and-conditions
+    license_verification: verified-live
+    license_checked: "2026-12-31"
+    # As for the COVID-19 data: raw files stay unpublished until a person has confirmed the terms.
+    redistribute_raw: false
+    citation: "World Health Organization, data.who.int. Diphtheria-tetanus-pertussis (DTP3) immunization coverage among 1 year olds (%) [Indicator], https://data.who.int/indicators/i/48D7D19/F8E084C, and Measles-containing-vaccine second-dose (MCV2) immunization coverage by the nationally recommended age (%) [Indicator], https://data.who.int/indicators/i/B17F8BC/BB4567B"
+    cadence: yearly
+    kind: coverage
   - id: worldbank
     name: World Bank, World Development Indicators (total population)
     short_name: World Bank population

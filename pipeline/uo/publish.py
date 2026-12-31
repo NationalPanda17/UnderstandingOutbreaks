@@ -53,6 +53,7 @@ class Context:
     weekly_regions: dict | None = None
     linked_reports: dict | None = None   # disease -> reports listed by title and link
     linked_reports_at: str | None = None
+    coverage: dict | None = None         # vaccination coverage by country (uo.coverage)
     report_days: dict | None = None   # event id -> publication dates of its notices
 
 
@@ -773,6 +774,10 @@ def publish_all(ctx: Context, log) -> dict:
     for did, doc in reports_mod.documents(ctx.linked_reports or {}, linked_ds, ctx.linked_reports_at, ctx.snapshot_id).items():
         write_json(out / "reports" / f"{did}.json", doc)
 
+    # ---- vaccination coverage: background for country pages
+    if ctx.coverage:
+        write_json(out / "vaccine_coverage.json", {"snapshot_id": ctx.snapshot_id, **ctx.coverage})
+
     # ---- quality, sources, weekly, changelog
     quality = build_quality(ctx, meta, lags, defaults, flag_rates)
     write_json(out / "quality.json", quality)
@@ -834,7 +839,7 @@ def publish_all(ctx: Context, log) -> dict:
         "datasets": {q["dataset_id"]: q for q in quality["datasets"]}, "bulk": bulk,
         "counts": {"records": int(len(df)), "series": int(df["series_id"].nunique()), "events": len(idx),
                    "countries": int(df["iso3"].nunique()), "diseases_with_timeseries": len(defaults)},
-        "endpoints": {"sources": "sources.json", "diseases": "diseases.json", "places": "places.json", "timeseries": "ts/{disease}/{iso3}.json",
+        "endpoints": {"sources": "sources.json", "diseases": "diseases.json", "places": "places.json", "vaccine_coverage": "vaccine_coverage.json", "timeseries": "ts/{disease}/{iso3}.json",
                       "lineage": "lineage/{disease}/{iso3}.json", "revisions": "revisions/{disease}/{iso3}.json", "events": "events/index.json",
                       "event": "events/{event_id}.json", "flags": "flags/{disease}.json", "overview": "overview/{disease}.json", "recent": "recent/{disease}.json", "reports": "reports/{disease}.json",
                       "reconcile": "reconcile/{disease}.json", "quality": "quality.json", "snapshot": "snapshots/{snapshot_id}.json",
@@ -923,6 +928,20 @@ def build_quality(ctx: Context, meta: pd.DataFrame, lags: dict, defaults: dict |
                      "records": len(reps), "revision_rate": None, "revision_rate_basis": None, "lag": None, "known_gaps": [],
                      "link_check": linkcheck.get(ds["source_id"], {"status": "not-checked"}),
                      "license": ctx.registry[ds["source_id"]]["license"], "redistribute_raw": ctx.registry[ds["source_id"]]["redistribute_raw"],
+                     "origin_type": "site-derived"})
+    if ctx.coverage:
+        ds, st, years = cfg["vaccine_coverage"], ctx.status.get(cfg["vaccine_coverage"]["id"], {}), ctx.coverage["years"]
+        src = ctx.registry[ds["source_id"]]
+        age = (ctx.now.date() - dt.date(years[-1], 12, 31)).days
+        rows.append({"dataset_id": ds["id"], "source_id": ds["source_id"], "disease": None, "kind": "coverage",
+                     "last_success": st.get("last_success"), "last_checked": st.get("last_checked"), "last_changed": st.get("last_changed"),
+                     "state": st.get("state", "ok"), "error": st.get("error"), "last_good_snapshot": None, "expected_cadence": src["cadence"],
+                     "freshness_days": age, "stale": age > 600, "stale_after_days": 600,   # WHO publishes a year in July of the next one
+                     "latest_period": f"{years[-1]}-01-01", "period_type": "Y", "completeness": None, "completeness_basis": None, "places": len(ctx.coverage["places"]),
+                     "records": sum(v is not None for p in ctx.coverage["places"].values() for s in p.values() for v in s["values"]),
+                     "revision_rate": None, "revision_rate_basis": None, "lag": None,
+                     "known_gaps": ["WHO's immunization database has newer revisions, under terms that do not allow reuse here without permission."],
+                     "link_check": linkcheck.get(ds["source_id"], {"status": "not-checked"}), "license": src["license"], "redistribute_raw": src["redistribute_raw"],
                      "origin_type": "site-derived"})
     return {"generated_at": iso(ctx.now), "snapshot_id": ctx.snapshot_id, "origin_type": "site-derived", "source_ids": ["uo_site"],
             "n_snapshots": n_snap, "flag_rates": flag_rates or {}, "datasets": rows}

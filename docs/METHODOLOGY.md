@@ -274,6 +274,20 @@ precision (country, admin1, admin2, point).
 Case counts that a notice writes as a word ("seven laboratory-confirmed cases") are not shown. For active outbreaks without a count they
 are listed in a GitHub issue with a ready entry for `config/count_reviews.yaml`, and appear only after a person adds it.
 
+## Vaccination coverage
+
+`vaccine_coverage` v1. Country pages show WHO/UNICEF estimates of the share of children who had three doses of a diphtheria, tetanus and pertussis
+vaccine (DTP3) and two doses of a measles vaccine (MCV2), for each year from 2000. The figures are copied from data.who.int, which offers them under
+CC BY 4.0. They are WHO's and UNICEF's estimates, not counts, and enter no rate, flag, ranking or outbreak on this site.
+
+- **Zeros.** WHO's file gives 0 for MCV2 in many years. On 2026-12-31 the 173 countries that could be matched by name were compared with WHO's
+  immunization database: all 1,263 of their zeros had no figure there. A 0 is therefore published as "no figure" and its year is listed in `zero_years`.
+- **Age.** The file dates from 15 July 2025 and ends in 2024. In the same comparison WHO had since revised 125 of 4,308 DTP3 values (by up to
+  44 points) and 99 of 3,045 MCV2 values (by up to 79 points). The newer figures are under WHO's general terms, so the page links to them.
+- **Checks.** A file is refused when a column, the indicator's name or its unit range changes, when a country has two values for a year, or when
+  fewer than 185 countries are present. The last good files then stay. The files are asked for once a month.
+- **Dated links.** Earlier versions are not kept, so a page opened as of an earlier day leaves this section out.
+
 ## Subnational data (first-level regions)
 
 Method `dengue_admin1_annual` v1 (`pipeline/uo/subnational.py`). One product so far: annual dengue counts by

@@ -36,7 +36,7 @@ def parse_countryinfo(content: bytes) -> list[dict]:
         p = line.split("\t")
         if len(p) < 18:
             raise SchemaChange("GeoNames countryInfo: unexpected column count", expected=["19 tab columns"], found=[str(len(p))])
-        rows.append({"iso2": p[0], "iso3": p[1], "name": p[4], "capital": p[5], "area_km2": float(p[6] or 0),
+        rows.append({"iso2": p[0], "iso3": p[1], "m49": p[2].zfill(3), "name": p[4], "capital": p[5], "area_km2": float(p[6] or 0),
                      "continent": p[8], "neighbours_iso2": [n for n in p[17].split(",") if n]})
     return rows
 
