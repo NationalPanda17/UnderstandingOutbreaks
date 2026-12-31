@@ -3,6 +3,13 @@
 Versioned log of method changes. Each entry starts with `## YYYY-MM-DD — title`. Method versions appear in every trace
 panel and export, so a change here must come with a version bump in the code.
 
+## 2026-12-31 — One marker per place, and plain figures
+<!-- type: methodology -->
+
+Outbreak maps no longer draw the middle of a country beside a finer place in that country. Tables and downloads still list both. A checked figure
+whose sentence has no "at least" or "about" is printed without the words "qualifier unknown"; downloads keep that value in the qualifier
+columns. "More than" and "over" are now read as "at least", and "nearly", "almost" and "roughly" as "about". No figure changed.
+
 ## 2026-12-31 — Cities named with their region, and two influenza notices
 <!-- type: methodology -->
 

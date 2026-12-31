@@ -10,6 +10,13 @@ export function proxyFields(l: { precision: string; quote?: string; gazetteer_re
   };
 }
 
+/** Places to draw. The middle of a country is left out when the notice names a finer place in that country. */
+export function mappedPlaces<T extends { iso3?: string; precision: string; lon: number | null }>(locations: T[]): T[] {
+  const placed = locations.filter((l) => l.lon !== null);
+  const finer = new Set(placed.filter((l) => l.precision !== 'country').map((l) => l.iso3));
+  return placed.filter((l) => l.precision !== 'country' || !finer.has(l.iso3));
+}
+
 /** Review evidence is independent of map selection. Keep both notice IDs when they differ. */
 export function coverageRows(first: Record<string, Evidence>, reviews: Record<string, Evidence & { status: string }> = {}) {
   return [...new Set([...Object.keys(first), ...Object.keys(reviews)])].sort().map(iso3 => {

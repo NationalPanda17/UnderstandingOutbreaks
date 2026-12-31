@@ -2205,7 +2205,6 @@
  "event.related": "Avis régional associé. Seuls les chiffres du pays vérifiés séparément figurent ici.",
  "event.successors": "Avis auparavant regroupés. Leur lien reste à vérifier.",
  "cstatus.unverified": "Date conditionnelle atteinte. Résultat non vérifié.",
- "count.unknown": "{n} (précision inconnue)",
  "count.approximate": "environ {n}",
  "count.maximum": "au plus {n}",
  "count.minimum": "au moins {n}",

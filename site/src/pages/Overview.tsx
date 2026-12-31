@@ -1,5 +1,6 @@
 import { overviewRow, flagRow } from '../lib/figure';
 /** Global overview: choropleth for time-series diseases, ranked active outbreaks, trend sparklines, recent flags. */
+import { mappedPlaces } from '../lib/spatial';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { absoluteUrl, href, navigate, setParams } from '../lib/app';
 import { getJSON, getOptional, type Core, type EventIdx, type Flag, type Overview as Ov } from '../lib/data';
@@ -169,7 +170,7 @@ export function Overview() {
 
   // Active event notices on the overview map: where official notices place events that are still being reported.
   const showEvents = route.params.get('ev') !== '0';
-  const points: MapPoint[] = !showEvents ? [] : active.flatMap((e) => e.locations.filter((l) => l.lon !== null && (!region || inRegion(l.iso3 ?? e.countries[0]))).map((l) => ({
+  const points: MapPoint[] = !showEvents ? [] : active.flatMap((e) => mappedPlaces(e.locations).filter((l) => (!region || inRegion(l.iso3 ?? e.countries[0]))).map((l) => ({
     id: e.event_id, lon: l.lon as number, lat: l.lat as number, iso3: l.iso3 ?? e.countries[0], label: `${diseaseName(core, e.disease)}, ${l.name}`, precision: l.precision, sources: e.source_ids,
     radius: e.days_since_last_report <= 30 ? 7.5 : 5.5, sub: t('event.lastUpdate', { date: e.last_report }),
   })));

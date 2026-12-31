@@ -379,7 +379,8 @@ the sum of the reported weeks and their number are given instead. Nothing is fil
 - **Small multiples** by period share one colour scale; by disease each panel has its own scale and its own latest
   complete period, and the page says so.
 - **Event points** are sized by how recent the latest notice is. A faint ring marks a notice that names only a
-  country or a first-level region: the wider the ring, the vaguer the location.
+  country or a first-level region: the wider the ring, the vaguer the location. The middle of a country is not
+  drawn when the notice names a finer place in that country; the table of places still lists the country.
 - **Colour-vision check (2026-11-11).** The colour scales and the event markers were run through a simulation of
   protanopia, deuteranopia and tritanopia (Machado et al. 2009 matrices, full severity). The rate scale keeps a
   strictly decreasing lightness in all four conditions, with a smallest step between neighbouring classes of

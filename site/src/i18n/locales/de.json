@@ -2205,7 +2205,6 @@
  "event.related": "Verwandte regionale Meldung. Hier stehen nur gesondert geprüfte Landeszahlen.",
  "event.successors": "Zuvor zusammengefasste Meldungen. Der Zusammenhang wird geprüft.",
  "cstatus.unverified": "Bedingter Termin erreicht. Ergebnis ungeprüft.",
- "count.unknown": "{n} (Genauigkeit unbekannt)",
  "count.approximate": "etwa {n}",
  "count.maximum": "höchstens {n}",
  "count.minimum": "mindestens {n}",

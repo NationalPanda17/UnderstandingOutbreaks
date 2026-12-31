@@ -10,7 +10,7 @@ export function bound(c: Reading): string {
   const matches = [...text.matchAll(new RegExp('(?:^|[^\\w.])' + c.value + '\\b(?![.,]\\d|\\s*%)', 'g'))];
   if (matches.length !== 1) return 'unknown';
   const prefix = text.slice(0, matches[0].index);
-  for (const [keyword, label] of [['at least', 'minimum'], ['at most|up to', 'maximum'], ['approximately|about|around', 'approximate']]) {
+  for (const [keyword, label] of [['at least|more than|over', 'minimum'], ['at most|up to', 'maximum'], ['approximately|about|around|nearly|almost|roughly', 'approximate']]) {
     if (new RegExp('\\b(?:' + keyword + ')\\s*$', 'i').test(prefix)) return label;
   }
   return 'unknown';
@@ -19,7 +19,8 @@ export function bound(c: Reading): string {
 export function countText(c?: Reading | null): string {
   if (c?.value == null) return '–';
   const q = bound(c);
-  return q === 'exact' ? num(c.value) : t('count.' + q, { n: num(c.value) });
+  // "unknown" stays in the downloads and stops calculations. In text, the notice's sentence stands beside the figure.
+  return q === 'exact' || q === 'unknown' ? num(c.value) : t('count.' + q, { n: num(c.value) });
 }
 
 export function statusKey(v: { status: string; milestone?: string }, day: string) {

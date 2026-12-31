@@ -22,10 +22,10 @@ Drop a translated copy of `en.json` into `site/src/i18n/locales/` and add one li
 
 | Locale | Language | Status | Strings | Reviewed | Awaiting review |
 |---|---|---|---|---|---|
-| en | English | source | 2267 | – | – |
-| es | Español | machine-drafted | 2267 | 0 | 2267 |
-| fr | Français | machine-drafted | 2267 | 0 | 2267 |
-| de | Deutsch | machine-drafted | 2267 | 0 | 2267 |
+| en | English | source | 2312 | – | – |
+| es | Español | machine-drafted | 2312 | 0 | 2312 |
+| fr | Français | machine-drafted | 2312 | 0 | 2312 |
+| de | Deutsch | machine-drafted | 2312 | 0 | 2312 |
 
 ## Español (es): strings by review status
 
@@ -161,7 +161,7 @@ Drop a translated copy of `en.json` into `site/src/i18n/locales/` and add one li
 
 ### Interface strings (lower priority)
 
-1614 strings: 0 reviewed, 1614 machine-drafted and awaiting review.
+1659 strings: 0 reviewed, 1659 machine-drafted and awaiting review.
 
 Keys awaiting review: all keys in `es.json` not listed in a priority group above.
 
@@ -300,7 +300,7 @@ Keys awaiting review: all keys in `es.json` not listed in a priority group above
 
 ### Interface strings (lower priority)
 
-1614 strings: 0 reviewed, 1614 machine-drafted and awaiting review.
+1659 strings: 0 reviewed, 1659 machine-drafted and awaiting review.
 
 Keys awaiting review: all keys in `fr.json` not listed in a priority group above.
 
@@ -439,64 +439,7 @@ Keys awaiting review: all keys in `fr.json` not listed in a priority group above
 
 ### Interface strings (lower priority)
 
-1614 strings: 0 reviewed, 1614 machine-drafted and awaiting review.
+1659 strings: 0 reviewed, 1659 machine-drafted and awaiting review.
 
 Keys awaiting review: all keys in `de.json` not listed in a priority group above.
 
-
-## Local release review for 20261226T170402Z
-
-The following keys changed or were added across English, Spanish, French and German. All remain pending review for wording, scientific meaning and accessibility.
-
-- `briefing.copyFailed`
-- `briefing.mover`
-- `briefing.movers`
-- `briefing.reason.newly_complete`
-- `briefing.reason.newly_published`
-- `briefing.reason.revised`
-- `briefing.reason.unknown`
-- `briefing.release`
-- `count.approximate`
-- `count.maximum`
-- `count.minimum`
-- `count.unknown`
-- `coverage.mapped`
-- `coverage.place`
-- `coverage.rule`
-- `coverage.ruleLabel`
-- `coverage.save`
-- `coverage.statusOnly`
-- `coverage.title`
-- `cstatus.countdown`
-- `cstatus.last`
-- `cstatus.milestone`
-- `cstatus.undated`
-- `cstatus.unverified`
-- `disease.positivity`
-- `event.global`
-- `event.methodUnknown`
-- `event.multiCountry`
-- `event.multiple`
-- `event.related`
-- `event.successors`
-- `figure.archive`
-- `figure.failed`
-- `figure.json`
-- `figure.label`
-- `figure.reason`
-- `figure.save`
-- `figure.unavailable`
-- `methodology.normalization.p2`
-- `rate.fixed`
-- `rate.unavailable`
-- `researchers.eventCounts`
-- `researchers.eventLocations`
-- `researchers.events`
-- `researchers.eventsHow`
-- `researchers.eventsOld`
-- `researchers.examples`
-- `researchers.flags`
-- `researchers.geo`
-- `researchers.rev`
-- `researchers.ts`
-- `whosays.none`

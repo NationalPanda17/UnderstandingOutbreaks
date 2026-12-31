@@ -1,4 +1,5 @@
 import { reportRows } from '../lib/figure';
+import { mappedPlaces } from '../lib/spatial';
 import { CiteButton } from '../components/Cite';
 import { useStatusDay } from '../lib/statusDay';
 import { bound, countText, eventMeasures, statusKey, statusSentence } from '../lib/counts';
@@ -376,7 +377,7 @@ export function Outbreak({ id }: { id: string }) {
   const report = reportUrl(absoluteUrl(href(route, 'outbreak/' + id)), route.snapshot ?? core.manifest.snapshot_id);
   const prov = eventProv(core, briefE, route.snapshot);
   const names: Record<string, string> = {}; for (const s of Object.values(core.sources)) names['src:' + s.id] = s.short_name;
-  const points = (e.locations as any[]).filter((l) => l.lon !== null).map((l, i) => ({ id: String(i), lon: l.lon, lat: l.lat, label: l.name, precision: l.precision, sources: l.source_ids ?? ['geonames'], radius: l.precision === 'country' ? 11 : l.precision === 'admin1' ? 8 : 6, color: l.precision === 'country' ? '#b89c4a' : l.precision === 'admin1' ? '#7a5c00' : '#3b2e00', sub: l.note }));
+  const points = mappedPlaces(e.locations as any[]).map((l, i) => ({ id: String(i), lon: l.lon, lat: l.lat, label: l.name, precision: l.precision, sources: l.source_ids ?? ['geonames'], radius: l.precision === 'country' ? 11 : l.precision === 'admin1' ? 8 : 6, color: l.precision === 'country' ? '#b89c4a' : l.precision === 'admin1' ? '#7a5c00' : '#3b2e00', sub: l.note }));
   const title = `${diseaseName(core, e.disease)}, ${eventPlaces(core, briefE)}`;
   return (
     <>

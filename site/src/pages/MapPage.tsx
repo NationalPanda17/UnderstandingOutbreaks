@@ -1,6 +1,7 @@
 import { overviewRow } from '../lib/figure';
 /** Geospatial view: period-by-period time slider, event markers / clusters / heatmap, optional population-density layer.
  *  Map state, layers, period, mode, language and snapshot are all encoded in the URL. */
+import { mappedPlaces } from '../lib/spatial';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { href, navigate, setParams } from '../lib/app';
 import { getJSON, getOptional, type EventIdx, type Overview as Ov } from '../lib/data';
@@ -102,7 +103,7 @@ export function MapPage() {
     return fixedBreaks(ov.data.map_metric);
   }, [layer, ov.data]);
   const evs = (events.data?.events ?? []).filter((e) => e.days_since_last_report <= recentDays && (!evDisease || e.disease === evDisease));
-  const points: MapPoint[] = pm === 'off' ? [] : evs.flatMap((e) => e.locations.filter((l) => l.lon !== null).map((l, i) => ({
+  const points: MapPoint[] = pm === 'off' ? [] : evs.flatMap((e) => mappedPlaces(e.locations).map((l, i) => ({
     id: e.event_id, lon: l.lon as number, lat: l.lat as number, label: `${diseaseName(core, e.disease)}, ${l.name}`, precision: l.precision, sources: e.source_ids,
     weight: 1, radius: e.days_since_last_report <= 30 ? 8 : e.days_since_last_report <= 90 ? 6.5 : 5, sub: t('event.lastUpdate', { date: e.last_report }) + (i ? '' : ''),
   })));
