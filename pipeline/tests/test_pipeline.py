@@ -2083,3 +2083,65 @@ def test_linked_reports_ask_for_no_text_and_read_every_page(tmp_path, monkeypatc
     assert not any("body" in f for f in asked[0]["fields[include][]"])
     with pytest.raises(SchemaChange):
         R.fetch({**ds, "max_pages": 1}, core.load_registry(), dt.date(2026, 12, 30), get)
+
+
+# ----------------------------------------------------------------------------- vaccination coverage (data.who.int)
+def _cov(ind, rows):
+    head = "IND_ID,DIM_TIME,DIM_TIME_TYPE,DIM_GEO_CODE_M49,DIM_GEO_CODE_TYPE,DIM_PUBLISH_STATE_CODE,IND_NAME,RATE_PER_100_N"
+    return "\n".join(["\ufeff" + head, *(f"{ind['id']}X,{y},YEAR,{m},{kind},PUBLISHED,{ind['source_name']},{v}" for m, y, v, kind in rows)]).encode()
+
+
+def test_a_coverage_of_zero_is_not_shown_as_nobody_vaccinated():
+    from uo import coverage as C
+    ds = core.load_yaml(core.CONFIG / "datasets.yaml")["vaccine_coverage"]
+    a, b = ds["indicators"]
+    parsed = {a["key"]: C.parse(_cov(a, [("180", 2023, 60, "COUNTRY"), ("180", 2024, 65, "COUNTRY"), ("001", 2024, 85, "GLOBAL"), ("999", 2024, 50, "COUNTRY")]), a),
+              b["key"]: C.parse(_cov(b, [("180", 2023, 0, "COUNTRY"), ("180", 2024, 51, "COUNTRY"), ("275", 2024, 99, "NATIONAL LIBERATION MOVEMENT")]), b)}
+    f = {i["key"]: core.Fetch(fetch_id="f", dataset_id="d", source_id="s", url="u", retrieved_at="r", raw_file_hash="h", bytes=1, raw_path="p", archive_public=False, archive_key=None,
+                              http_last_modified="Tue, 15 Jul 2025 12:47:06 GMT", link_kind="deep") for i in ds["indicators"]}
+    doc = C.document(parsed, ds, {"180": "COD", "275": "PSE"}, f, "2026-12-31T00:00:00Z")
+    assert doc["years"] == [2023, 2024] and doc["places"]["COD"] == {"dtp3": {"values": [60, 65], "zero_years": []}, "mcv2": {"values": [None, 51], "zero_years": [2023]}}
+    assert doc["places"]["PSE"] == {"mcv2": {"values": [None, 99], "zero_years": []}}      # a year that is missing is not a zero
+    assert doc["unmatched_m49"] == ["999"] and doc["origin_type"] == "source-reported"       # the world total is not a place
+
+
+@pytest.mark.parametrize("rows, least", [([("180", 2024, 101, "COUNTRY")], 0), ([("180", 2024, 60, "COUNTRY"), ("180", 2024, 61, "COUNTRY")], 0), ([("180", 2024, 60, "COUNTRY")], 2)])
+def test_coverage_rejects_impossible_doubled_or_missing_rows(rows, least):
+    from uo import coverage as C
+    ind = core.load_yaml(core.CONFIG / "datasets.yaml")["vaccine_coverage"]["indicators"][0]
+    with pytest.raises(SchemaChange):
+        C.parse(_cov(ind, rows), ind, least)
+
+
+def test_coverage_rejects_another_indicator_in_the_same_file():
+    from uo import coverage as C
+    a, b = core.load_yaml(core.CONFIG / "datasets.yaml")["vaccine_coverage"]["indicators"]
+    with pytest.raises(SchemaChange):
+        C.parse(_cov(b, [("180", 2024, 60, "COUNTRY")]), a)
+
+
+def test_a_failed_coverage_download_keeps_the_last_good_files(tmp_path, monkeypatch):
+    from uo import build as B, coverage as C
+    monkeypatch.setattr(core, "STATE", tmp_path)
+    monkeypatch.setattr(B, "STATE", tmp_path)
+    issues = []
+    monkeypatch.setattr(B, "_issue_for_failure", lambda *a: issues.append(a[0]))
+    ds = core.load_yaml(core.CONFIG / "datasets.yaml")["vaccine_coverage"]
+    by_id = {i["id"]: i for i in ds["indicators"]}
+    good = lambda url: (_cov(by_id[url.split("/")[-1].split("_")[0]], [(f"{n:03d}", 2024, 60, "COUNTRY") for n in range(1, 191)]), {})  # noqa: E731
+    real = C.fetch
+    monkeypatch.setattr(C, "fetch", lambda d, r: real(d, r, good))
+    codes = {f"{n:03d}": "COD" if n == 180 else f"X{n}" for n in range(1, 191)}
+    status, reg, now = {}, core.load_registry(), dt.datetime(2026, 12, 31, tzinfo=dt.timezone.utc)
+    first = B.build_coverage(reg, codes, False, now, status, {}, print)
+    assert first["places"]["COD"]["dtp3"]["values"] == [60] and not issues
+
+    def broken(d, r):
+        raise SchemaChange("changed")
+    monkeypatch.setattr(C, "fetch", broken)
+    B.build_coverage(reg, codes, False, now + dt.timedelta(days=5), status, {}, print)
+    assert not issues                                                                       # asked once a month, not at every run
+    later = B.build_coverage(reg, codes, False, now + dt.timedelta(days=31), status, {}, print)
+    assert later["places"] == first["places"] and issues == [ds["id"]] and status[ds["id"]]["state"] == "quarantined"
+    issues.clear()
+    assert B.build_coverage(reg, {"180": "COD"}, True, now, status, {}, print) is None and issues == [ds["id"]]   # codes that no longer match are reported

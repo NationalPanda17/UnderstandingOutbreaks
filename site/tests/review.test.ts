@@ -320,3 +320,17 @@ it('never plots a pending numeric candidate as a checked observation', () => {
   expect(marks[0].getAttribute('aria-label')).not.toContain('987');
   expect(marks[1].getAttribute('aria-label')).toContain('123');
 });
+
+describe('vaccination coverage', () => {
+  it('shows a gap and a reason where WHO gives 0, never 0%', async () => {
+    const { CoverageCard, yearRanges } = await import('../src/components/Coverage');
+    expect(yearRanges([2000, 2001, 2002, 2003, 2008])).toBe('2000–2003, 2008');
+    const ind = (key: string) => ({ key, url: 'https://data.who.int/' + key, file_url: 'https://example.org', file_modified: 'Tue, 15 Jul 2025 12:47:06 GMT' });
+    const f = { years: [2022, 2023, 2024], checked_at: null, source_ids: ['who_immunization_coverage'], snapshot_id: 's', indicators: [ind('dtp3'), ind('mcv2')],
+      places: { COD: { dtp3: { values: [65, 60, 65], zero_years: [] }, mcv2: { values: [null, null, null], zero_years: [2022, 2023, 2024] } } } };
+    const el = draw(h(CoverageCard, { f, iso3: 'COD', name: 'DR Congo', snapshot: 's' }));
+    expect(el.textContent).toContain('65%'); expect(el.textContent).toContain('no figure is shown for 2022–2024'); expect(el.textContent).toContain('Jul 15, 2025');
+    expect(el.textContent).not.toMatch(/(^|[^0-9])0%/);
+    expect(draw(h(CoverageCard, { f, iso3: 'FRA', name: 'France', snapshot: 's' })).textContent).toBe('');
+  });
+});

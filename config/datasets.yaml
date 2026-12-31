@@ -418,6 +418,18 @@ linked_reports:
   page_size: 1000
   max_pages: 6
 
+# WHO/UNICEF estimates of national vaccination coverage, shown on country pages (pipeline/uo/coverage.py). data.who.int is the
+# only WHO address that offers them under CC BY 4.0. Its file is older than WHO's immunization database, whose terms are stricter.
+vaccine_coverage:
+  id: who_vaccine_coverage
+  source_id: who_immunization_coverage
+  raw_ext: csv
+  url: "https://srhdpeuwpubsa.blob.core.windows.net/whdh/DATADOT/INDICATOR/{id}_ALL_LATEST.csv"
+  expected_min_places: 185
+  indicators:
+    - {key: dtp3, id: F8E084C, source_name: "DTP3 immunization coverage (age 1)", page: "https://data.who.int/indicators/i/48D7D19/F8E084C"}
+    - {key: mcv2, id: BB4567B, source_name: "Measles (MCV2) immunization coverage", page: "https://data.who.int/indicators/i/B17F8BC/BB4567B"}
+
 # Subnational products (first-level regions). Large downloads, refreshed at most every refresh_days; see
 # pipeline/uo/subnational.py for what is and is not done with them.
 subnational:
