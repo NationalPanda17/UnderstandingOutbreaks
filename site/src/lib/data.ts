@@ -31,9 +31,11 @@ export interface Snapshot { id: string; created_at: string; n_value_changes: num
 export interface Manifest { schema_version: string; generated_at: string; snapshot_id: string; snapshots: Snapshot[]; datasets: Record<string, any>; bulk: any; counts: Record<string, number>; endpoints: Record<string, string> }
 export interface Fetch { fetch_id: string; dataset_id: string; source_id: string; url: string; retrieved_at: string; raw_file_hash: string; bytes: number; archive_public: boolean; archive_key: string | null; link_kind: string; http_last_modified?: string | null }
 export interface ChainStep { op: string; method_version: string; params: Record<string, unknown> }
+export const WHO_REGIONS = ['who_afr', 'who_amr', 'who_emr', 'who_eur', 'who_sea', 'who_wpr'] as const;
+export type WhoRegion = typeof WHO_REGIONS[number];
 export interface EventIdx {
   preview?: string;
-  geographic_scope?: 'unknown' | 'single_country' | 'multiple_countries' | 'global';
+  geographic_scope?: 'unknown' | 'single_country' | 'multiple_countries' | 'global' | WhoRegion;
   successors?: string[];
   event_id: string; disease: string; name_in_source: string; countries: string[]; first_report: string; last_report: string; status: string; status_basis: string;
   /** Only figures a person has compared with the notice. `as_of` is the notice's date, `data_as_of` the day the figure is for. */

@@ -216,6 +216,8 @@ flagged up to about 4 in 100 periods, so a single flag means little. "Recent" fl
   person can record the figures in `config/count_reviews.yaml`.
 - **Place in a title** (`title_place` v2): the part after a dash, a comma or "in", however the dash is written, when it
   names every country the title names. A title about returning travellers names no place.
+- **Area when no country is named** (`title_scope` v1): read from the notice titles only: global, multiple countries, or one WHO region (from
+  WHO notices). When titles differ, the widest area counts. Otherwise the site says "place not identified".
 - **Grouping** (`group_by_disease_place_gap` v4): same disease, at least one common country (or neither names one),
   at most 120 days apart. A notice that matches two open groups joins them. A notice about the world or a region, or
   one that lists more than ten countries, never joins an event of named countries. A "multi-country" notice joins only

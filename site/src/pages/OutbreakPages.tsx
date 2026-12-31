@@ -6,7 +6,7 @@ import { bound, countText, eventMeasures, statusKey, statusSentence } from '../l
 /** Outbreak list (all event sources, transparent ranking) and auto-generated outbreak detail pages. */
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { absoluteUrl, href, navigate, reportUrl, setParams } from '../lib/app';
-import { getEvent, getJSON, getOptional, type EventIdx } from '../lib/data';
+import { WHO_REGIONS, getEvent, getJSON, getOptional, type EventIdx } from '../lib/data';
 import { eventAt, whyNoCount } from '../lib/eventAt';
 import { citeText, copyText, exportBundle } from '../lib/exporters';
 import { date, num, periodLabel, snapLabel, t } from '../lib/i18n';
@@ -53,7 +53,7 @@ export function Outbreaks() {
       <FeedLink kind="all" />
       <div class="tools" role="group" aria-label={t('overview.filters')}>
         <label>{t('filter.disease')} <select value={fd} onChange={(e) => setParams({ d: (e.target as HTMLSelectElement).value || null })}><option value="">{t('filter.any')}</option>{diseases.map((d) => <option key={d} value={d}>{diseaseName(core, d)}</option>)}</select></label>
-        <label>{t('filter.place')} <select value={fc} onChange={(e) => setParams({ c: (e.target as HTMLSelectElement).value || null })}><option value="">{t('filter.any')}</option><option value="unknown">{t('event.multiCountry')}</option><option value="global">{t('event.global')}</option><option value="multiple_countries">{t('event.multiple')}</option>{countries.map((c) => <option key={c} value={c}>{placeName(core, c)}</option>)}</select></label>
+        <label>{t('filter.place')} <select value={fc} onChange={(e) => setParams({ c: (e.target as HTMLSelectElement).value || null })}><option value="">{t('filter.any')}</option><option value="unknown">{t('event.multiCountry')}</option><option value="global">{t('event.global')}</option><option value="multiple_countries">{t('event.multiple')}</option>{WHO_REGIONS.filter((r) => r === fc || idx.data?.events.some((x) => x.geographic_scope === r)).map((r) => <option key={r} value={r}>{t('event.' + r)}</option>)}{countries.map((c) => <option key={c} value={c}>{placeName(core, c)}</option>)}</select></label>
         <label>{t('filter.sort')} <select value={sort} onChange={(e) => setParams({ sort: (e.target as HTMLSelectElement).value })}><option value="rank">{t('sort.rank')}</option><option value="recent">{t('sort.recent')}</option></select></label>
         <label><input type="checkbox" checked={!only} onChange={(e) => setParams({ all: (e.target as HTMLInputElement).checked ? '1' : null })} /> {t('outbreaks.includeOld')}</label>
         {analyst && <>

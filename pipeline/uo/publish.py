@@ -724,6 +724,7 @@ def publish_all(ctx: Context, log) -> dict:
         write_json(out / "events" / f"{e['event_id']}.json", e)
         latest = e["reports"][-1]
         idx.append({"event_id": e["event_id"], "disease": e["disease"], "name_in_source": e["name_in_source"], "countries": e["countries"],
+                    **({"geographic_scope": e["geographic_scope"]} if e.get("geographic_scope") else {}),
                     "first_report": e["first_report"], "last_report": e["last_report"], "status": e["status"], "status_basis": e["status_basis"],
                     "cases": e["cases"], "deaths": e["deaths"], "n_reports": len(e["reports"]), "source_ids": e["source_ids"],
                     "rank": e["rank"], "latest_title": latest["title"], "latest_url": latest["url"], "quality_flags": e["quality_flags"],

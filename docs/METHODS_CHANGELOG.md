@@ -3,6 +3,13 @@
 Versioned log of method changes. Each entry starts with `## YYYY-MM-DD — title`. Method versions appear in every trace
 panel and export, so a change here must come with a version bump in the code.
 
+## 2026-12-31 — The area stated in a notice's title
+<!-- type: methodology -->
+
+`title_scope` v1 (new). An outbreak whose notices name no country was headed "geographic scope unknown", even when the title gave an area. It now shows
+what the titles state: global, multiple countries, or a WHO region, such as "WHO African Region". When titles differ, the widest area counts.
+Where no title gives an area, the site says "place not identified". No country, count or map position is added. No figure changed.
+
 ## 2026-12-31 — One marker per place, and plain figures
 <!-- type: methodology -->
 

@@ -40,6 +40,14 @@ MULTI_TITLE_RX = re.compile(r"\bmulti[- ]?(?:country|countries|locations?)\b", r
 # A traveller's country of return is not where the outbreak is.
 TRAVEL_TITLE_RX = re.compile(r"\b(?:travel(?:l?ers?|l?ed|l?ing)?|return(?:ing|ed)|imported|acquired in|ex-(?=\w))", re.I)
 PLACE_METHOD = {"name": "title_place", "version": "2"}
+# What the titles say about the area when no notice of the event names a country. Nothing is inferred from the text.
+SCOPE_METHOD = {"name": "title_scope", "version": "1"}
+GLOBAL_TITLE_RX = re.compile(r"[-–—]\s*global(?:\s+(?:situation|update|overview))?\s*$|^level \d\s*[-–—]\s*global\b|\bworldwide overview\b", re.I)
+MULTI_TITLE_RX = re.compile(r"\bmulti-?\s?country\b|[-–—]\s*(?:Europe|East, West,? and Central Africa)\s*$", re.I)
+WHO_REGION_TITLE_RX = {
+    "who_afr": re.compile(r"\bAfrican Region\b", re.I), "who_amr": re.compile(r"\bRegion of the Americas\b", re.I),
+    "who_emr": re.compile(r"\bEastern Mediterranean Region\b", re.I), "who_eur": re.compile(r"\bEuropean Region\b", re.I),
+    "who_sea": re.compile(r"\bSouth-?\s?East Asia Region\b", re.I), "who_wpr": re.compile(r"\bWestern Pacific Region\b", re.I)}
 GEOCODE_METHOD = {"name": "gazetteer_match", "version": "4"}
 SUMMARY_METHOD = {"name": "template_summary", "version": "1"}
 COUNT_METHOD = {"name": "regex_count_extraction", "version": "2"}
@@ -1264,14 +1272,14 @@ def build_event(eid: str, g: dict, today: dt.date) -> dict:
         qf.append("counts-not-shown-as-headline")
     ev = {
         "event_id": eid, "disease": g["disease"], "name_in_source": g["name_in_source"], "pathogen": None,
-        "countries": g["countries"], "locations": locs, "first_report": g["first_report"], "last_report": g["last_report"],
+        "countries": g["countries"], **({} if g["countries"] else {"geographic_scope": title_scope(reps)}), "locations": locs, "first_report": g["first_report"], "last_report": g["last_report"],
         "event_start_date": None, "status": status, "status_basis": basis, "status_quote": quote if status == stated else None,
         "days_since_last_report": days, "countries_over": over, "what": what_happened(reps),
         "cases": checked.get("cases"), "deaths": checked.get("deaths"), "counts_withheld": withheld,
         "counts_suppressed": suppressed,
         "country_counts": {c: country_counts[c] for c in dict.fromkeys([*g["countries"], *country_counts]) if c in country_counts},
         "source_ids": sorted({r["source_id"] for r in reps}), "quality_flags": qf, "origin_type": "site-derived",
-        "methods": {"grouping": GROUP_METHOD, "place": PLACE_METHOD, "status": STATUS_METHOD, "geocoding": GEOCODE_METHOD, "summary": SUMMARY_METHOD, "counts": COUNT_METHOD,
+        "methods": {"grouping": GROUP_METHOD, "place": PLACE_METHOD, "scope": SCOPE_METHOD, "status": STATUS_METHOD, "geocoding": GEOCODE_METHOD, "summary": SUMMARY_METHOD, "counts": COUNT_METHOD,
                     "country_counts": COUNTRY_COUNT_METHOD, "review": REVIEW_METHOD, "what": WHAT_METHOD},
         "reports": [{k: _checked_only(r, k) if k in ("counts", "country_counts") else r[k] for k in ("report_id", "source_id", "dataset_id", "title", "url", "published", "last_modified",
                                        "fetch_id", "raw_record_ref", "countries", "broad", "counts", "country_counts", "status_stated", "status_quote",
@@ -1311,6 +1319,17 @@ def validate_events(reports: list[dict], prev_count: int) -> list[str]:
     if prev_count and len(reports) < 0.7 * prev_count:
         problems.append(f"report count fell from {prev_count} to {len(reports)}")
     return problems
+
+
+def title_scope(reps: list[dict]) -> str:
+    """The widest area that the titles state: global, multiple_countries, one WHO region (WHO notices only), or unknown."""
+    titles = [r["title"].strip() for r in reps]
+    if any(GLOBAL_TITLE_RX.search(t) for t in titles):
+        return "global"
+    regions = {k for r in reps if r["source_id"] == "who_don" for k, rx in WHO_REGION_TITLE_RX.items() if rx.search(r["title"])}
+    if len(regions) > 1 or any(MULTI_TITLE_RX.search(t) for t in titles):
+        return "multiple_countries"
+    return regions.pop() if regions else "unknown"
 
 
 def event_fingerprint(ev: dict) -> dict:

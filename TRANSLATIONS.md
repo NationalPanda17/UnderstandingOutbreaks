@@ -22,10 +22,10 @@ Drop a translated copy of `en.json` into `site/src/i18n/locales/` and add one li
 
 | Locale | Language | Status | Strings | Reviewed | Awaiting review |
 |---|---|---|---|---|---|
-| en | English | source | 2312 | – | – |
-| es | Español | machine-drafted | 2312 | 0 | 2312 |
-| fr | Français | machine-drafted | 2312 | 0 | 2312 |
-| de | Deutsch | machine-drafted | 2312 | 0 | 2312 |
+| en | English | source | 2319 | – | – |
+| es | Español | machine-drafted | 2319 | 0 | 2319 |
+| fr | Français | machine-drafted | 2319 | 0 | 2319 |
+| de | Deutsch | machine-drafted | 2319 | 0 | 2319 |
 
 ## Español (es): strings by review status
 
@@ -41,11 +41,11 @@ Drop a translated copy of `en.json` into `site/src/i18n/locales/` and add one li
 
 ### Event summaries and status wording
 
-33 strings: 0 reviewed, 33 machine-drafted and awaiting review.
+34 strings: 0 reviewed, 34 machine-drafted and awaiting review.
 
 <details><summary>Keys awaiting review</summary>
 
-`status.reported`, `status.ongoing`, `status.declared_over`, `status.no_recent_update`, `status.reported.explain`, `status.ongoing.explain`, `status.declared_over.explain`, `status.no_recent_update.explain`, `statusbasis.source-stated`, `statusbasis.source-published`, `statusbasis.recency-indicator`, `event.automated`, `event.summaryNote`, `event.sum.intro`, `event.sum.cases`, `event.sum.deaths`, `event.sum.noCounts`, `outbreak.statusQuote`, `outbreak.countsNote`, `outbreak.precisionNote`, `status.title`, `status.lead`, `status.summary`, `status.dataset`, `status.state`, `status.checked`, `status.changed`, `status.latest`, `status.cadence`, `status.ok`, `status.quarantined`, `status.note`, `status.source`
+`status.reported`, `status.ongoing`, `status.declared_over`, `status.no_recent_update`, `status.reported.explain`, `status.ongoing.explain`, `status.declared_over.explain`, `status.no_recent_update.explain`, `statusbasis.source-stated`, `statusbasis.source-published`, `statusbasis.recency-indicator`, `event.automated`, `event.summaryNote`, `event.sum.intro`, `event.sum.introWide`, `event.sum.cases`, `event.sum.deaths`, `event.sum.noCounts`, `outbreak.statusQuote`, `outbreak.countsNote`, `outbreak.precisionNote`, `status.title`, `status.lead`, `status.summary`, `status.dataset`, `status.state`, `status.checked`, `status.changed`, `status.latest`, `status.cadence`, `status.ok`, `status.quarantined`, `status.note`, `status.source`
 
 </details>
 
@@ -161,7 +161,7 @@ Drop a translated copy of `en.json` into `site/src/i18n/locales/` and add one li
 
 ### Interface strings (lower priority)
 
-1659 strings: 0 reviewed, 1659 machine-drafted and awaiting review.
+1665 strings: 0 reviewed, 1665 machine-drafted and awaiting review.
 
 Keys awaiting review: all keys in `es.json` not listed in a priority group above.
 
@@ -180,11 +180,11 @@ Keys awaiting review: all keys in `es.json` not listed in a priority group above
 
 ### Event summaries and status wording
 
-33 strings: 0 reviewed, 33 machine-drafted and awaiting review.
+34 strings: 0 reviewed, 34 machine-drafted and awaiting review.
 
 <details><summary>Keys awaiting review</summary>
 
-`status.reported`, `status.ongoing`, `status.declared_over`, `status.no_recent_update`, `status.reported.explain`, `status.ongoing.explain`, `status.declared_over.explain`, `status.no_recent_update.explain`, `statusbasis.source-stated`, `statusbasis.source-published`, `statusbasis.recency-indicator`, `event.automated`, `event.summaryNote`, `event.sum.intro`, `event.sum.cases`, `event.sum.deaths`, `event.sum.noCounts`, `outbreak.statusQuote`, `outbreak.countsNote`, `outbreak.precisionNote`, `status.title`, `status.lead`, `status.summary`, `status.dataset`, `status.state`, `status.checked`, `status.changed`, `status.latest`, `status.cadence`, `status.ok`, `status.quarantined`, `status.note`, `status.source`
+`status.reported`, `status.ongoing`, `status.declared_over`, `status.no_recent_update`, `status.reported.explain`, `status.ongoing.explain`, `status.declared_over.explain`, `status.no_recent_update.explain`, `statusbasis.source-stated`, `statusbasis.source-published`, `statusbasis.recency-indicator`, `event.automated`, `event.summaryNote`, `event.sum.intro`, `event.sum.introWide`, `event.sum.cases`, `event.sum.deaths`, `event.sum.noCounts`, `outbreak.statusQuote`, `outbreak.countsNote`, `outbreak.precisionNote`, `status.title`, `status.lead`, `status.summary`, `status.dataset`, `status.state`, `status.checked`, `status.changed`, `status.latest`, `status.cadence`, `status.ok`, `status.quarantined`, `status.note`, `status.source`
 
 </details>
 
@@ -300,7 +300,7 @@ Keys awaiting review: all keys in `es.json` not listed in a priority group above
 
 ### Interface strings (lower priority)
 
-1659 strings: 0 reviewed, 1659 machine-drafted and awaiting review.
+1665 strings: 0 reviewed, 1665 machine-drafted and awaiting review.
 
 Keys awaiting review: all keys in `fr.json` not listed in a priority group above.
 
@@ -319,11 +319,11 @@ Keys awaiting review: all keys in `fr.json` not listed in a priority group above
 
 ### Event summaries and status wording
 
-33 strings: 0 reviewed, 33 machine-drafted and awaiting review.
+34 strings: 0 reviewed, 34 machine-drafted and awaiting review.
 
 <details><summary>Keys awaiting review</summary>
 
-`status.reported`, `status.ongoing`, `status.declared_over`, `status.no_recent_update`, `status.reported.explain`, `status.ongoing.explain`, `status.declared_over.explain`, `status.no_recent_update.explain`, `statusbasis.source-stated`, `statusbasis.source-published`, `statusbasis.recency-indicator`, `event.automated`, `event.summaryNote`, `event.sum.intro`, `event.sum.cases`, `event.sum.deaths`, `event.sum.noCounts`, `outbreak.statusQuote`, `outbreak.countsNote`, `outbreak.precisionNote`, `status.title`, `status.lead`, `status.summary`, `status.dataset`, `status.state`, `status.checked`, `status.changed`, `status.latest`, `status.cadence`, `status.ok`, `status.quarantined`, `status.note`, `status.source`
+`status.reported`, `status.ongoing`, `status.declared_over`, `status.no_recent_update`, `status.reported.explain`, `status.ongoing.explain`, `status.declared_over.explain`, `status.no_recent_update.explain`, `statusbasis.source-stated`, `statusbasis.source-published`, `statusbasis.recency-indicator`, `event.automated`, `event.summaryNote`, `event.sum.intro`, `event.sum.introWide`, `event.sum.cases`, `event.sum.deaths`, `event.sum.noCounts`, `outbreak.statusQuote`, `outbreak.countsNote`, `outbreak.precisionNote`, `status.title`, `status.lead`, `status.summary`, `status.dataset`, `status.state`, `status.checked`, `status.changed`, `status.latest`, `status.cadence`, `status.ok`, `status.quarantined`, `status.note`, `status.source`
 
 </details>
 
@@ -439,7 +439,7 @@ Keys awaiting review: all keys in `fr.json` not listed in a priority group above
 
 ### Interface strings (lower priority)
 
-1659 strings: 0 reviewed, 1659 machine-drafted and awaiting review.
+1665 strings: 0 reviewed, 1665 machine-drafted and awaiting review.
 
 Keys awaiting review: all keys in `de.json` not listed in a priority group above.
 

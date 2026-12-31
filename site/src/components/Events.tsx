@@ -1,7 +1,7 @@
 import { bound, countText } from '../lib/counts';
 /** Shared pieces for event-based outbreaks: provenance, neutral status labels, automated summaries with marked quotes. */
 import { href } from '../lib/app';
-import type { Core, EventIdx } from '../lib/data';
+import { WHO_REGIONS, type Core, type EventIdx } from '../lib/data';
 import { date, num, t } from '../lib/i18n';
 import type { Prov } from '../lib/prov';
 import { placeName } from '../lib/series';
@@ -36,7 +36,7 @@ export function eventPlaces(core: Core, e: EventIdx): string {
   const going = ongoingIn(e);
   if (going.length) return going.map((c) => placeName(core, c)).join(', ');
   if (e.geographic_scope === 'global') return t('event.global');
-  if (!e.countries.length) return t(e.geographic_scope === 'multiple_countries' ? 'event.multiple' : 'event.multiCountry');
+  if (!e.countries.length) return t(e.geographic_scope === 'multiple_countries' ? 'event.multiple' : WHO_REGIONS.includes(e.geographic_scope as any) ? 'event.' + e.geographic_scope : 'event.multiCountry');
   const names = e.countries.map((c) => placeName(core, c));
   return names.length > 4 ? `${names.slice(0, 4).join(', ')} +${names.length - 4}` : names.join(', ');
 }
@@ -135,7 +135,7 @@ export function EventSummary({ e, core }: { e: EventIdx; core: Core }) {
     <div data-testid="event-summary">
       {e.what && <p class="what"><EventWhat e={e} /></p>}
       <p>
-        {t('event.sum.intro', { n: e.n_reports, source: src, disease: diseaseName(core, e.disease), places: eventPlaces(core, e), first: date(e.first_report, 'long'), last: date(e.last_report, 'long') })}{' '}
+        {t(e.countries.length || ongoingIn(e).length ? 'event.sum.intro' : 'event.sum.introWide', { n: e.n_reports, source: src, disease: diseaseName(core, e.disease), places: eventPlaces(core, e), first: date(e.first_report, 'long'), last: date(e.last_report, 'long') })}{' '}
         {e.cases?.quote && e.cases.quote !== e.what?.quote && <>{t('event.sum.cases', { date: date(e.cases.as_of, 'long') })} <q class="quote" lang="en">{e.cases.quote}</q> </>}
         {e.deaths?.quote && e.deaths.quote !== e.cases?.quote && e.deaths.quote !== e.what?.quote && <>{t('event.sum.deaths')} <q class="quote" lang="en">{e.deaths.quote}</q> </>}
         {!e.cases && !e.deaths && <>{t('event.sum.noCounts')} </>}
