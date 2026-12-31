@@ -1,3 +1,4 @@
+import { summaryPeriods } from '../lib/figure';
 /** Country view: time series with incomplete-period shading, source reconciliation, neighbours, recent events. */
 import { useMemo } from 'preact/hooks';
 import { href, setParams } from '../lib/app';
@@ -13,6 +14,7 @@ import { RegionsWeekly } from '../components/RegionsWeekly';
 import { loadReporting, reportingText } from '../components/ReportingHealth';
 import { FeedLink } from '../components/FeedLink';
 import { ContextLinks } from '../components/ContextLinks';
+import { LinkedReports } from '../components/LinkedReports';
 import { EventRow } from '../components/Events';
 import { ErrorBox, Loading, diseaseName, useAsync } from '../components/Layout';
 import { SourceChip, useApp } from '../components/SourceChip';
@@ -26,29 +28,43 @@ function PlaceSummary({ name, disease, iso3, s }: { name: string; disease: strin
   const { core, route } = useApp();
   const rep = useAsync(() => loadReporting(disease), [disease]);
   const meta = core.seriesByKey[s.skey!];
-  const done = s.p.map((p, i) => ((!s.incompleteFrom || p < s.incompleteFrom) && s.v[i] !== null ? i : -1)).filter((i) => i >= 0);
+  const {done,i,win,total,span} = summaryPeriods(s);
   if (!meta || !done.length) return null;
-  const i = done[done.length - 1];
-  const span = s.ptype === 'W' ? 52 : s.ptype === 'M' ? 12 : 1;
-  const win = done.filter((k) => k > i - span);
-  const total = win.reduce((a, k) => a + (s.v[k] as number), 0);
-  const pop = core.places[iso3]?.population ?? null;
+  const archived = !!route.snapshot && route.snapshot !== core.manifest.snapshot_id;
+  const pop = s.population ?? null;
   // laboratory detections are not a count of people ill, so they are never turned into a rate
-  const rate = pop && meta.metric !== 'detections' ? (total / pop) * 100000 : null;
-  const r = rep.data?.places[iso3];
+  const basis = t('rate.fixed', { year: s.populationYear ?? '–' });
+  const rate = pop && !['detections','specimens_processed'].includes(meta.metric) ? (total / pop) * 100000 : null;
+  const r = archived ? null : rep.data?.places[iso3];
   const source = core.sources[meta.source_id]?.short_name ?? meta.source_id;
   // A country that stopped reporting has no "last 52 weeks": its figures end at its own latest report.
   const behind = (r?.periods_behind ?? 0) > 0;
   return (
     <section class="card placesum" data-testid="place-summary" aria-label={t('placesum.aria', { name })}>
       <p class="placesum-line">{t(behind ? 'placesum.sentenceBehind' : 'placesum.sentence', { disease: diseaseName(core, disease), name, value: num(s.v[i]), measure: measureInSentence(meta.metric, meta.case_definition), period: periodInSentence(s.p[i], s.ptype), source })}{' '}
-        <CiteButton inline prov={seriesProv(core, t('place.chartTitle', { disease: diseaseName(core, disease), name }), [{ skey: s.skey!, iso3 }], route.snapshot)} title={t('place.chartTitle', { disease: diseaseName(core, disease), name })}
+        <CiteButton inline rows={() => [{ record_id: s.skey + '.' + iso3 + '@' + s.p[i], iso3, period_start: s.p[i],
+          period_type: s.ptype, value: s.v[i], source_id: meta.source_id, unit: meta.metric,
+          origin_type: meta.origin_type, case_definition: meta.case_definition }]} prov={seriesProv(core, t('place.chartTitle', { disease: diseaseName(core, disease), name }), [{ skey: s.skey!, iso3 }], route.snapshot)} title={t('place.chartTitle', { disease: diseaseName(core, disease), name })}
           statement={t('citep.stmt.place', { place: name, metric: `${diseaseName(core, disease)}, ${measureInSentence(meta.metric, meta.case_definition)}`, value: num(s.v[i]), window: periodLabel(s.p[i], s.ptype) })} /></p>
+      {(span > 1 || rate !== null) && <CiteButton inline title={name + ' · ' + diseaseName(core,disease)}
+        prov={{title:name, origin:'site-derived', snapshotId:route.snapshot ?? core.manifest.snapshot_id,
+          sourceIds:[meta.source_id], asOf:null, series:[{skey:s.skey!, iso3}]}}
+        rows={() => {
+          const id = [s.skey,iso3,s.p[win[0]],s.p[i]].join('/');
+          const common = {iso3, period_start:s.p[win[0]],period_end:s.p[i],period_type:s.ptype,
+            source_id:meta.source_id, case_definition:meta.case_definition, periods_reported:win.length,
+            input_id:s.skey+'.'+iso3};
+          return [
+            ...(span > 1 ? [{...common, record_id:id+'/sum', value:total, unit:meta.metric, calculation_method:'sum_reported'}] : []),
+            ...(rate !== null ? [{...common,record_id:id+'/fixed',value:rate,unit:'per_100000', numerator:total,
+              denominator:pop,population_year:s.populationYear, calculation_method:'fixed_reference_population'}] : [])
+          ];
+        }} />}
       <div class="figures">
         <div><span class="k">{t(behind ? 'placesum.latestReported' : 'placesum.latest')}</span><b>{num(s.v[i])}</b><span class="s">{measureLabel(meta.metric, meta.case_definition)} · {periodLabel(s.p[i], s.ptype)}</span></div>
         {span > 1
-          ? <div><span class="k">{behind ? t('placesum.totalUpTo.' + s.ptype, { period: periodInSentence(s.p[i], s.ptype) }) : t('placesum.total.' + s.ptype)}</span><b>{num(total)}</b><span class="s">{t('placesum.reported', { n: win.length, w: span })}{rate !== null ? ' · ' + t('placesum.per100k', { rate: smart(rate) }) : ''}</span></div>
-          : rate !== null && <div><span class="k">{t('placesum.rate')}</span><b>{smart(rate)}</b><span class="s">{periodLabel(s.p[i], s.ptype)}</span></div>}
+          ? <div><span class="k">{behind ? t('placesum.totalUpTo.' + s.ptype, { period: periodInSentence(s.p[i], s.ptype) }) : t('placesum.total.' + s.ptype)}</span><b>{num(total)}</b><span class="s">{t('placesum.reported', { n: win.length, w: span })}{rate !== null ? ' · ' + t('placesum.per100k', { rate: smart(rate) }) + ' · ' + basis : ''}</span></div>
+          : rate !== null && <div><span class="k">{t('placesum.rate')}</span><b>{num(rate, { maximumFractionDigits: 3 })}</b><span class="s">{basis}</span><span class="s">{periodLabel(s.p[i], s.ptype)}</span></div>}
         {r && <div><span class="k">{t('health.title')}</span><b class="words">{r.periods_behind === 0 ? t('placesum.upToDate') : t('placesum.behind.' + rep.data!.period_type, { n: r.periods_behind })}</b><span class="s">{t('health.present', { pct: Math.round(r.completeness * 100), n: r.expected })}{rep.data!.typical_lag_periods ? <span class="cap">{t('health.lag.' + rep.data!.period_type, { n: rep.data!.typical_lag_periods })}</span> : null}</span></div>}
       </div>
       {(() => {
@@ -128,7 +144,7 @@ export function Place({ iso3 }: { iso3: string }) {
   return (
     <>
       <div class="row"><h1>{name}</h1><WatchButton item={{ kind: 'place', iso3, disease: disease ?? undefined }} /></div>
-      <p class="lead">{t('place.lead', { name })}{place.population ? ' ' + t('place.population', { n: num(place.population), year: place.population_year ?? '' }) : ''}</p>
+      <p class="lead">{t('place.lead', { name })}{!old && place.population ? ' ' + t('place.population', { n: num(place.population), year: place.population_year ?? '' }) : ''}</p>
       {all.loading && <Loading />}
       {asked && !all.loading && (
         <section class="card" data-testid="asked-disease">
@@ -188,8 +204,8 @@ export function Place({ iso3 }: { iso3: string }) {
               yLabel={t('metric.cases')} means={t('recent.means')} embed={{ kind: 'chart', params: { d: disease, c: iso3, s: recentKey } }} />
           )}
           {recentKey && disease === 'cholera' && <div class="notice" role="note">{t('recent.awdNote')}</div>}
-          <RegionsWeekly disease={disease} iso3={iso3} />
-          <Regions disease={disease} iso3={iso3} />
+          {!old && <RegionsWeekly disease={disease} iso3={iso3} />}
+          {!old && <Regions disease={disease} iso3={iso3} />}
 
           {(myFlags.length > 0 || analyst) && (
             <section class="card" id="place-flags">
@@ -199,7 +215,7 @@ export function Place({ iso3 }: { iso3: string }) {
               {!analyst && myFlags.length > 0 && <p class="small" data-flag>{t('flags.text', { method: 'rolling_baseline_c2' })} {t('flags.count', { n: myFlags.length })}</p>}
               {analyst && allFlagRows.length > 0 && (
                 <div class="tablewrap" tabIndex={0}><table class="data">
-                  <thead><tr><th>{t('table.period')}</th><th class="n">{t('table.value')}</th><th class="n">{t('flags.baselineMean')}</th><th class="n">{t('flags.threshold')}</th><th>{t('flags.baselineWindow')}</th><th>{t('flags.status')}</th></tr></thead>
+                  <thead><tr><th scope="col">{t('table.period')}</th><th scope="col" class="n">{t('table.value')}</th><th scope="col" class="n">{t('flags.baselineMean')}</th><th scope="col" class="n">{t('flags.threshold')}</th><th scope="col">{t('flags.baselineWindow')}</th><th scope="col">{t('flags.status')}</th></tr></thead>
                   <tbody>{allFlagRows.slice().reverse().map((f) => <tr key={f.period} data-flag><th scope="row">{periodLabel(f.period, model.defMeta.period_type)}</th><td class="n">{num(f.value)}</td><td class="n">{num(f.baseline_mean)}</td><td class="n">{num(f.threshold)}</td><td>{date(f.baseline_periods[0])} – {date(f.baseline_periods[1])}</td><td>{t('flagstatus.' + f.status)}{f.seasonal && <div class="muted small">{t('flags.seasonal', { years: f.seasonal.years_used, threshold: num(f.seasonal.threshold) })}</div>}</td></tr>)}</tbody>
                 </table></div>
               )}
@@ -215,7 +231,7 @@ export function Place({ iso3 }: { iso3: string }) {
                 means={disagreements.length ? t('reconcile.disagree', { n: disagreements.length }) : t('reconcile.agree')} tours={['definitions']} />
               {analyst && disagreements.length > 0 && (
                 <details class="more"><summary>{t('reconcile.details', { n: disagreements.length })}</summary>
-                  <div class="tablewrap" tabIndex={0}><table class="data"><thead><tr><th>{t('table.period')}</th><th>{t('table.sources')}</th><th class="n">{t('table.values')}</th></tr></thead>
+                  <div class="tablewrap" tabIndex={0}><table class="data"><thead><tr><th scope="col">{t('table.period')}</th><th scope="col">{t('table.sources')}</th><th scope="col" class="n">{t('table.values')}</th></tr></thead>
                     <tbody>{disagreements.slice(-60).reverse().map((r: any) => <tr key={r.period + r.metric}><th scope="row">{periodLabel(r.period, r.period_type)} · {t('metric.' + r.metric)}</th><td>{r.datasets.map((x: string) => core.sources[core.manifest.datasets[x]?.source_id]?.short_name ?? x).join(' / ')}</td><td class="n">{r.values.map((v: number) => num(v)).join(' / ')}</td></tr>)}</tbody></table></div>
                 </details>
               )}
@@ -227,8 +243,13 @@ export function Place({ iso3 }: { iso3: string }) {
               <h2>{t('revisions.title')}</h2>
               <p class="sub">{t('pin.vintage')}</p>
               {revised.length === 0 ? <p class="muted small">{t('revisions.none', { n: core.manifest.snapshots.length })} {t('revisions.began', { date: date(core.manifest.snapshots[0]?.created_at, 'long') })}</p> : (
-                <div class="tablewrap" tabIndex={0}><table class="data"><thead><tr><th>{t('table.period')}</th><th>{t('table.series')}</th><th>{t('revisions.history')}</th></tr></thead>
-                  <tbody>{revised.slice(-80).reverse().map((r) => <tr key={r.skey + r.period}><th scope="row">{r.period}</th><td>{seriesLabel(core, core.seriesByKey[r.skey], { withSource: true })}</td><td>{r.h.map(([si, v]) => `${revs.data!.snapshots[si]?.slice(0, 8)}: ${v === null ? t('revisions.removed') : num(v)}`).join(' → ')}</td></tr>)}</tbody></table></div>
+                <div class="tablewrap" tabIndex={0}><table class="data"><thead><tr><th scope="col">{t('table.period')}</th><th scope="col">{t('table.series')}</th><th scope="col">{t('revisions.history')}</th></tr></thead>
+                  <tbody>{revised.slice(-80).reverse().map((r) => <tr key={r.skey + r.period}><th scope="row">{r.period}</th><td>{seriesLabel(core, core.seriesByKey[r.skey], { withSource: true })}</td><td>{r.h.map(([si, v],j) => {
+                    const release = revs.data!.snapshots[si];
+                    const query = new URLSearchParams({record:r.skey+'.'+iso3+'@'+r.period,release});
+                    return <span key={si}>{j ? ' → ' : ''}{release?.slice(0,8)}: {v === null ? t('revisions.removed') :
+                      <a href={'/'+route.locale+'/cite?'+query}>{num(v)}</a>}</span>;
+                  })}</td></tr>)}</tbody></table></div>
               )}
               <p class="small"><a href={href(route, 'workbench/diff')}>{t('revisions.diffTool')}</a></p>
             </section>
@@ -257,6 +278,7 @@ export function Place({ iso3 }: { iso3: string }) {
         <ul class="list">{myEvents.slice(0, 10).map((e) => <EventRow key={e.event_id} e={e} />)}</ul>
         {myEvents.length > 10 && <p><a href={href(route, 'outbreaks', { c: iso3 })}>{t('overview.allOutbreaks', { n: myEvents.length })}</a></p>}
       </section>
+      {(asked ?? disease) && <LinkedReports disease={asked ?? disease} places={[iso3]} />}
       <ContextLinks iso3={iso3} disease={disease} />
     </>
   );

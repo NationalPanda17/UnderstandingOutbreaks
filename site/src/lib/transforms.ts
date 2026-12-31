@@ -16,12 +16,12 @@ export interface TransformState {
 }
 export const NO_TRANSFORMS: TransformState = { perCapita: false, rolling: 0, cumulative: false, rebase: false, align: false, log: false, excludeIncomplete: false };
 
-export interface SeriesData { id: string; label: string; p: string[]; v: (number | null)[]; ptype: PType; population?: number | null; incompleteFrom?: string; simulated?: boolean; userSupplied?: boolean; color?: string; dashed?: boolean; skey?: string; iso3?: string;
+export interface SeriesData { id: string; label: string; p: string[]; v: (number | null)[]; ptype: PType; population?: number | null; fixedRate?: boolean; populationYear?: number | null; populationSnapshot?: string; incompleteFrom?: string; simulated?: boolean; userSupplied?: boolean; color?: string; dashed?: boolean; skey?: string; iso3?: string;
   /** How many places are behind each value (world totals). */ n?: number[];
   /** On an axis of weeks or months of a year: the first one that is likely incomplete. */ incompleteAt?: number }
 
 export function perCapita(v: (number | null)[], population: number | null | undefined): (number | null)[] {
-  if (!population) return v.map(() => null);
+  if (!population || population <= 0 || !Number.isFinite(population)) return v.map(() => null);
   return v.map((x) => (x === null ? null : (x / population) * 1e5));
 }
 

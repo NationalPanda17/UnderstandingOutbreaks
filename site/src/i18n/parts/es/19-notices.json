@@ -1,0 +1,6 @@
+{
+  "cstatus.undated": "Se notificó un período de espera. Resultado actual sin verificar.",
+  "cstatus.milestone": "Fecha condicional",
+  "cstatus.last": "Último aviso",
+  "event.methodUnknown": "Método de agrupación de esta versión no disponible."
+}

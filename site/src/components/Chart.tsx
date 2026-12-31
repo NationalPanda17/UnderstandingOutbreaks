@@ -1,3 +1,4 @@
+import { chartNumber } from '../lib/rates';
 /** Lightweight SVG line chart. All styling is inline so the SVG exports cleanly.
  *
  * Honest-uncertainty rules built in: missing periods are gaps (never zero), the "likely incomplete" region is
@@ -281,7 +282,7 @@ export function Chart(props: ChartProps) {
         <div class="tip" role="status" aria-live="polite" style={{ left: `${Math.min(70, Math.max(2, (sx(hx) / W) * 100))}%`, top: '4px' }}>
           <b>{xText}</b>
           {tipRows.map((r) => (
-            <div key={r.d.s.id}><span style={{ color: r.d.color }}>●</span> {r.d.s.label}: <b>{r.v === null ? t('chart.noData') : smart(r.v)}</b>{r.n !== undefined && r.v !== null && <> ({t('chart.nCountries', { n: r.n })})</>}{r.inc && <> <span class="badge inc">{t('chart.incompleteShort')}</span></>}</div>
+            <div key={r.d.s.id}><span style={{ color: r.d.color }}>●</span> {r.d.s.label}: <b>{r.v === null ? t('chart.noData') : chartNumber(r.d.s,r.v)}</b>{r.n !== undefined && r.v !== null && <> ({t('chart.nCountries', { n: r.n })})</>}{r.inc && <> <span class="badge inc">{t('chart.incompleteShort')}</span></>}</div>
           ))}
         </div>
       )}

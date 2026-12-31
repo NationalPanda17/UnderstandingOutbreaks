@@ -1,0 +1,16 @@
+{
+  "coverage.title": "Länderabdeckung der gesamten Ausgabe",
+  "coverage.rule": "Die Karte zeigt Länder aus räumlich begrenzten Meldungen oder Ortsangaben im Text. Statusprüfungen allein erzeugen keinen Punkt. Der Explorer behält Landesmittelpunkte neben genaueren Näherungen bei. Der Gesamtexport lässt solche doppelten Mittelpunkte weg. Punkte belegen weder Exposition noch Grenzen einer Gesundheitszone.",
+  "coverage.save": "Abdeckung herunterladen (JSON)",
+  "coverage.place": "Land",
+  "coverage.ruleLabel": "Kartenauswahl",
+  "coverage.mapped": "In der Meldung oder im Text verortet",
+  "coverage.statusOnly": "Nur Statusbeleg, daher ohne Kartenpunkt.",
+  "figure.json": "Zitat als JSON kopieren",
+  "figure.failed": "Kopieren fehlgeschlagen. Text unten markieren und kopieren.",
+  "figure.unavailable": "Diese Beobachtung oder Version ist nicht verfügbar.",
+  "figure.reason": "Änderungsgrund unbekannt",
+  "figure.archive": "Historische Metadaten fehlen. Nur der Wert wurde rekonstruiert.",
+  "figure.label": "Zu zitierende Beobachtung",
+  "figure.save": "Zitat speichern (JSON)"
+}

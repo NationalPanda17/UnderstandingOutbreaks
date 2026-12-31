@@ -1,0 +1,16 @@
+{
+  "coverage.title": "Cobertura por país de toda la versión",
+  "coverage.rule": "El mapa usa países de avisos de alcance limitado o de lugares identificados en el texto. El estado por sí solo no añade puntos. El explorador conserva centros de países junto a ubicaciones aproximadas más detalladas. La descarga masiva omite centros redundantes. Los puntos no demuestran exposición ni límites sanitarios.",
+  "coverage.save": "Descargar cobertura (JSON)",
+  "coverage.place": "País",
+  "coverage.ruleLabel": "Selección del mapa",
+  "coverage.mapped": "En un aviso o localizado en el texto",
+  "coverage.statusOnly": "Fuera del mapa. Solo hay datos de estado.",
+  "figure.json": "Copiar cita JSON",
+  "figure.failed": "No se pudo copiar. Seleccione y copie el texto de abajo.",
+  "figure.unavailable": "Observación o versión no disponible.",
+  "figure.reason": "Motivo de revisión desconocido",
+  "figure.archive": "Sin metadatos históricos. Solo se reconstruyó el valor.",
+  "figure.label": "Observación para citar",
+  "figure.save": "Guardar cita (JSON)"
+}

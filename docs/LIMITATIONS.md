@@ -55,8 +55,7 @@
   process. It must not be added to the sandbox.
 - **Endemic burden layers** (malaria, tuberculosis, HIV) as a separate layer type with their own sources.
 - **Alerts or subscriptions** (RSS, email): not built, by decision. Signal flags are labels on pages.
-- Further event sources once licenses and formats allow (ECDC CDTR as a linked-report feed; ReliefWeb with a
-  registered app name).
+- Further event sources once licenses and formats allow (ECDC CDTR as a linked-report feed).
 - WHO FluID syndromic series; sub-national sources where openly licensed.
 - Verified contact matrices; a formal accessibility audit; human translation review.
 

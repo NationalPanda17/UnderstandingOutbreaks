@@ -443,3 +443,60 @@ Keys awaiting review: all keys in `fr.json` not listed in a priority group above
 
 Keys awaiting review: all keys in `de.json` not listed in a priority group above.
 
+
+## Local release review for 20261226T170402Z
+
+The following keys changed or were added across English, Spanish, French and German. All remain pending review for wording, scientific meaning and accessibility.
+
+- `briefing.copyFailed`
+- `briefing.mover`
+- `briefing.movers`
+- `briefing.reason.newly_complete`
+- `briefing.reason.newly_published`
+- `briefing.reason.revised`
+- `briefing.reason.unknown`
+- `briefing.release`
+- `count.approximate`
+- `count.maximum`
+- `count.minimum`
+- `count.unknown`
+- `coverage.mapped`
+- `coverage.place`
+- `coverage.rule`
+- `coverage.ruleLabel`
+- `coverage.save`
+- `coverage.statusOnly`
+- `coverage.title`
+- `cstatus.countdown`
+- `cstatus.last`
+- `cstatus.milestone`
+- `cstatus.undated`
+- `cstatus.unverified`
+- `disease.positivity`
+- `event.global`
+- `event.methodUnknown`
+- `event.multiCountry`
+- `event.multiple`
+- `event.related`
+- `event.successors`
+- `figure.archive`
+- `figure.failed`
+- `figure.json`
+- `figure.label`
+- `figure.reason`
+- `figure.save`
+- `figure.unavailable`
+- `methodology.normalization.p2`
+- `rate.fixed`
+- `rate.unavailable`
+- `researchers.eventCounts`
+- `researchers.eventLocations`
+- `researchers.events`
+- `researchers.eventsHow`
+- `researchers.eventsOld`
+- `researchers.examples`
+- `researchers.flags`
+- `researchers.geo`
+- `researchers.rev`
+- `researchers.ts`
+- `whosays.none`

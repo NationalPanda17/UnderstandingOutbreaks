@@ -204,7 +204,7 @@ function Teach({ worksheet }: { worksheet?: string }) {
         <p class="notice sim">{t('sim.banner')}</p>
         <p>{t(`scenario.${sc.id}.setup`)}</p>
         <ol>{[1, 2, 3, 4].map((i) => <li key={i} style={{ marginBottom: '2.4rem' }}>{t(`scenario.${sc.id}.q${i}`)}</li>)}</ol>
-        <table class="data"><thead><tr><th>{t('teach.run')}</th><th>{t('teach.changed')}</th><th>{t('read.peak')}</th><th>{t('read.final')}</th></tr></thead><tbody>{[1, 2, 3, 4].map((i) => <tr key={i}><td style={{ height: '2.2rem' }}>{i}</td><td /><td /><td /></tr>)}</tbody></table>
+        <table class="data"><thead><tr><th scope="col">{t('teach.run')}</th><th scope="col">{t('teach.changed')}</th><th scope="col">{t('read.peak')}</th><th scope="col">{t('read.final')}</th></tr></thead><tbody>{[1, 2, 3, 4].map((i) => <tr key={i}><td style={{ height: '2.2rem' }}>{i}</td><td /><td /><td /></tr>)}</tbody></table>
         <p class="small">{t('teach.link')}: {url(sc.options)}</p>
         <div class="btnrow"><button type="button" class="btn primary" onClick={() => window.print()}>{t('teach.print')}</button></div>
       </article>

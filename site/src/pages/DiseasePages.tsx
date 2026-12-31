@@ -1,3 +1,4 @@
+import { overviewRow } from '../lib/figure';
 /** Disease list and disease detail. Event-only diseases get the same page with no time-series section. */
 import { href } from '../lib/app';
 import { getJSON, getOptional, type EventIdx, type Overview as Ov, type PType } from '../lib/data';
@@ -9,6 +10,7 @@ import { CiteButton, globalStatement } from '../components/Cite';
 import { FeedLink } from '../components/FeedLink';
 import { loadReporting, reportingShort } from '../components/ReportingHealth';
 import { ContextLinks } from '../components/ContextLinks';
+import { LinkedReports } from '../components/LinkedReports';
 import { EventRow } from '../components/Events';
 import { RecentReports } from '../components/Recent';
 import { CountrySpread } from '../components/RegionsWeekly';
@@ -80,14 +82,17 @@ function PastYears({ o, measure }: { o: Ov; measure: string }) {
 /** Diseases that countries count in too many different ways for a ranking to mean anything. */
 const BY_NAME = new Set(['dengue']);
 /** The places a table lists: the highest values, without places with fewer than 20 cases (a handful of cases in a small
- *  population makes a high rate by chance), which are named apart. Percentages are left as they are. */
+ *  population makes a high rate by chance), which are named apart. For a share of samples it is the number tested that
+ *  counts: places with fewer than 100 (`few_samples`, the same mark that hatches them on the map) are named apart. */
 export function rankedPlaces(o: Pick<Ov, 'latest' | 'map_metric' | 'disease'>, nameOf: (iso3: string) => string, limit = 15) {
-  const all = Object.entries(o.latest).filter(([, r]) => r.metric_value !== null);
-  const few = (r: Ov['latest'][string]) => o.map_metric !== 'percent_positive' && (r.value ?? 0) < 20;
+  const all = Object.entries(o.latest).filter(([, r]) => r.metric_value !== null && (o.map_metric !== 'percent_positive'
+    || (r.n_periods * 2 >= (r.window_periods ?? 4) && (r.specimens ?? 0) >= 50 && r.detections_paired != null)));
+  const share = o.map_metric === 'percent_positive';
+  const few = (r: Ov['latest'][string]) => (share ? !!r.few_samples || (r.specimens ?? 0) < 100 : (r.value ?? 0) < 20);
   const big = all.filter(([, r]) => !few(r));
   const byName = BY_NAME.has(o.disease);
-  big.sort((a, b) => (byName ? nameOf(a[0]).localeCompare(nameOf(b[0])) : (b[1].metric_value as number) - (a[1].metric_value as number)));
-  return { top: byName ? big : big.slice(0, limit), small: all.filter(([, r]) => few(r) && (r.value ?? 0) > 0).map(([k]) => k).sort((a, b) => nameOf(a).localeCompare(nameOf(b))) };
+  big.sort((a, b) => (byName ? nameOf(a[0]).localeCompare(nameOf(b[0])) : (b[1].metric_value as number) - (a[1].metric_value as number) || a[0].localeCompare(b[0])));
+  return { top: byName ? big : big.slice(0, limit), small: all.filter(([, r]) => few(r) && (share || (r.value ?? 0) > 0)).map(([k]) => k).sort((a, b) => nameOf(a).localeCompare(nameOf(b))) };
 }
 
 export function DiseasePage({ id }: { id: string }) {
@@ -125,11 +130,13 @@ export function DiseasePage({ id }: { id: string }) {
         <>
           {panelSeries && <p class="small"><label><input type="checkbox" checked={panelOn} onChange={(e) => setPanelOn((e.target as HTMLInputElement).checked)} data-testid="panel-toggle" /> {t('panel.toggle', { n: panel!.n_panel, pct: Math.round(panel!.min_coverage * 100) })}</label></p>}
           <ChartCard id="disease-global" title={t('disease.globalTitle', { name })} series={[panelOn && panelSeries ? panelSeries : global]}
-            prov={{ title: t('disease.globalTitle', { name }), origin: 'site-derived', sourceIds: [meta.source_id], asOf: meta.retrieved_at?.slice(0, 10) ?? null, snapshotId: route.snapshot ?? o.snapshot_id, series: [{ skey: o.skey }], method: { name: 'sum_reporting_countries', version: '1' }, caseDefinitions: [meta.case_definition] }}
+            prov={{ title: t('disease.globalTitle', { name }), origin: 'site-derived', sourceIds: [meta.source_id], asOf: meta.retrieved_at?.slice(0, 10) ?? null, snapshotId: o.snapshot_id, series: [{ skey: o.skey }], method: { name: 'sum_reporting_countries', version: '1' }, caseDefinitions: [meta.case_definition] }}
             yLabel={t('metric.' + meta.metric)} means={t('disease.globalMeans')} embed={{ kind: 'chart', params: { d: id, global: '1' } }} tours={['epicurve', 'recentlow']} />
           <p class="small muted">{nLatest !== undefined && o.global.n_total ? t('total.nOfNPeriod', { n: nLatest, N: o.global.n_total, period: periodLabel(o.anchor, o.period_type) }) : ''} <AgeBadge period={o.anchor} ptype={o.period_type} /> {panelOn && panel && t('panel.explain', { n: panel.n_panel, pct: Math.round(panel.min_coverage * 100) })}
             {(() => { const i = o.global.p.indexOf(o.anchor); const v = i >= 0 ? o.global.v[i] : null; if (v === null || v === undefined) return null;
-              return <> <CiteButton inline title={t('disease.globalTitle', { name })} prov={{ title: t('disease.globalTitle', { name }), origin: 'site-derived', sourceIds: [meta.source_id], asOf: meta.retrieved_at?.slice(0, 10) ?? null, snapshotId: route.snapshot ?? o.snapshot_id, series: [{ skey: o.skey }], method: { name: 'sum_reporting_countries', version: '1' }, caseDefinitions: [meta.case_definition] }}
+              return <> <CiteButton inline rows={() => [{ record_id: o.skey + '.global@' + o.anchor, scope: 'reporting_countries',
+                period_start: o.anchor, period_type: o.period_type, value: v, reporters: nLatest, unit: meta.metric,
+                source_id: meta.source_id, case_definition: meta.case_definition }]} title={t('disease.globalTitle', { name })} prov={{ title: t('disease.globalTitle', { name }), origin: 'site-derived', sourceIds: [meta.source_id], asOf: meta.retrieved_at?.slice(0, 10) ?? null, snapshotId: o.snapshot_id, series: [{ skey: o.skey }], method: { name: 'sum_reporting_countries', version: '1' }, caseDefinitions: [meta.case_definition] }}
                 statement={globalStatement(name, periodLabel(o.anchor, o.period_type), num(v), `${measureLabel(meta.metric, meta.case_definition)}`, nLatest, o.global.n_total)} /></>; })()}</p>
           {!!o.global.same_places?.length && <ul class="plainlist" data-testid="same-places">{o.global.same_places.map((c) => (
             <li key={c.kind}>{t('same.' + o.period_type, { n: c.n, a: num(c.value), b: num(c.other_value), period: periodInSentence(c.period, o.period_type), other: periodInSentence(c.other, o.period_type) })}{c.share !== undefined && c.other_share !== undefined && <> {t('same.share', { a: Math.round(c.share * 100), b: Math.round(c.other_share * 100), period: periodInSentence(c.period, o.period_type), other: periodInSentence(c.other, o.period_type) })}</>}</li>
@@ -142,13 +149,16 @@ export function DiseasePage({ id }: { id: string }) {
           <CountrySpread disease={id} />
           <section class="card">
             <header><h2>{t(byName ? 'disease.values' : 'disease.top', { metric: mapMetricLabel(core, id, o.method.window_periods, o.period_type) })}</h2>
-              <SourceChip compact prov={{ title: t('disease.top', { metric: mapMetricLabel(core, id, o.method.window_periods, o.period_type) }), origin: 'site-derived', sourceIds: o.source_ids, asOf: meta.retrieved_at?.slice(0, 10) ?? null, snapshotId: route.snapshot ?? o.snapshot_id, series: [{ skey: o.skey }], method: { name: o.method.name, version: o.method.version, params: { window_periods: o.method.window_periods } } }} /></header>
-            <p class="sub">{periodLabel(o.anchor, o.period_type)} · {t(byName ? 'disease.alphabetical' : 'disease.topCaveat')}</p>
+              <SourceChip compact prov={{ title: t('disease.top', { metric: mapMetricLabel(core, id, o.method.window_periods, o.period_type) }), origin: 'site-derived', sourceIds: o.source_ids, asOf: meta.retrieved_at?.slice(0, 10) ?? null, snapshotId: o.snapshot_id, series: [{ skey: o.skey }], method: { name: o.method.name, version: o.method.version, params: { window_periods: o.method.window_periods } } }} /></header>
+            <p class="sub">{periodLabel(o.anchor, o.period_type)} · {t(o.map_metric === 'percent_positive' ? 'disease.positivity' : byName ? 'disease.alphabetical' : 'disease.topCaveat')}</p>
             <div class="tablewrap" tabIndex={0}><table class="data">
-              <thead><tr><th scope="col">{t('table.place')}</th><th scope="col" class="n">{mapMetricLabel(core, id, o.method.window_periods, o.period_type)}</th><th scope="col" class="n">{t('table.count')}</th>{rep.data && <th scope="col" title={t('health.explain')}>{t('health.title')}</th>}</tr></thead>
-              <tbody>{top.map(([k, r]) => <tr key={k}><th scope="row"><a href={href(route, 'place/' + k, { d: id })}>{placeName(core, k)}</a></th><td class="n">{smart(r.metric_value)}</td><td class="n">{num(r.value)}</td>{rep.data && <td class="small" data-testid="reporting-badge">{reportingShort(rep.data, k) ?? '–'}</td>}</tr>)}</tbody>
+              <thead><tr><th scope="col">{t('table.place')}</th><th scope="col" class="n">{mapMetricLabel(core, id, o.method.window_periods, o.period_type)}</th>{o.map_metric === 'percent_positive' ? <><th scope="col" class="n">{t('metric.detections')}</th><th scope="col" class="n">{t('metric.specimens_processed')}</th></> : <th scope="col" class="n">{t('table.count')}</th>}{rep.data && <th scope="col" title={t('health.explain')}>{t('health.title')}</th>}</tr></thead>
+              <tbody>{top.map(([k, r]) => <tr key={k}><th scope="row"><a href={href(route, 'place/' + k, { d: id })}>{placeName(core, k)}</a></th><td class="n">{smart(r.metric_value)}{' '}
+                <CiteButton inline title={name + ' · ' + placeName(core,k)} rows={() => [overviewRow(core,o,k)]}
+                  prov={{title:name, origin:'site-derived', asOf:null, sourceIds:o.source_ids, snapshotId:o.snapshot_id,
+                    series:[{skey:o.skey,iso3:k}],method:o.method}} />{o.map_metric !== 'percent_positive' && <div class="small">{t('rate.fixed', { year: r.population_year ?? (o.snapshot_id === core.manifest.snapshot_id ? core.places[k]?.population_year : null) ?? '–' })}</div>}</td>{o.map_metric === 'percent_positive' ? <><td class="n">{num(r.detections_paired)}</td><td class="n">{num(r.specimens)}</td></> : <td class="n">{num(r.value)}</td>}{rep.data && <td class="small" data-testid="reporting-badge">{reportingShort(rep.data, k) ?? '–'}</td>}</tr>)}</tbody>
             </table></div>
-            {small.length > 0 && <p class="small muted" data-testid="small-counts">{t('disease.small', { places: small.map((k) => placeName(core, k)).join(', ') })}</p>}
+            {small.length > 0 && <p class="small muted" data-testid="small-counts">{t(o.map_metric === 'percent_positive' ? 'disease.smallSamples' : 'disease.small', { places: small.map((k) => placeName(core, k)).join(', ') })}</p>}
             <p class="small"><a href={href(route, '', { d: id })}>{t('disease.seeMap')}</a></p>
           </section>
         </>
@@ -184,6 +194,7 @@ export function DiseasePage({ id }: { id: string }) {
         </dl>
         <p class="small muted">{t('disease.idsNote')}</p>
       </section>
+      <LinkedReports disease={id} />
       <ContextLinks disease={id} />
       {regions.data && Object.keys(regionList).length > 0 && (
         <section class="card">

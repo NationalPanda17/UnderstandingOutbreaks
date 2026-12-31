@@ -1,3 +1,4 @@
+import { overviewRow } from '../lib/figure';
 /** Geospatial view: period-by-period time slider, event markers / clusters / heatmap, optional population-density layer.
  *  Map state, layers, period, mode, language and snapshot are all encoded in the URL. */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -84,7 +85,15 @@ export function MapPage() {
     return out;
   }, [miss, route.locale]);
   const few = useMemo(() => (layer === 'disease' && ov.data?.grid.few ? Object.fromEntries(Object.entries(ov.data.grid.few).filter(([, ix]) => ix.includes(ti)).map(([k]) => [k, true])) : undefined), [layer, ov.data, ti]);
-  const notes = useMemo(() => (few ? Object.fromEntries(Object.keys(few).map((k) => [k, t('flu.fewSamples')])) : undefined), [few, route.locale]);
+  const notes = useMemo(() => {
+    if (layer === 'disease' && ov.data && ov.data.map_metric !== 'percent_positive') {
+      const grid = ov.data.grid;
+      return Object.fromEntries(Object.keys(grid.values).map(k => [k, t('rate.fixed', {
+        year: grid.population_year?.[k] ?? (ov.data!.snapshot_id === core.manifest.snapshot_id ? core.places[k]?.population_year : null) ?? '–'
+      })]));
+    }
+    return few ? Object.fromEntries(Object.keys(few).map((k) => [k, t('flu.fewSamples')])) : undefined;
+  }, [few, route.locale, layer, ov.data, core]);
   // one stable scale across the whole slider, so colours are comparable between periods
   const breaks = useMemo(() => {
     if (layer === 'density') return [10, 50, 100, 250, 500];
@@ -125,11 +134,12 @@ export function MapPage() {
   const metric = layer === 'reporting' ? t('map.reporting') : layer === 'density' ? t('map.density') : ov.data ? (ov.data.map_metric === 'percent_positive' ? t('map.metric.pctPeriod') : t('map.metric.ratePeriod')) : '';
   const title = layer === 'reporting' ? `${diseaseName(core, disease)}: ${t('map.reporting')}` : layer === 'density' ? t('map.density') : `${diseaseName(core, disease)}: ${metric}${period ? ' · ' + periodLabel(period, ov.data!.period_type) : ''}`;
   const prov: Prov = layer === 'reporting'
-    ? { title, origin: 'site-derived', sourceIds: [...(ov.data?.source_ids ?? []).filter((x) => x !== 'worldbank'), 'naturalearth'], asOf: meta?.retrieved_at?.slice(0, 10) ?? null, snapshotId: route.snapshot ?? core.manifest.snapshot_id, series: ov.data ? [{ skey: ov.data.skey }] : [], method: { name: 'reporting_health', version: '1' } }
+    ? { title, origin: 'site-derived', sourceIds: [...(ov.data?.source_ids ?? []).filter((x) => x !== 'worldbank'), 'naturalearth'], asOf: meta?.retrieved_at?.slice(0, 10) ?? null, snapshotId: core.manifest.snapshot_id, series: ov.data ? [{ skey: ov.data.skey }] : [], method: { name: 'reporting_health', version: '1' } }
     : layer === 'density'
-    ? { title, origin: 'site-derived', sourceIds: ['worldbank', 'geonames', 'naturalearth'], asOf: null, snapshotId: route.snapshot ?? core.manifest.snapshot_id, method: { name: 'population_density', version: '1' } }
-    : { title, origin: 'site-derived', sourceIds: Array.from(new Set([...(ov.data?.source_ids ?? []), 'naturalearth', ...(points.length ? [...new Set(evs.flatMap((e) => e.source_ids)), 'geonames'] : [])])), asOf: meta?.retrieved_at?.slice(0, 10) ?? null, snapshotId: route.snapshot ?? core.manifest.snapshot_id, series: ov.data ? [{ skey: ov.data.skey }] : [], method: { name: 'period_rate', version: '1' }, caseDefinitions: meta ? [meta.case_definition] : [] };
+    ? { title, origin: 'site-derived', sourceIds: ['worldbank', 'geonames', 'naturalearth'], asOf: null, snapshotId: core.manifest.snapshot_id, method: { name: 'population_density', version: '1' } }
+    : { title, origin: 'site-derived', sourceIds: Array.from(new Set([...(ov.data?.source_ids ?? []), 'naturalearth', ...(points.length ? [...new Set(evs.flatMap((e) => e.source_ids)), 'geonames'] : [])])), asOf: meta?.retrieved_at?.slice(0, 10) ?? null, snapshotId: core.manifest.snapshot_id, series: ov.data ? [{ skey: ov.data.skey }] : [], method: { name: 'period_rate', version: '1' }, caseDefinitions: meta ? [meta.case_definition] : [] };
   const ranked = Object.entries(values).filter(([, v]) => v !== null).sort((a, b) => (b[1] as number) - (a[1] as number));
+  const tablePlaces = [...new Set([...selected.filter(k => core.places[k]), ...ranked.map(([k]) => k), ...Object.keys(missingLabel)])];
   const doExport = async (kind: 'png' | 'svg') => {
     const alt = `${title}. ${ranked.slice(0, 5).map(([k, v]) => `${names[k]}: ${smart(v as number)}`).join('; ')}.`;
     if (view === 'flat') {
@@ -148,8 +158,8 @@ export function MapPage() {
     <CountryPopover name={names[picked] ?? picked} context={mapContext} to={href(route, 'place/' + picked, { d: disease })} onClose={() => setPicked(null)}
       lines={[values[picked] !== null && values[picked] !== undefined ? `${metric}: ${smart(values[picked] as number)}` : (missingLabel[picked] ?? t('chart.noData')),
         ...(notes?.[picked] ? [notes[picked]] : []), ...(layer === 'disease' && ov.data && core.seriesByKey[ov.data.skey] ? [`${measureLabel(core.seriesByKey[ov.data.skey].metric, core.seriesByKey[ov.data.skey].case_definition)}`] : [])]}>
-      {layer === 'disease' && ov.data && values[picked] !== null && values[picked] !== undefined && <CiteButton prov={{ ...prov, series: [{ skey: ov.data.skey, iso3: picked }] }} title={title}
-        statement={t('citep.stmt.place', { place: names[picked] ?? picked, metric, value: smart(values[picked] as number), window: mapContext })} />}
+      {layer === 'disease' && ov.data && values[picked] !== null && values[picked] !== undefined && <CiteButton rows={() => [overviewRow(core,ov.data!,picked,period)]} prov={{ ...prov, series: [{ skey: ov.data.skey, iso3: picked }] }} title={title}
+        statement={t('citep.stmt.place', { place: names[picked] ?? picked, metric: [metric, notes?.[picked]].filter(Boolean).join(' · '), value: smart(values[picked] as number), window: mapContext })} />}
     </CountryPopover>
   ) : null;
   return (
@@ -211,8 +221,8 @@ export function MapPage() {
         {!table && view !== 'map' && !stat && <Loading />}
         {!table && layer !== 'none' && !(view === 'grid' && gridBy === 'diseases') && <MapLegend breaks={breaks} ramp={layerRamp} title={metric} few={!!few && Object.keys(few).length > 0} pending={layer === 'disease'} scale={layer === 'disease' ? 'shared' : undefined} zero={layer === 'disease' ? undefined : '0'} />}
         {table && (
-          <div class="tablewrap" tabIndex={0}><table class="data"><thead><tr><th scope="col">{t('table.place')}</th><th scope="col" class="n">{metric}</th></tr></thead>
-            <tbody>{ranked.map(([k, v]) => <tr key={k}><th scope="row"><a href={href(route, 'place/' + k, { d: disease })}>{names[k]}</a></th><td class="n">{smart(v as number)}</td></tr>)}</tbody></table>
+          <div class="tablewrap" tabIndex={0}><table class="data"><caption>{mapContext}</caption><thead><tr><th scope="col">{t('table.place')}</th><th scope="col" class="n">{metric}</th></tr></thead>
+            <tbody>{tablePlaces.map(k => <tr key={k}><th scope="row"><a href={href(route, 'place/' + k, { d: disease })}>{names[k]}</a></th><td class="n">{values[k] == null ? missingLabel[k] ?? t('chart.noData') : smart(values[k] as number)}{notes?.[k] && <div class="small">{notes[k]}</div>}</td></tr>)}</tbody></table>
             {points.length > 0 && <table class="data"><thead><tr><th scope="col">{t('mappage.events')}</th><th scope="col">{t('map.precision')}</th><th scope="col">{t('map.source')}</th></tr></thead>
               <tbody>{points.map((p, i) => <tr key={i}><th scope="row"><a href={href(route, 'outbreak/' + p.id)}>{p.label}</a></th><td>{t('precision.' + p.precision)}</td><td>{p.sources.map((s) => core.sources[s]?.short_name).join(', ')}</td></tr>)}</tbody></table>}
           </div>
@@ -224,7 +234,16 @@ export function MapPage() {
           <button type="button" class="btn small" onClick={() => setTable(!table)}>{table ? t('action.viewMap') : t('action.viewData')}</button>
           <button type="button" class="btn small" disabled={table || view === 'grid'} onClick={() => doExport('png')}>{t('action.png')}</button>
           <button type="button" class="btn small" disabled={table || view === 'grid'} onClick={() => doExport('svg')}>{t('action.svg')}</button>
-          <CiteButton prov={prov} title={title} />
+          <CiteButton prov={prov} title={title} rows={() => ranked.map(([iso3,value]) => {
+            if (layer === 'disease' && ov.data) return overviewRow(core,ov.data,iso3,period);
+            const density = layer === 'density';
+            const place = core.places[iso3];
+            return {record_id:[layer,density ? 'population' : disease,iso3,...(density ? [] : reporting.data?.window ?? [])].join('/'),
+              iso3, value, unit:density ? 'people_per_km2' : 'percent', source_id:density ? 'worldbank' : meta?.source_id,
+              population_year:density ? place?.population_year : null, numerator:density ? place?.population : reporting.data?.places[iso3]?.present,
+              denominator:density ? place?.area_km2 : reporting.data?.places[iso3]?.expected,
+              period_start:density ? null : reporting.data?.window[0], period_end:density ? null : reporting.data?.window[1]};
+          })} />
           {analyst && <a class="btn small" href={href(route, 'workbench/map-select', { d: disease })}>{t('mappage.select')}</a>}
         </div>
       </section>

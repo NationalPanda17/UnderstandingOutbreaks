@@ -62,8 +62,8 @@
   "briefing.noneNew": "No new outbreak event appeared in official notices this week.",
   "briefing.updated": "Events with new notices ({n})",
   "briefing.noneUpdated": "No earlier event received a new notice this week.",
-  "briefing.movers": "Largest changes in reported counts",
-  "briefing.mover": "{value} {measure} for {period}, compared with {prev} for {prevPeriod}.",
+  "briefing.movers": "Largest changes by observation period",
+  "briefing.mover": "{period} · {value} {measure}, compared with {prev} for {prevPeriod}.",
   "briefing.noneMovers": "No change of 25% or more between two recent weeks or months was published this week.",
   "briefing.moversWithdrawn": "The list first published for this week compared yearly figures and was withdrawn.",
   "briefing.moversNote": "A change in a reported count can come from late reports, corrections or a change in testing, as well as from disease activity.",
@@ -95,5 +95,11 @@
   "runs.removed": "Values removed",
   "runs.events": "Outbreak events",
   "runs.eventsChanged": "changed",
-  "title.homeTag": "official infectious disease reports, with sources"
+  "title.homeTag": "official infectious disease reports, with sources",
+  "briefing.reason.unknown": "Reason for inclusion unknown",
+  "briefing.reason.newly_complete": "Now counted as complete",
+  "briefing.reason.revised": "Revised this release week",
+  "briefing.reason.newly_published": "First published here this release week",
+  "briefing.release": "Release window {from} – {to}",
+  "briefing.copyFailed": "Copy failed. Select the text below."
 }

@@ -2,6 +2,11 @@
 
 Release notes. Each entry starts with `## YYYY-MM-DD — title` and is shown on the public changelog page.
 
+## 2026-12-27 — Tables that screen readers can name
+<!-- type: release -->
+- Every data table now has a name, taken from the heading above it, and its column headers are marked as such.
+- Influenza: countries with fewer than 100 tested samples are named below the ranking instead of being placed in it.
+
 ## 2026-12-25 — Charts that show who reported
 <!-- type: release -->
 - Bars under every world total show how many countries reported each period.

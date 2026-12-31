@@ -87,7 +87,7 @@ for human review.**
 | Africa CDC | `https://africacdc.org/news-item/feed/` now has items (checked 2026-11-10) but they are general news and statements, not per-event records | – | – | unclear | Not used |
 | WHO Regional Office for Africa | `https://www.afro.who.int/rss/emergencies.xml` held 2 items, the newest from 2025 (checked 2026-11-10) | – | – | – | Not used: stale |
 | CDC Health Alert Network | HTTP 403 to automated clients | – | – | – | Dropped |
-| ReliefWeb | API v1 retired; v2 requires an approved app name | – | – | – | Not used until a maintainer registers an app name |
+| ReliefWeb | `https://api.reliefweb.int/v2/reports` (app name approved 2026-12-30) | Title, dates, publisher, countries, theme, link; the text is not requested | daily | ReliefWeb terms and conditions; each report belongs to its publisher | **Used for links only** (`linked_reports`). Never creates an outbreak or a figure |
 | WHO Ebola / Bundibugyo virus disease situation reports | Checked 2026-11-11: published as PDF documents. WHO's public listings (`/api/hubs/publications`, `/api/news/documents1`) return no current situation reports for this outbreak (the newest Ebola situation report listed is from 2020) | – | – | – | Not ingested. No machine-readable listing was found, and this site does not transcribe figures from PDFs by hand |
 | WHO monthly multi-country cholera situation reports | Checked 2026-11-11: PDF documents; not present in the same listings (only the annual "Global situation report for cholera" appears) | – | – | – | Not ingested, for the same reason |
 | ProMED | subscription / restricted | – | – | – | Not used |

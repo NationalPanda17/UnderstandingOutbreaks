@@ -3,13 +3,29 @@
 Versioned log of method changes. Each entry starts with `## YYYY-MM-DD — title`. Method versions appear in every trace
 panel and export, so a change here must come with a version bump in the code.
 
-## 2026-12-26 — Cities named with their region, and two influenza notices
+## 2026-12-31 — Cities named with their region, and two influenza notices
 <!-- type: methodology -->
 
 `gazetteer_match` v4 also places a city when a notice puts the cases "in Urumqi, Xinjiang": a city followed by the region it lies in. Before, the
 outbreak of MERS in China in December 2026 stood at the centre of the country. Two notices about people infected with swine-origin influenza
 viruses (Brazil 2023, Germany 2022) moved from seasonal influenza to avian and other zoonotic influenza. The German
 one has a title that fits both, so a person's reading of its text decides (`reviewed_notices` in `config/diseases.yaml`).
+
+## 2026-12-30 — Reports from ReliefWeb, by title and link
+<!-- type: methodology -->
+
+`linked_reports` v1 (new). Once per full update the site asks ReliefWeb for reports of the last 60 days with the theme Health. A report is
+listed on a disease page when its own title names that disease, and on an outbreak or country page when ReliefWeb also tags it with one of
+the countries. Copies of WHO Disease Outbreak News are left out, because the site already lists them. Only the title, date, publisher, countries and link are
+requested; no report text is fetched. These reports never create or change an outbreak, a status or a figure. A report about a disease its
+title does not name is missed. No figure changed.
+
+## 2026-12-27 — Influenza rankings need at least 100 samples
+<!-- type: methodology -->
+
+The table "Highest reported values" on the influenza page leaves out countries with fewer than 100 tested samples in the weeks shown, and
+names them below the table. A share from so few samples can swing by many points. Maps already hatch these countries, and still show their
+figure. No figure changed.
 
 ## 2026-12-26 — Counts from notices need a person's check
 <!-- type: methodology -->

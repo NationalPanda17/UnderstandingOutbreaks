@@ -31,7 +31,7 @@ function Bars({ data, label, xLabel }: { data: { x: string; y: number }[]; label
   );
 }
 const table = (rows: (string | number)[][], head: string[], cap: string) => (
-  <details class="more"><summary>{t('action.viewData')}</summary><div class="tablewrap" tabIndex={0}><table class="data"><caption class="sr">{cap}</caption><thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.slice(0, 300).map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} class={typeof c === 'number' ? 'n' : undefined}>{typeof c === 'number' ? smart(c) : c}</td>)}</tr>)}</tbody></table></div></details>
+  <details class="more"><summary>{t('action.viewData')}</summary><div class="tablewrap" tabIndex={0}><table class="data"><caption class="sr">{cap}</caption><thead><tr>{head.map((h) => <th scope="col" key={h}>{h}</th>)}</tr></thead><tbody>{rows.slice(0, 300).map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} class={typeof c === 'number' ? 'n' : undefined}>{typeof c === 'number' ? smart(c) : c}</td>)}</tr>)}</tbody></table></div></details>
 );
 
 // ---------------------------------------------------------------- ensembles
@@ -171,10 +171,10 @@ export function Sweeps() {
       {sens && (
         <div class="grid two" style={{ marginTop: '16px' }}>
           <section class="card simwrap"><h3>{t('sens.prcc')} <span class="badge sim">{t('sim.simulated')}</span></h3>
-            <table class="data"><thead><tr><th>{t('doc.param')}</th><th class="n">PRCC</th><th>{t('sens.direction')}</th></tr></thead><tbody>{Object.entries(sens.prcc as Record<string, number>).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([k, v]) => <tr key={k}><th scope="row">{t('param.' + k)}</th><td class="n">{v.toFixed(2)}</td><td><span style={{ display: 'inline-block', height: '10px', width: `${Math.abs(v) * 120}px`, background: v >= 0 ? '#6a3d9a' : '#b15928' }} /> {v >= 0 ? t('sens.raises') : t('sens.lowers')}</td></tr>)}</tbody></table>
+            <table class="data"><thead><tr><th scope="col">{t('doc.param')}</th><th scope="col" class="n">PRCC</th><th scope="col">{t('sens.direction')}</th></tr></thead><tbody>{Object.entries(sens.prcc as Record<string, number>).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([k, v]) => <tr key={k}><th scope="row">{t('param.' + k)}</th><td class="n">{v.toFixed(2)}</td><td><span style={{ display: 'inline-block', height: '10px', width: `${Math.abs(v) * 120}px`, background: v >= 0 ? '#6a3d9a' : '#b15928' }} /> {v >= 0 ? t('sens.raises') : t('sens.lowers')}</td></tr>)}</tbody></table>
             <p class="small muted">{t('sens.note', { n: sens.n, seed: sens.seed })}</p></section>
           <section class="card simwrap"><h3>{t('sens.tornado')} <span class="badge sim">{t('sim.simulated')}</span></h3>
-            <table class="data"><thead><tr><th>{t('doc.param')}</th><th class="n">{t('sens.low')}</th><th class="n">{t('sens.high')}</th><th>{t('sens.span')}</th></tr></thead><tbody>{(sens.tornado as any[]).map((r) => <tr key={r.param}><th scope="row">{t('param.' + r.param)}</th><td class="n">{smart(r.low)}</td><td class="n">{smart(r.high)}</td><td><span style={{ display: 'inline-block', height: '10px', width: `${(Math.abs(r.high - r.low) / (Math.abs(sens.tornado[0].high - sens.tornado[0].low) || 1)) * 140}px`, background: '#6a3d9a' }} /></td></tr>)}</tbody></table>
+            <table class="data"><thead><tr><th scope="col">{t('doc.param')}</th><th scope="col" class="n">{t('sens.low')}</th><th scope="col" class="n">{t('sens.high')}</th><th scope="col">{t('sens.span')}</th></tr></thead><tbody>{(sens.tornado as any[]).map((r) => <tr key={r.param}><th scope="row">{t('param.' + r.param)}</th><td class="n">{smart(r.low)}</td><td class="n">{smart(r.high)}</td><td><span style={{ display: 'inline-block', height: '10px', width: `${(Math.abs(r.high - r.low) / (Math.abs(sens.tornado[0].high - sens.tornado[0].low) || 1)) * 140}px`, background: '#6a3d9a' }} /></td></tr>)}</tbody></table>
             <p class="small muted">{t('sens.baseline', { v: smart(sens.baseline) })}</p></section>
         </div>
       )}
@@ -302,7 +302,7 @@ export function Metapop() {
             <Slider id="m-r0" label={t('param.R0')} value={R0} min={0.8} max={6} step={0.05} onChange={setR0} />
           </div>
           <h3>{t('meta.patches')}</h3>
-          <div class="tablewrap" tabIndex={0}><table class="data"><caption class="sr">{t('meta.patches')}</caption><thead><tr><th>{t('meta.name')}</th><th class="n">{t('param.N')}</th><th class="n">{t('param.I0')}</th><th class="n">{t('meta.now')}</th><th /></tr></thead>
+          <div class="tablewrap" tabIndex={0}><table class="data"><caption class="sr">{t('meta.patches')}</caption><thead><tr><th scope="col">{t('meta.name')}</th><th scope="col" class="n">{t('param.N')}</th><th scope="col" class="n">{t('param.I0')}</th><th scope="col" class="n">{t('meta.now')}</th><th scope="col" /></tr></thead>
             <tbody>{patches.map((p, i) => <tr key={p.id}><th scope="row">{p.name}</th><td class="n"><input type="number" min={100} max={5e6} step={1000} value={p.population} style={{ width: '7em' }} aria-label={`${p.name}: ${t('param.N')}`} onInput={(e) => setPatches(patches.map((x) => (x.id === p.id ? { ...x, population: Math.max(100, Math.min(5e6, Number((e.target as HTMLInputElement).value) || 100)) } : x)))} /></td><td class="n"><input type="number" min={0} max={1000} value={p.seedInfected} style={{ width: '5em' }} aria-label={`${p.name}: ${t('param.I0')}`} onInput={(e) => setPatches(patches.map((x) => (x.id === p.id ? { ...x, seedInfected: Math.max(0, Math.min(1000, Number((e.target as HTMLInputElement).value) || 0)) } : x)))} /></td><td class="n">{num(prev(i, day), { style: 'percent', maximumFractionDigits: 1 })}</td><td><button type="button" class="btn small" onClick={() => setPatches(patches.filter((x) => x.id !== p.id))} aria-label={t('meta.remove', { name: p.name })}>×</button></td></tr>)}</tbody></table></div>
         </section>
       </div>

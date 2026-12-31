@@ -8,7 +8,7 @@
  *   - nothing here projects forward in time. */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { href, setParams } from '../lib/app';
-import { getJSON, getOptional, loadTs, type EventIdx } from '../lib/data';
+import { getEvent, getJSON, getOptional, loadTs, type EventIdx } from '../lib/data';
 import { CAVEAT, buildBundle, copyText, download, pinnedUrl, slugify, zip, type Row } from '../lib/exporters';
 import { date, num, t } from '../lib/i18n';
 import { placeName, toSeries, measureLabel } from '../lib/series';
@@ -19,10 +19,13 @@ import { eventPlaces, eventProv } from '../components/Events';
 import { ErrorBox, Ext, Loading, diseaseName, useAsync } from '../components/Layout';
 import { loadReporting, reportingText } from '../components/ReportingHealth';
 import { SourceChip, useApp } from '../components/SourceChip';
+import { useStatusDay } from '../lib/statusDay';
+import { statusKey } from '../lib/counts';
+import { coverageRows, proxyFields } from '../lib/spatial';
 import { FitMap } from '../components/StaticMap';
 
 interface Report { report_id: string; source_id: string; title: string; url: string; published: string; fetch_id: string; countries: string[]; broad?: boolean; counts?: { cases?: { quote: string; sentence?: string; case_definition: string }; deaths?: { quote: string } }; route_quotes?: string[]; onset_quotes?: string[] }
-interface Loc { iso3: string; precision: string; lon: number | null; lat: number | null; name: string; report_id?: string; note?: string }
+interface Loc { gazetteer_ref?: string; quote?: string; iso3: string; precision: string; lon: number | null; lat: number | null; name: string; report_id?: string; note?: string }
 
 const SHOWN = '#8f7fc0'; const NEWEST = '#451c7e'; const ADJ = 'url(#fm-adj)';
 const MANY = 12;
@@ -64,9 +67,10 @@ export default function Spread({ parts }: { parts: string[] }) {
 
 function Explorer({ id }: { id: string }) {
   const { core, route } = useApp();
-  const ev = useAsync(() => getOptional<any>(`events/${id}.json`), [id]);
+  const ev = useAsync(() => getEvent(id), [id]);
   const disease: string | undefined = ev.data?.disease;
   const rep = useAsync(() => (disease ? loadReporting(disease) : Promise.resolve(null)), [disease]);
+  const statusDay = useStatusDay();
   const [playing, setPlaying] = useState(false);
   const [adjacent, setAdjacent] = useState(true);
   const [zoom, setZoom] = useState('');
@@ -108,13 +112,14 @@ function Explorer({ id }: { id: string }) {
   }, [disease, chartPlaces.join(','), route.snapshot]);
 
   if (ev.loading) return <Loading />;
+  if (ev.error) return <ErrorBox error={ev.error} />;
   if (!ev.data || !model) return <ErrorBox error={t('outbreak.unknown', { id })} />;
   const e = ev.data;
   const { reports, first, dates, order, regions, byId } = model;
   const now = dates[idx];
   const last = reports[reports.length - 1];
   const brief: EventIdx = { ...e, n_reports: reports.length, latest_url: last.url, latest_title: last.title };
-  const prov = eventProv(core, brief, route.snapshot);
+  const prov = eventProv(core, brief, null);
   const title = `${diseaseName(core, e.disease)}, ${eventPlaces(core, brief)}`;
 
   const shown = order.filter((c) => first[c].published <= now);
@@ -179,15 +184,20 @@ function Explorer({ id }: { id: string }) {
   };
   const base = slugify('spread ' + id);
   const exportCsv = () => download(`${base}.zip`, zip(buildBundle(core, prov, rows, 'csv', base, DICT)), 'application/zip');
+  const coverage = coverageRows(first, e.country_status).map(row => ({
+    ...row, evaluated_on: statusDay, last_reported_status: row.status,
+    status: row.status ? statusKey(e.country_status[row.iso3], statusDay) : null,
+    milestone: e.country_status?.[row.iso3]?.milestone ?? null, reason: t('coverage.' + row.selection), event_id: id, origin_type: 'site-derived', snapshot_id: core.manifest.snapshot_id
+  }));
   const exportGeo = () => {
     const feats: any[] = [];
     for (const c of order) {
-      const p = core.places[c]; if (!p?.centroid) continue; const r = first[c];
-      feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: p.centroid }, properties: { kind: 'country', iso3: c, name: placeName(core, c), precision: 'country', position_note: 'Middle of the country, not a case location.', first_official_notice_date: r.published, notice_title: r.title, source_id: r.source_id, source_url: r.url, retrieved_at: retrieved(r), route_wording_quoted: r.route_quotes ?? [], onset_wording_quoted: r.onset_quotes ?? [], reporting_on_this_site: reporting(c) } });
+      const p = core.places[c]; const r = first[c];
+      feats.push({ type: 'Feature', geometry: p?.centroid ? { type: 'Point', coordinates: p.centroid } : null, properties: { ...proxyFields({ precision: 'country' }), report_id: r.report_id, iso3: c, name: placeName(core, c), precision: 'country', position_note: 'Middle of the country, not a case location.', first_official_notice_date: r.published, notice_title: r.title, source_id: r.source_id, source_url: r.url, retrieved_at: retrieved(r), route_wording_quoted: r.route_quotes ?? [], onset_wording_quoted: r.onset_quotes ?? [], reporting_on_this_site: reporting(c) } });
     }
     for (const l of regions) {
       const r = l.report_id ? byId[l.report_id] : undefined;
-      feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [l.lon, l.lat] }, properties: { kind: l.precision === 'point' ? 'place named in a notice' : 'first-level region', iso3: l.iso3, name: l.name, precision: l.precision, position_note: l.note ?? null, notice_date: r?.published ?? null, notice_title: r?.title ?? null, source_id: r?.source_id ?? null, source_url: r?.url ?? null, retrieved_at: r ? retrieved(r) : null } });
+      feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [l.lon, l.lat] }, properties: { ...proxyFields(l), report_id: l.report_id ?? null, iso3: l.iso3, name: l.name, precision: l.precision, notice_date: r?.published ?? null, notice_title: r?.title ?? null, source_id: r?.source_id ?? null, source_url: r?.url ?? null, retrieved_at: r ? retrieved(r) : null } });
     }
     const meta = { title, event_id: id, origin_type: 'site-derived', what_this_is: 'Where and when official notices about this event were published. A map of reporting, not of transmission. No route between places is stated or implied.', sources: prov.sourceIds.map((s) => ({ id: s, name: core.sources[s]?.name ?? s, license: core.sources[s]?.license ?? null })), snapshot_id: prov.snapshotId, last_notice: e.last_report, caveats, link: pinnedUrl(prov.snapshotId) };
     download(`${base}.geojson`, JSON.stringify({ type: 'FeatureCollection', metadata: meta, features: feats }, null, 2), 'application/geo+json');
@@ -238,7 +248,7 @@ function Explorer({ id }: { id: string }) {
           <li><span class="sw" style={{ display: 'inline-block', width: '14px', height: '14px', background: NEWEST, verticalAlign: '-2px', borderRadius: '3px' }} /> {t('spread.legendNew')}</li>
           <li><span class="sw" style={{ display: 'inline-block', width: '14px', height: '14px', background: SHOWN, verticalAlign: '-2px', borderRadius: '3px' }} /> {t('spread.legendEarlier')}</li>
           {adjacent && <li><span class="sw" style={{ display: 'inline-block', width: '14px', height: '14px', background: 'repeating-linear-gradient(135deg,#fafafa 0 3px,#9aa7aa 3px 5px)', border: '1px solid #9aa7aa', verticalAlign: '-2px', borderRadius: '3px' }} /> {t('spread.legendAdjacent')}</li>}
-          {regions.some((l) => l.precision === 'admin1') && <li>◌ {t('spread.legendRegion')}</li>}
+          {regions.some((l) => l.precision === 'admin1' || l.precision === 'admin2') && <li>◌ {t('spread.legendRegion')}</li>}
           {regions.some((l) => l.precision === 'point') && <li>● {t('spread.legendPoint')}</li>}
         </ul>
         <p class="small" data-testid="spread-count">
@@ -253,6 +263,22 @@ function Explorer({ id }: { id: string }) {
           <button type="button" class="btn small" onClick={copyLink}>{copied ? t('action.copied') : t('spread.pinned')}</button>
         </div>
         <p class="small muted">{t('spread.exportNote')}</p>
+        <details>
+          <summary>{t('coverage.title')}</summary>
+          <p>{t('coverage.rule')}</p>
+          <button type="button" class="btn small" onClick={() => download(base + '-coverage.json', JSON.stringify(coverage, null, 2), 'application/json')}>{t('coverage.save')}</button>
+          <table class="small" style={{ width: '100%', tableLayout: 'fixed', overflowWrap: 'anywhere' }}>
+            <caption>{t('coverage.title')}</caption>
+            <thead><tr><th scope="col">{t('coverage.place')}</th><th scope="col">{t('coverage.ruleLabel')}</th><th scope="col">{t('citep.source')}</th></tr></thead>
+            <tbody>{coverage.map(row => <tr key={row.iso3}>
+              <th scope="row">{placeName(core, row.iso3)}</th>
+              <td>{row.reason}{row.status && <div>{t('cstatus.' + row.status)}</div>}</td>
+              <td><Ext url={row.source_url}>{row.report_id} · {date(row.published)}</Ext>
+                {row.first_notice_url && row.first_notice_id !== row.report_id && <div><Ext url={row.first_notice_url}>{row.first_notice_id} · {date(row.first_notice_date!)}</Ext></div>}
+              </td>
+            </tr>)}</tbody>
+          </table>
+        </details>
       </section>
 
       <section class="card" data-testid="spread-sequence">

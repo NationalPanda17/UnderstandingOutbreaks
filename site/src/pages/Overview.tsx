@@ -1,3 +1,4 @@
+import { overviewRow, flagRow } from '../lib/figure';
 /** Global overview: choropleth for time-series diseases, ranked active outbreaks, trend sparklines, recent flags. */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { absoluteUrl, href, navigate, setParams } from '../lib/app';
@@ -22,6 +23,7 @@ export function windowLines(pk: Ov['latest'][string], metricLabel: string, ptype
   const out: string[] = [];
   if (pk.metric_value !== null) out.push(`${metricLabel}: ${smart(pk.metric_value)}`);
   else out.push(pk.not_computable ? t('map.notComputable.' + pk.not_computable) : t('map.noDataWindow'));
+  if (pk.population_year && pk.metric_value !== null) out.push(t('rate.fixed', { year: pk.population_year }));
   if (pk.specimens !== undefined && pk.specimens !== null && pk.detections_paired !== undefined && pk.detections_paired !== null) out.push(t('map.paired', { k: num(pk.detections_paired), n: num(pk.specimens) }));
   if (pk.value !== null) out.push(`${t('table.count')}: ${num(pk.value)}`);
   const w = pk.window_periods ?? 1;
@@ -40,7 +42,7 @@ export function overviewProv(core: Core, ov: Ov, snapshot: string | null): Prov 
   };
 }
 
-export function FlagList({ flags, limit }: { flags: Flag[]; limit: number }) {
+export function FlagList({ flags, limit, snapshot }: { flags: Flag[]; limit: number; snapshot?: string }) {
   const { core, route } = useApp();
   const analyst = route.mode === 'analyst';
   // one entry per series: the most recent flagged period, plus how many recent periods were flagged
@@ -52,12 +54,22 @@ export function FlagList({ flags, limit }: { flags: Flag[]; limit: number }) {
     <ul class="list small">
       {items.map(({ f, n }) => {
         const meta = core.seriesByKey[f.skey];
+        const pct = f.basis === 'percent_positive';
+        const detail = pct ? t('flags.detailPct', { value: num(f.value), detections: num(f.detections ?? null),
+          specimens: num(f.specimens ?? null), mean: num(f.baseline_mean), threshold: num(f.threshold) })
+          : t('flags.detail', { value: num(f.value), mean: num(f.baseline_mean), threshold: num(f.threshold),
+            from: date(f.baseline_periods[0]), to: date(f.baseline_periods[1]) });
+        const description = [placeName(core,f.iso3), diseaseName(core,f.disease), periodLabel(f.period,meta?.period_type ?? 'W'),
+          meta && !pct ? measureLabel(meta.metric,meta.case_definition) : '',detail].filter(Boolean).join(' · ');
         return (
           <li key={f.series_id} data-flag>
             <a href={href(route, 'place/' + f.iso3, { d: f.disease })}>{placeName(core, f.iso3)}</a> · {diseaseName(core, f.disease)} · {periodLabel(f.period, meta?.period_type ?? 'W')}
-            <div class="muted">{t('flags.text', { method: f.method })}{n > 1 && <> {t('flags.more', { n })}</>}</div>
-            {analyst && f.basis === 'percent_positive' && <div class="muted">{t('flags.detailPct', { value: num(f.value), detections: num(f.detections ?? null), specimens: num(f.specimens ?? null), mean: num(f.baseline_mean), threshold: num(f.threshold) })}</div>}
-            {analyst && f.basis !== 'percent_positive' && <div class="muted">{t('flags.detail', { value: num(f.value), mean: num(f.baseline_mean), threshold: num(f.threshold), from: date(f.baseline_periods[0]), to: date(f.baseline_periods[1]) })}</div>}
+            {' '}<CiteButton inline title={description} statement={description}
+              prov={{ title: description, snapshotId: snapshot ?? core.manifest.snapshot_id, origin: 'site-derived', sourceIds: f.source_ids,
+                asOf: null, method: { name: f.method, version: f.method_version } }}
+              rows={() => [flagRow(core,f)]} />
+            <div class="muted">{pct ? detail : t('flags.text', { method: f.method })}{n > 1 && <> {t('flags.more', { n })}</>}</div>
+            {analyst && !pct && <div class="muted">{detail}</div>}
           </li>
         );
       })}
@@ -135,7 +147,18 @@ export function Overview() {
     return out;
   }, [ov.data, region]);
   const few = useMemo(() => Object.fromEntries(Object.entries(ov.data?.latest ?? {}).filter(([, r]) => r.few_samples && r.metric_value !== null).map(([k]) => [k, true])), [ov.data]);
-  const notes = useMemo(() => { const n: Record<string, string> = {}; for (const [k, r] of Object.entries(ov.data?.latest ?? {})) if (r.specimens !== null && r.specimens !== undefined) n[k] = t('flu.samples', { n: num(r.specimens) }) + (r.few_samples ? ' (' + t('flu.fewSamples') + ')' : ''); else if (r.zero_unconfirmed) n[k] = t('zeros.badge'); return n; }, [ov.data, route.locale]);
+  const notes = useMemo(() => {
+    const n: Record<string, string> = {};
+    for (const [k, r] of Object.entries(ov.data?.latest ?? {})) {
+      if (r.specimens != null) n[k] = t('flu.samples', { n: num(r.specimens) }) + (r.few_samples ? ' (' + t('flu.fewSamples') + ')' : '');
+      else if (ov.data?.map_metric !== 'percent_positive' && r.metric_value !== null) {
+        const year = r.population_year ?? (ov.data?.snapshot_id === core.manifest.snapshot_id ? core.places[k]?.population_year : null);
+        n[k] = t('rate.fixed', { year: year ?? '–' });
+      }
+      if (r.zero_unconfirmed) n[k] = [n[k], t('zeros.badge')].filter(Boolean).join(' · ');
+    }
+    return n;
+  }, [ov.data, route.locale, core]);
   const breaks = useMemo(() => fixedBreaks(core.diseaseById[disease]?.map_metric), [disease]);
   const ranked = useMemo(() => Object.entries(values).filter(([, v]) => v !== null).sort((a, b) => (b[1] as number) - (a[1] as number)), [values]);
   const names = useMemo(() => { const n: Record<string, string> = {}; for (const k of Object.keys(core.places)) n[k] = placeName(core, k); for (const s of Object.values(core.sources)) n['src:' + s.id] = s.short_name; return n; }, [core, route.locale]);
@@ -179,7 +202,7 @@ export function Overview() {
   }, [analyst, active.length, !!flags.data, !!ov.data, route.locale]);
   if (ov.error) return <ErrorBox error={ov.error} />;
   const d = core.diseaseById[disease];
-  const baseProv = ov.data ? overviewProv(core, ov.data, route.snapshot) : null;
+  const baseProv = ov.data ? overviewProv(core, ov.data, ov.data.snapshot_id) : null;
   const prov = baseProv && points.length ? { ...baseProv, sourceIds: Array.from(new Set([...baseProv.sourceIds, ...active.flatMap((e) => e.source_ids), 'geonames'])) } : baseProv;
   const metricLabel = ov.data ? mapMetricLabel(core, disease, ov.data.method.window_periods, ov.data.period_type) : '';
   const windowText = ov.data ? [...new Set([periodLabel(ov.data.latest[Object.keys(ov.data.latest)[0]]?.window[0] ?? ov.data.anchor, ov.data.period_type), periodLabel(ov.data.anchor, ov.data.period_type)])].join(' – ') : '';
@@ -209,12 +232,13 @@ export function Overview() {
     <CountryPopover name={names[picked] ?? picked} context={mapContext} to={href(route, 'place/' + picked, { d: disease })} onClose={() => setPicked(null)}
       lines={pk ? [
         ...windowLines(pk, metricLabel, ov.data!.period_type),
+        ...(!pk.population_year && ov.data!.map_metric !== 'percent_positive' && notes[picked] ? [notes[picked]] : []),
         ...(meta ? [`${measureLabel(meta.metric, meta.case_definition)}`] : []),
         ...(pk.last_period ? [`${t('table.lastPeriod')}: ${periodLabel(pk.last_period, ov.data!.period_type)}`] : []),
         ...(rep.data && reportingShort(rep.data, picked) ? [`${t('health.title')}: ${reportingShort(rep.data, picked)}`] : []),
       ] : [t('map.miss.never')]}>
-      {pk && pk.metric_value !== null && prov && <CiteButton prov={{ ...prov, series: [{ skey: ov.data!.skey, iso3: picked }] }} title={title} subtitle={windowText}
-        statement={t('citep.stmt.place', { place: names[picked] ?? picked, metric: metricLabel, value: smart(pk.metric_value), window: windowText })} url={href(route, 'place/' + picked, { d: disease })} />}
+      {pk && pk.metric_value !== null && prov && <CiteButton rows={() => [overviewRow(core,ov.data!,picked)]} prov={{ ...prov, series: [{ skey: ov.data!.skey, iso3: picked }] }} title={title} subtitle={windowText}
+        statement={t('citep.stmt.place', { place: names[picked] ?? picked, metric: [metricLabel, notes[picked]].filter(Boolean).join(' · '), value: smart(pk.metric_value), window: windowText })} url={href(route, 'place/' + picked, { d: disease })} />}
     </CountryPopover>
   ) : null;
   const allOutbreaks = <p><a href={href(route, 'outbreaks')}>{t('overview.allOutbreaks', { n: events.data?.n_events ?? 0 })}</a></p>;
@@ -237,7 +261,7 @@ export function Overview() {
       <button type="button" class="btn small" onClick={() => setTable(!table)}>{table ? t('action.viewMap') : t('action.viewData')}</button>
       <button type="button" class="btn small" disabled={table} onClick={() => exportMap('png')}>{t('action.png')}</button>
       <button type="button" class="btn small" disabled={table} onClick={() => exportMap('svg')}>{t('action.svg')}</button>
-      {prov && <CiteButton prov={prov} title={title} subtitle={windowText} />}
+      {prov && <CiteButton rows={() => ranked.map(([k]) => overviewRow(core,ov.data!,k))} prov={prov} title={title} subtitle={windowText} />}
       <button type="button" class="btn small" onClick={() => setEmbed(true)}>{t('action.embed')}</button>
       <a class="btn small" href={href(route, 'map', { d: disease })}>{t('overview.openMap')}</a>
       <a class="btn small" href={href(route, 'disease/' + disease)}>{t('overview.openDisease', { disease: diseaseName(core, disease) })}</a>
@@ -321,7 +345,7 @@ export function Overview() {
             <div class="tablewrap" tabIndex={0}><table class="data">
               <thead><tr><th scope="col">{t('table.place')}</th><th scope="col" class="n">{metricLabel}</th><th scope="col" class="n">{t('table.count')}</th><th scope="col">{t('table.lastPeriod')}</th></tr></thead>
               <tbody>
-                {ranked.map(([k, v]) => <tr key={k}><th scope="row"><a href={href(route, 'place/' + k, { d: disease })}>{names[k]}</a></th><td class="n">{smart(v as number)}</td><td class="n">{num(ov.data!.latest[k].value)}</td><td>{ov.data!.latest[k].last_period ? periodLabel(ov.data!.latest[k].last_period!, ov.data!.period_type) : '–'}</td></tr>)}
+                {ranked.map(([k, v]) => <tr key={k}><th scope="row"><a href={href(route, 'place/' + k, { d: disease })}>{names[k]}</a></th><td class="n">{smart(v as number)}{notes[k] && <div class="small">{notes[k]}</div>}</td><td class="n">{num(ov.data!.latest[k].value)}</td><td>{ov.data!.latest[k].last_period ? periodLabel(ov.data!.latest[k].last_period!, ov.data!.period_type) : '–'}</td></tr>)}
                 {Object.entries(values).filter(([, v]) => v === null).map(([k]) => <tr key={k} class="inc"><th scope="row">{names[k]}</th><td class="n" colSpan={3}>{t('map.noDataWindow')}</td></tr>)}
               </tbody>
             </table></div>
@@ -388,7 +412,9 @@ export function Overview() {
               <p class="small muted">{m && `${measureLabel(m.metric, m.case_definition)}`} · {last ? `${periodLabel(last[0], o.period_type)}: ${num(last[1])}` : t('chart.noData')}{last && nAt !== null && o.global.n_total ? ` · ${t('total.nOfN', { n: nAt, N: o.global.n_total })}` : ''} {last && <AgeBadge period={last[0]} ptype={o.period_type} />}{m?.stale && <> <span class="badge stale">{t('badge.stale')}</span></>}</p>
               <Breakdown g={o.global} ptype={o.period_type} />
               {(() => { const sp = { title: t('overview.sparkTitle', { disease: diseaseName(core, o.disease) }), origin: 'site-derived' as const, sourceIds: o.source_ids.filter((s) => s !== 'worldbank'), asOf: m?.retrieved_at?.slice(0, 10) ?? null, snapshotId: o.snapshot_id, series: [{ skey: o.skey }], method: { name: 'sum_reporting_countries', version: '1' } };
-                return <div class="chipline"><SourceChip compact prov={sp} />{last && m && <> <CiteButton inline prov={sp} title={sp.title} url={href(route, 'disease/' + o.disease)}
+                return <div class="chipline"><SourceChip compact prov={sp} />{last && m && <> <CiteButton inline rows={() => [{ record_id: o.skey + '.global@' + last[0],
+                  scope: 'reporting_countries', value: last[1], period_start: last[0], period_type: o.period_type, reporters: nAt,
+                  unit: m.metric, source_id: m.source_id, case_definition: m.case_definition }]} prov={sp} title={sp.title} url={href(route, 'disease/' + o.disease)}
                   statement={globalStatement(diseaseName(core, o.disease), periodLabel(last[0], o.period_type), num(last[1]), `${measureLabel(m.metric, m.case_definition)}`, nAt, o.global.n_total)} /></>}</div>; })()}
             </section>
           );

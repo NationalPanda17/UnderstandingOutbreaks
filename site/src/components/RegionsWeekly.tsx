@@ -116,7 +116,13 @@ export function RegionsWeekly({ disease, iso3 }: { disease: string; iso3: string
         <button type="button" class="btn small" onClick={() => setTable(!table)}>{table ? t('action.viewMap') : t('action.viewData')}</button>
         <button type="button" class="btn small" disabled={table} onClick={() => doExport('png')}>{t('action.png')}</button>
         <button type="button" class="btn small" disabled={table} onClick={() => doExport('svg')}>{t('action.svg')}</button>
-        <CiteButton prov={prov} title={`${title}, ${span}`} subtitle={metric} />
+        <CiteButton rows={() => shown.map(u => ({
+          record_id:['region',disease,iso3,u.id,d.periods[i],rates ? 'rate' : 'count'].join('/'),
+          scope:u.name, iso3, value:model.values[u.id], unit:rates ? 'per_100000' : 'cases', population_year:rates ? d.population_source?.year : null, source_id:d.source_ids[0],
+          numerator:windowSum(u.values,i), denominator:rates ? u.population : null,
+          population_source:rates ? d.population_source?.url : null,
+          period_start:d.periods[i-WINDOW+1], period_end:plusDays(d.periods[i],6)
+        }))} prov={prov} title={`${title}, ${span}`} subtitle={metric} />
       </div>
       <h3>{t('spread.title.regions')}</h3>
       <SpreadSummary s={d.spread} unit="regions" name={(_, g) => g} back={52} />

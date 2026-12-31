@@ -32,9 +32,13 @@ export function toSeries(core: Core, ts: TsFile | null, skey: string, label: str
   const meta = core.seriesByKey[skey];
   const raw = ts?.series[skey];
   if (!meta || !raw || !raw.p.length) return null;
+  const current = ts!.snapshot_id === core.manifest.snapshot_id;
+  const ref = current ? core.places[ts!.iso3] : ts!.reference_population;
+  const population = ref?.population && ref.population > 0 ? ref.population : null;
   const reg = regularize(raw.p, raw.v, meta.period_type as PType);
-  return { id: `${skey}.${ts!.iso3}`, label, p: reg.p, v: reg.v, ptype: meta.period_type as PType, population: core.places[ts!.iso3]?.population ?? null,
-    incompleteFrom: meta.lag?.incomplete_from, skey, iso3: ts!.iso3, ...extra };
+  return { id: `${skey}.${ts!.iso3}`, label, p: reg.p, v: reg.v, ptype: meta.period_type as PType, population,
+    populationYear: population ? ref?.population_year : null, populationSnapshot: population ? ts!.snapshot_id : undefined,
+    incompleteFrom: current ? meta.lag?.incomplete_from : ts!.incomplete_from?.[`${meta.dataset_id}|${meta.period_type}`], skey, iso3: ts!.iso3, ...extra };
 }
 
 /** Series of a disease that are comparable with the default series (same metric, definition, period type). */
@@ -102,10 +106,10 @@ export function rangeOver(p: string[], v: (number | null)[], end: number, span: 
 }
 
 /** A change between two periods, as listed in a week's briefing. */
-export interface Mover { disease: string; iso3: string; skey: string; period: string; value: number; prev_period: string; prev_value?: number | null; change_pct: number; abs_change: number }
+export interface Mover { source_id?: string; case_definition?: string; metric?: string; period_type?: PType; inclusion_reason?: 'newly_complete' | 'newly_published' | 'revised' | 'unknown'; disease: string; iso3: string; skey: string; period: string; value: number; prev_period: string; prev_value?: number | null; change_pct: number; abs_change: number }
 
 /** The changes of a week that may be shown: never yearly figures, and only with the source's own previous figure.
  *  Weeks published before 24 December 2026 hold lists that fail both rules. */
 export function shownMovers(movers: Mover[], periodType: (skey: string) => string | undefined): Mover[] {
-  return movers.filter((m) => { const p = periodType(m.skey); return p !== undefined && p !== 'Y' && m.prev_value !== undefined && m.prev_value !== null; });
+  return movers.filter((m) => { const p = m.period_type ?? periodType(m.skey); return (p === 'W' || p === 'M') && m.prev_value !== undefined && m.prev_value !== null; });
 }

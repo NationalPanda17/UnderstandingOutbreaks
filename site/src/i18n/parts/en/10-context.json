@@ -42,5 +42,12 @@
   "theme.auto": "Same as this device",
   "theme.light": "Light",
   "theme.dark": "Dark",
-  "method.nndss_state_year_end": "For each US reporting area and year, the cumulative count at the last week of that year was taken from the weekly tables as published that week. Counts are provisional; later corrections are not included. Areas that are not a state on the boundary file are listed but not drawn."
+  "method.nndss_state_year_end": "For each US reporting area and year, the cumulative count at the last week of that year was taken from the weekly tables as published that week. Counts are provisional; later corrections are not included. Areas that are not a state on the boundary file are listed but not drawn.",
+  "reports.title": "Reports from other organizations: {disease}",
+  "reports.note": "Titles as published, from the last {days} days. This site has not checked these reports and takes no figures from them.",
+  "reports.all": "Show all {n} reports",
+  "reports.fewer": "Show fewer",
+  "reports.source": "Collected by",
+  "reports.checked": "read {date}",
+  "sourcekind.reports": "linked reports"
 }

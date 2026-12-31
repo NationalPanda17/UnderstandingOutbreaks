@@ -1,0 +1,6 @@
+{
+  "cstatus.undated": "Wartezeit gemeldet. Aktueller Ausgang nicht bestätigt.",
+  "cstatus.milestone": "Bedingter Termin",
+  "cstatus.last": "Letzte Meldung",
+  "event.methodUnknown": "Gruppierungsmethode für diese Version nicht verfügbar."
+}

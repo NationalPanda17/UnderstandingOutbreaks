@@ -13,7 +13,7 @@ export interface ViewSpec {
   snapshot: string;
   /** Absolute base of the data API, e.g. https://example.pages.dev/data/v1 */
   base: string;
-  items: { seriesId: string; label: string; population: number | null; incompleteFrom?: string }[];
+  items: { seriesId: string; label: string; population: number | null; populationYear?: number | null; incompleteFrom?: string }[];
   transforms: TransformState;
   from?: string | null;
   to?: string | null;
@@ -23,6 +23,7 @@ export interface ViewSpec {
 
 const header = (v: ViewSpec, c: string) => [
   `${c} Understanding Outbreaks: reproduces one view exactly (snapshot ${v.snapshot}).`,
+  ...(v.transforms.perCapita ? v.items.map(it => `${c} ${it.seriesId} fixed population ${it.population ?? 'unavailable'}, reference year ${it.populationYear ?? 'unknown'}.`) : []),
   ...(v.viewUrl ? [`${c} View: ${v.viewUrl}`] : []),
   `${c} Sources: ${v.sources.join('; ')}. Licenses: see ${v.base}/sources.json`,
   `${c} Aggregated official public reports. Not a surveillance system; not medical advice.`,

@@ -1,0 +1,6 @@
+{
+  "cstatus.undated": "Délai signalé. Issue actuelle non vérifiée.",
+  "cstatus.milestone": "Date conditionnelle",
+  "cstatus.last": "Dernier avis",
+  "event.methodUnknown": "Méthode de regroupement de cette version indisponible."
+}

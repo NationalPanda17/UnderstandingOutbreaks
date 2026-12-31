@@ -2019,3 +2019,48 @@ def test_the_boundary_policy_moves_joins_and_leaves_out_areas():
         R.parse_natural_earth(countries, disputed=disputed, policy={**policy, "belongs_to": [{"area": "Krym", "to": "UKR"}]})
     real = load_yaml(CONFIG / "boundary_policy.yaml")
     assert {r.get("area") or r["unit"]: r["to"] for r in real["belongs_to"]} == {"Crimea": "UKR", "Golan Heights": "SYR", "W. Sahara": "ESH", "SOL": "SOM", "CYN": "CYP"}
+
+
+# ----------------------------------------------------------------------------- linked reports (ReliefWeb)
+
+def _rw(i, title, **k):
+    f = {"title": title, "url": f"https://reliefweb.int/node/{i}", "url_alias": f"https://reliefweb.int/report/x/{i}", "date": {"original": "2026-12-20T00:00:00+00:00", "created": "2026-12-21T09:00:00+00:00"},
+         "source": [{"name": "World Health Organization", "shortname": "WHO"}], "country": [{"iso3": "cod"}], "format": [{"name": "Situation Report"}], "language": [{"code": "en"}], **k}
+    return {"id": str(i), "fields": f}
+
+
+def test_linked_reports_are_listed_only_when_the_title_names_a_disease():
+    from uo import reports as R
+    body = json.dumps({"totalCount": 6, "data": [
+        _rw(1, "Cholera situation report 12"), _rw(2, "Health cluster bulletin"), _rw(3, "Cholera situation report 12"),
+        _rw(4, "Cholera - Haiti", origin="https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON1"),
+        _rw(5, "Cholera from the future", date={"original": "2027-05-01T00:00:00+00:00"}), _rw(6, "Measles in two places", country=[{"iso3": "ken"}, {"iso3": "wld"}])]}).encode()
+    got = R.by_disease(R.parse(body), E.DiseaseNormalizer(core.load_diseases()), {"COD", "KEN"}, dt.date(2026, 12, 30))
+    assert {k: [r["title"] for r in v] for k, v in got.items()} == {"cholera": ["Cholera situation report 12"], "measles": ["Measles in two places"]}
+    r = got["cholera"][0]
+    assert r["countries"] == ["COD"] and r["published"] == "2026-12-20" and r["publishers"] == ["WHO"] and r["url"].startswith("https://reliefweb.int/report/")
+    assert got["measles"][0]["countries"] == ["KEN"] and "origin" not in r
+
+
+def test_linked_reports_reject_an_answer_that_changed_shape():
+    from uo import reports as R
+    for bad in ({"error": "x"}, {"data": [_rw(1, "")]}, {"data": [_rw(1, "Cholera", url_alias="https://example.org/a")]}):
+        with pytest.raises(SchemaChange):
+            R.parse(json.dumps(bad).encode())
+
+
+def test_linked_reports_ask_for_no_text_and_read_every_page(tmp_path, monkeypatch):
+    from urllib.parse import parse_qs, urlsplit
+    from uo import reports as R
+    monkeypatch.setattr(core, "STATE", tmp_path)
+    ds = {**core.load_yaml(core.CONFIG / "datasets.yaml")["linked_reports"], "page_size": 2, "max_pages": 2}
+    asked = []
+
+    def get(url):
+        asked.append(parse_qs(urlsplit(url).query))
+        return json.dumps({"totalCount": 3, "data": [_rw(len(asked), "Cholera")]}).encode(), {}
+    assert len(R.fetch(ds, core.load_registry(), dt.date(2026, 12, 30), get)) == 2
+    assert [q["offset"] for q in asked] == [["0"], ["2"]] and asked[0]["filter[conditions][1][value][from]"] == ["2026-10-31T00:00:00+00:00"]
+    assert not any("body" in f for f in asked[0]["fields[include][]"])
+    with pytest.raises(SchemaChange):
+        R.fetch({**ds, "max_pages": 1}, core.load_registry(), dt.date(2026, 12, 30), get)
