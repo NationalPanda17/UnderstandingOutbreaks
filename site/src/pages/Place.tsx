@@ -14,6 +14,7 @@ import { RegionsWeekly } from '../components/RegionsWeekly';
 import { loadReporting, reportingText } from '../components/ReportingHealth';
 import { FeedLink } from '../components/FeedLink';
 import { ContextLinks } from '../components/ContextLinks';
+import { LinkedReports } from '../components/LinkedReports';
 import { EventRow } from '../components/Events';
 import { ErrorBox, Loading, diseaseName, useAsync } from '../components/Layout';
 import { SourceChip, useApp } from '../components/SourceChip';
@@ -277,6 +278,7 @@ export function Place({ iso3 }: { iso3: string }) {
         <ul class="list">{myEvents.slice(0, 10).map((e) => <EventRow key={e.event_id} e={e} />)}</ul>
         {myEvents.length > 10 && <p><a href={href(route, 'outbreaks', { c: iso3 })}>{t('overview.allOutbreaks', { n: myEvents.length })}</a></p>}
       </section>
+      {disease && <LinkedReports disease={disease} places={[iso3]} />}
       <ContextLinks iso3={iso3} disease={disease} />
     </>
   );

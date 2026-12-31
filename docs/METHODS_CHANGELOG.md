@@ -3,6 +3,15 @@
 Versioned log of method changes. Each entry starts with `## YYYY-MM-DD — title`. Method versions appear in every trace
 panel and export, so a change here must come with a version bump in the code.
 
+## 2026-12-30 — Reports from ReliefWeb, by title and link
+<!-- type: methodology -->
+
+`linked_reports` v1 (new). Once per full update the site asks ReliefWeb for reports of the last 60 days with the theme Health. A report is
+listed on a disease page when its own title names that disease, and on an outbreak or country page when ReliefWeb also tags it with one of
+the countries. Copies of WHO Disease Outbreak News are left out, because the site already lists them. Only the title, date, publisher, countries and link are
+requested; no report text is fetched. These reports never create or change an outbreak, a status or a figure. A report about a disease its
+title does not name is missed. No figure changed.
+
 ## 2026-12-27 — Influenza rankings need at least 100 samples
 <!-- type: methodology -->
 

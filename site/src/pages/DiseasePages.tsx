@@ -10,6 +10,7 @@ import { CiteButton, globalStatement } from '../components/Cite';
 import { FeedLink } from '../components/FeedLink';
 import { loadReporting, reportingShort } from '../components/ReportingHealth';
 import { ContextLinks } from '../components/ContextLinks';
+import { LinkedReports } from '../components/LinkedReports';
 import { EventRow } from '../components/Events';
 import { RecentReports } from '../components/Recent';
 import { CountrySpread } from '../components/RegionsWeekly';
@@ -193,6 +194,7 @@ export function DiseasePage({ id }: { id: string }) {
         </dl>
         <p class="small muted">{t('disease.idsNote')}</p>
       </section>
+      <LinkedReports disease={id} />
       <ContextLinks disease={id} />
       {regions.data && Object.keys(regionList).length > 0 && (
         <section class="card">

@@ -215,6 +215,19 @@ sources:
     citation: "European Centre for Disease Prevention and Control. Epidemiological updates. https://www.ecdc.europa.eu/en/news-events"
     cadence: daily
     kind: events
+  - id: reliefweb
+    name: ReliefWeb, reports with the theme Health
+    short_name: ReliefWeb
+    publisher: United Nations Office for the Coordination of Humanitarian Affairs (OCHA)
+    landing_url: https://reliefweb.int/updates
+    license: ReliefWeb terms and conditions; each report belongs to the organization that wrote it. Only titles, dates, publishers, countries and links are shown
+    license_url: https://reliefweb.int/terms-conditions
+    license_verification: stated-unverified
+    license_checked: "2026-12-30"
+    redistribute_raw: false
+    citation: "ReliefWeb, United Nations Office for the Coordination of Humanitarian Affairs. https://reliefweb.int"
+    cadence: daily
+    kind: reports
   - id: worldbank
     name: World Bank, World Development Indicators (total population)
     short_name: World Bank population
