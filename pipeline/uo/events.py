@@ -40,7 +40,7 @@ MULTI_TITLE_RX = re.compile(r"\bmulti[- ]?(?:country|countries|locations?)\b", r
 # A traveller's country of return is not where the outbreak is.
 TRAVEL_TITLE_RX = re.compile(r"\b(?:travel(?:l?ers?|l?ed|l?ing)?|return(?:ing|ed)|imported|acquired in|ex-(?=\w))", re.I)
 PLACE_METHOD = {"name": "title_place", "version": "2"}
-GEOCODE_METHOD = {"name": "gazetteer_match", "version": "3"}
+GEOCODE_METHOD = {"name": "gazetteer_match", "version": "4"}
 SUMMARY_METHOD = {"name": "template_summary", "version": "1"}
 COUNT_METHOD = {"name": "regex_count_extraction", "version": "2"}
 # A figure is attributed to one country only when the sentence that states it names that country and no other.
@@ -67,6 +67,9 @@ _UNIT = rf"(?P<unit>(?i:{FIRST_LEVEL}|{SECOND_LEVEL}))"
 PLACE_LISTS = [re.compile(rf"(?P<list>{_LIST})\s+{_UNIT}\b(?!\s+(?:Public|Health|Department|Ministry|University|Laborator|Hospital|Institute|Government|Part))"),
                re.compile(rf"\b{_UNIT}\s+of\s+(?:the\s+)?(?P<of>{_LIST})"),
                re.compile(rf"\b{_UNIT}[^.:;()]{{0,60}}[:(]\s*(?P<list>{_LIST})")]
+# "three cases, including one death, in Urumqi, Xinjiang": the cases, then at once the city and its region
+CASES_IN_CITY_RX = re.compile(rf"\b(?i:cases?|deaths?|infections?|outbreaks?)\b(?P<between>[^.;:]{{0,40}}?)\bin\s+(?P<city>{_NAME}),\s+(?P<region>{_NAME})")
+ELSEWHERE_RX = re.compile(r"\b(?:travel\w*|hospital\w*|treat\w*|laborator\w*|admitted|arriv\w*|visit\w*|return\w*|not?|without)\b", re.I)
 # Sentences about earlier years, other outbreaks or where a disease might go do not say where this one is.
 BACKGROUND_RX = re.compile(r"\b(?:since (?:19|20)\d\d|historically|history of|in the past|endemic|previous(?:ly)? (?:reported|affected|documented)? ?outbreaks?|risk of|could|might|neighbou?ring|bordering|recommend\w*|advis\w*)\b", re.I)
 
@@ -250,6 +253,7 @@ class DiseaseNormalizer:
                 f = fold(a)
                 self.alias.append((f, d["id"], re.compile(r"(?<![a-z0-9])" + re.escape(f) + r"(?![a-z0-9])")))
         self.alias.sort(key=lambda x: -len(x[0]))
+        self.reviewed_notices = {str(n["report_id"]): n for n in diseases_doc.get("reviewed_notices", [])}
         # Names a person reviewed and left unclassified: exact match only, never mapped, never re-raised as an issue.
         self.reviewed_unclassified = {fold(n) for n in diseases_doc.get("reviewed_unclassified", [])}
 
@@ -371,12 +375,13 @@ class Geocoder:
         return self._index[level]
 
     def locate(self, countries: list[str], text: str, year: int | None = None) -> list[dict]:
-        """Derived locations with explicit precision (``gazetteer_match`` v2).
+        """Derived locations with explicit precision (``gazetteer_match``).
 
         A region or district is placed only when the notice calls it one ("Ituri and Tshopo provinces", "districts of A and B",
         "eight provinces: A, B and C"), its name fits exactly one place of the countries the notice is about, and the sentence is not
         background: about an earlier year, another outbreak, or where the disease could go. A place that shares its country's name
-        needs the word after it ("Mexico State"), because "a region of Mexico" is any region.
+        needs the word after it ("Mexico State"), because "a region of Mexico" is any region. A city is placed when the notice
+        calls it one, or puts the cases "in Urumqi, Xinjiang": a city followed by the region it lies in.
         """
         locs, common = [], {"method": GEOCODE_METHOD["name"], "method_version": GEOCODE_METHOD["version"]}
         for iso3 in countries:
@@ -405,6 +410,14 @@ class Geocoder:
                         hit = self._find(own.group(1), located, bool(own.group(3))) if own else self._find(name.strip(), located, districts)
                         if hit:
                             found.setdefault((hit[0], hit[1], hit[2]["geonameid"]), (*hit, sent))
+            for m in CASES_IN_CITY_RX.finditer(NEGATED_RX.sub(" ", sent)):
+                if ELSEWHERE_RX.search(m.group("between")):
+                    continue
+                region = self._find(m.group("region"), located, False)
+                same = [c for c in self.gaz.get("cities", {}).get(region[0], []) if c.get("admin1") == region[2]["code"]
+                        and fold(m.group("city")) in (fold(c["name"]), fold(c["ascii"]))] if region else []
+                if len(same) == 1:       # the city lies in the region named after it, and only one city there has the name
+                    found.setdefault((region[0], "point", same[0]["geonameid"]), (region[0], "point", same[0], sent))
             # The longest name first, and out of the text once it is found: "San Miguel de Tucuman" is not also "San Miguel".
             fs = fold(sent)
             cities = [(fold(c["ascii"]), iso3, c) for iso3 in located for c in self.gaz.get("cities", {}).get(iso3, [])]
@@ -861,6 +874,11 @@ def normalize_reports(reports: list[dict], normalizer: DiseaseNormalizer, geocod
             # notices write "WHO’s" with a curly apostrophe, the reviewed list with a straight one
             if fold(dpart.replace("’", "'")) not in normalizer.reviewed_unclassified:
                 unmapped.append(dpart)
+        rv = normalizer.reviewed_notices.get(r["report_id"])
+        if rv and fold(rv["quote"]) in fold(r["text"]):
+            did, alias = rv["disease"], None
+        elif rv and problems is not None:
+            problems.append(f"{r['report_id']}: the quote in config/diseases.yaml (reviewed_notices) is not in the notice; its disease was read from the title")
         r["disease"], r["disease_alias"], r["disease_name_in_source"] = did, alias, dpart
         if not countries and r.get("countries_hint"):
             countries = geocoder.countries(r["countries_hint"])

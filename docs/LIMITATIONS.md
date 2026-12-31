@@ -34,7 +34,7 @@
 - **Translations are machine-drafted** (Spanish, French, German) and await human review.
 - **Accessibility** was built to WCAG 2.1 AA practices (keyboard paths, table alternatives, text alternatives, focus
   management, reduced motion) but has not had a formal audit or assistive-technology testing.
-- **No deployment was performed.** Cloudflare Pages, R2, secrets and the Zenodo link need a maintainer.
+- The site is built and deployed by the "Update data and deploy" workflow. No release has been archived at Zenodo, so there is no DOI.
 - The map-image export captures the map canvas; in some browsers a lost WebGL context can yield a blank image.
 - Embeds for maps and charts are pinned to a snapshot by default; removing the parameter shows the latest data.
 

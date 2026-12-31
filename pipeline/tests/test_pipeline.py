@@ -294,7 +294,8 @@ def norm():
     ("Middle East respiratory syndrome coronavirus (MERS-CoV) - Saudi Arabia", "mers"), ("Lassa fever - Nigeria", "lassa"),
     ("Avian Influenza A(H5N1) - Cambodia", "avian_influenza"), ("Human infection with avian influenza A(H7N9) virus - China", "avian_influenza"),
     ("Influenza A(H1N1) variant virus - Brazil", "avian_influenza"), ("Chikungunya - La Réunion and Mayotte", "chikungunya"),
-    ("Zika virus disease - India", "zika"), ("Yellow fever - African Region (AFRO)", "yellow_fever"),
+    ("Influenza A H1N1 variant virus - Brazil", "avian_influenza"),
+    ("Influenza A(H1N1) - Somewhere", "influenza"), ("Zika virus disease - India", "zika"), ("Yellow fever - African Region (AFRO)", "yellow_fever"),
     ("Meningococcal disease - Kingdom of Saudi Arabia", "meningitis"), ("Diphtheria - Nigeria", "diphtheria"),
     ("Circulating vaccine-derived poliovirus type 2 (cVDPV2) - Indonesia", "polio"), ("Mpox - Democratic Republic of the Congo", "mpox"),
     ("Cholera - Angola", "cholera"), ("Dengue - Global situation", "dengue"), ("Measles - Morocco", "measles"), ("Seasonal influenza - Global", "influenza"),
@@ -339,7 +340,38 @@ def test_geocoding_precision_is_explicit_and_conservative():
     no_centroid = g.locate(["TUV"], "")
     assert no_centroid[0]["precision"] == "country" and no_centroid[0]["lon"] is None
     for l in with_admin + city:
-        assert l["method"] == "gazetteer_match" and l["method_version"] == "3" and l["source_ids"]
+        assert l["method"] == "gazetteer_match" and l["method_version"] == "4" and l["source_ids"]
+
+
+def test_a_city_is_placed_when_the_cases_are_in_that_city_and_its_region():
+    places = {"CHN": {"iso3": "CHN", "name": "China", "centroid": [103.9, 36.6]}}
+    gaz = {"admin1": {"CHN": [{"name": "Xinjiang", "ascii": "Xinjiang", "code": "CN.13", "geonameid": "1529047", "lon": 84.0, "lat": 42.0},
+                              {"name": "Gansu", "ascii": "Gansu", "code": "CN.15", "geonameid": "1810676", "lon": 104.0, "lat": 36.0}]},
+           "cities": {"CHN": [{"name": "Ürümqi", "ascii": "UEruemqi", "geonameid": "1529102", "admin1": "CN.13", "lon": 87.6, "lat": 43.801, "population": 4054000}]}}
+    g = E.Geocoder(places, {}, gaz)
+    points = lambda text: [l["name"] for l in g.locate(["CHN"], text, 2026) if l["precision"] == "point"]  # noqa: E731
+    assert points("On 18 December 2026, China notified WHO of three laboratory-confirmed MERS-CoV cases, including one death, in Urumqi, Xinjiang.") == ["Ürümqi"]
+    for text in ("Three cases were reported in Urumqi, Gansu.",                          # not the region the city lies in
+                 "Three cases were reported in Urumqi.",                                 # no region: another city could be meant
+                 "The cases were treated in hospital in Urumqi, Xinjiang.",              # where they were treated
+                 "No cases were reported in Urumqi, Xinjiang.",
+                 "In 2015, three cases were reported in Urumqi, Xinjiang.",
+                 "Samples were tested in Urumqi, Xinjiang."):
+        assert points(text) == [], text
+
+
+def test_a_reviewed_notice_overrides_the_disease_in_its_title_only_while_its_quote_stands():
+    doc = {"diseases": [{"id": "influenza", "aliases": ["influenza"]}, {"id": "avian_influenza", "aliases": ["avian influenza"]}],
+           "reviewed_notices": [{"report_id": "who_don:X", "disease": "avian_influenza", "quote": "a swine-origin influenza A(H1N1) virus"}]}
+    def read(text):
+        problems = []
+        rows, _ = E.normalize_reports([{"report_id": "who_don:X", "title": "Influenza A(H1N1) - Kenya", "text": text, "published": "2026-01-02"}],
+                                      E.DiseaseNormalizer(doc), E.Geocoder(PLACES, ALIASES, GAZ), problems=problems)
+        return rows[0]["disease"], len(problems)
+    assert read("Kenya notified WHO of one case of infection with a swine-origin influenza A(H1N1) virus.") == ("avian_influenza", 0)
+    assert read("Kenya notified WHO of one case.") == ("influenza", 1)
+    known = {d["id"] for d in core.load_diseases()["diseases"]}
+    assert all(n["disease"] in known and n["quote"] for n in core.load_diseases()["reviewed_notices"])
 
 
 def test_counts_are_taken_only_from_the_text_with_the_exact_quote():
