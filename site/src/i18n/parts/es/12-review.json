@@ -2,7 +2,6 @@
   "event.related": "Aviso regional relacionado. Solo se muestran las cifras del país verificadas por separado.",
   "event.successors": "Avisos antes agrupados. Su relación está en revisión.",
   "cstatus.unverified": "Fecha condicional alcanzada. Resultado sin verificar.",
-  "count.unknown": "{n} (precisión desconocida)",
   "count.approximate": "unos {n}",
   "count.maximum": "como máximo {n}",
   "count.minimum": "al menos {n}",

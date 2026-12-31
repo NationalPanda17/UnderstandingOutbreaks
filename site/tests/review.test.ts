@@ -188,11 +188,15 @@ describe('rankings', () => {
 describe('qualified measures and dated status', () => {
   it('preserves the DON637 bound in legacy cards and new citations', async () => {
     const { eventStatement } = await import('../src/components/Events');
-    const { countText } = await import('../src/lib/counts');
+    const { countText, bound } = await import('../src/lib/counts');
     expect(draw(h(EventRow, { e: yf })).querySelector('dl')?.textContent).toContain('at least 43');
     expect(eventStatement(core, yf)).toContain('at least 43');
     expect(countText({ value: 0, qualifier: 'exact' })).toBe('0');
     expect(countText(null)).toBe('–');
+    const three = { value: 3, quote: 'China notified WHO of 3 confirmed cases.' };
+    expect([countText(three), bound(three)]).toEqual(['3', 'unknown']);   // plain in text, still marked in downloads
+    expect(countText({ value: 1500, quote: 'More than 1,500 cases were reported.' })).toBe('at least 1,500');
+    expect(countText({ value: 40, quote: 'Nearly 40 cases were reported.' })).toBe('about 40');
     expect(countText({ value: 4, qualifier: 'maximum' })).toBe('at most 4');
     expect(countText({ value: 4, qualifier: 'approximate' })).toBe('about 4');
     expect(openOutcomes({ ...ebola, deaths: { ...ebola.deaths!, qualifier: 'minimum' } })).toBeNull();

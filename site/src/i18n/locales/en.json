@@ -2205,7 +2205,6 @@
  "event.related": "Related regional notice. Only separately checked country figures are shown here.",
  "event.successors": "Reports previously grouped together. Their relationship is under review.",
  "cstatus.unverified": "Conditional date reached. Outcome unverified.",
- "count.unknown": "{n} (qualifier unknown)",
  "count.approximate": "about {n}",
  "count.maximum": "at most {n}",
  "count.minimum": "at least {n}",
