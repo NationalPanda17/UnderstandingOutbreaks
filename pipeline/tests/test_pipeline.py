@@ -855,6 +855,25 @@ def test_a_notice_listing_many_countries_does_not_glue_or_inflate_events():
     assert E.GROUP_METHOD["max_notice_countries"] <= 12
 
 
+
+@pytest.mark.parametrize("titles, scope", [
+    (["Yellow fever - WHO African Region"], "who_afr"), (["Dengue – the Region of the Americas"], "who_amr"), (["Psittacosis – European region"], "who_eur"),
+    (["Cholera – Global situation"], "global"), (["Level 1 - Global Dengue"], "global"), (["Mpox worldwide overview"], "global"),
+    (["Measles – Region of the Americas", "Level 1 - Global Measles"], "global"),                       # the widest area stated
+    (["Yellow fever - African Region (AFRO)", "Yellow fever - Region of the Americas"], "multiple_countries"),
+    (["Severe acute hepatitis of unknown origin in children - Multicountry"], "multiple_countries"),
+    (["Yellow fever - East, West, and Central Africa"], "multiple_countries"),
+    (["Rabies"], "unknown"), (["WHO’s Global Public Health Intelligence Activities – 2025"], "unknown"),  # "global" here is not a place
+])
+def test_scope_comes_from_the_titles_only(titles, scope):
+    from uo import events as E
+    assert E.title_scope([{"title": t, "source_id": "who_don"} for t in titles]) == scope
+
+
+def test_a_who_region_is_read_from_who_notices_only():
+    from uo import events as E
+    assert E.title_scope([{"title": "Measles - European region", "source_id": "ecdc"}]) == "unknown"
+
 def _geo_two():
     places = {"COD": {"name": "Democratic Republic of the Congo", "centroid": [23, -3]}, "UGA": {"name": "Uganda", "centroid": [32, 1]},
               "KEN": {"name": "Kenya", "centroid": [38, 0]}}

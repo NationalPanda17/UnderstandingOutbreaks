@@ -129,7 +129,7 @@ writeFileSync(join(dist, '_headers'), headers.join('\n'));
   const cname = (iso3) => { const p = placesDoc[iso3]; if (!p) return iso3; try { return PLAIN0[p.iso2] ?? regions0.of(p.iso2) ?? p.name; } catch { return p.name; } };
   // an outbreak is named by the countries where it continues, when a person recorded them (same rule as components/Events.tsx)
   const evWhere = (e) => { const on = e.status === 'ongoing' ? Object.entries(e.country_status ?? {}).filter(([, v]) => v.status === 'ongoing').map(([c]) => c) : []; return on.length ? on : e.countries; };
-  const unnamedScope = (e) => e.geographic_scope === 'global' ? 'global' : e.geographic_scope === 'multiple_countries' ? 'multiple countries' : 'geographic scope unknown';
+  const unnamedScope = (e) => e.geographic_scope === 'global' ? 'global' : e.geographic_scope === 'multiple_countries' ? 'multiple countries' : en['event.' + e.geographic_scope] ?? en['event.multiCountry'];
   const evPlaces = (cs, e) => (cs.length ? cs.slice(0, 4).map(cname).join(', ') + (cs.length > 4 ? ` +${cs.length - 4}` : '') : unnamedScope(e));
   // one unchanged sentence of a notice that says what was reported, or the figure it states (same rule as components/Events.tsx)
   const evWhat = (e) => (e.what ? ` <a href="${esc(e.what.url)}" rel="noopener noreferrer">${esc(sourceNames[e.what.source_id] ?? 'Official notice')}, ${longDate(e.what.published)}</a>: “${esc(e.what.quote)}”`

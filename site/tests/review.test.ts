@@ -202,8 +202,20 @@ describe('qualified measures and dated status', () => {
     expect(openOutcomes({ ...ebola, deaths: { ...ebola.deaths!, qualifier: 'minimum' } })).toBeNull();
   });
   it('distinguishes unknown geography from an explicit global report', () => {
-    expect(eventPlaces(core, { ...yf, countries: [] })).toBe('geographic scope unknown');
+    expect(eventPlaces(core, { ...yf, countries: [] })).toBe('place not identified');
+    expect(eventPlaces(core, { ...yf, countries: [], geographic_scope: 'who_afr' })).toBe('WHO African Region');
+    const wide = draw(h(EventSummary, { e: { ...yf, countries: [], geographic_scope: 'who_afr' }, core })).textContent;
+    expect(wide).toContain('about Yellow fever, first on'); expect(wide).not.toContain('concerning');
     expect(eventPlaces(core, { ...yf, countries: [], geographic_scope: 'global' })).toBe('global');
+  });
+  it('gives an earlier day the area only when that day had the same notices', async () => {
+    const { eventAt } = await import('../src/lib/eventAt');
+    const rep = (id: string, published: string) => ({ report_id: id, published, source_id: 'test', counts: {} });
+    const e = { first_report: '2026-01-01', geographic_scope: 'global', reports: [rep('a', '2026-01-01'), rep('b', '2026-02-01')],
+      history: [{ snapshot_id: '20260102T000000Z', status: 'reported', cases: null, deaths: null, n_reports: 1, last_report: '2026-01-01' },
+        { snapshot_id: '20260202T000000Z', status: 'reported', cases: null, deaths: null, n_reports: 2, last_report: '2026-02-01' }] };
+    expect(eventAt(e, '20260103T000000Z').event.geographic_scope).toBe('unknown');
+    expect(eventAt(e, '20260203T000000Z').event.geographic_scope).toBe('global');
   });
   it('never treats the Kenya milestone as closure', async () => {
     const { statusKey } = await import('../src/lib/counts');

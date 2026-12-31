@@ -47,7 +47,8 @@ export function eventAt<T extends Record<string, any>>(e: T, snapshot: string): 
   const last = reports[reports.length - 1];
   const event = {
     ...e, methods: row?.grouping_version ? {grouping:{version: row.grouping_version}} : undefined,
-    grouping_version: row?.grouping_version, related_notices: [], geographic_scope: row?.geographic_scope ?? 'unknown', reports, cases: figure('cases'), deaths: figure('deaths'), status: row?.status ?? 'reported', status_basis: 'source-published', status_quote: null,
+    grouping_version: row?.grouping_version, related_notices: [], // the scope comes from the notice titles: it holds for an earlier day only when that day had the same notices
+    geographic_scope: row?.geographic_scope ?? (row && reports.length === e.reports.length ? e.geographic_scope : undefined) ?? 'unknown', reports, cases: figure('cases'), deaths: figure('deaths'), status: row?.status ?? 'reported', status_basis: 'source-published', status_quote: null,
     countries: row?.countries ?? [], last_report: last?.published ?? e.first_report,
     days_since_last_report: last ? Math.round((Date.parse(day(snapshot)) - Date.parse(last.published)) / 86400000) : 0,
     counts_withheld: {}, withdrawn: row?.not_checked ?? [], country_counts: {}, what: null, source_ids: Array.from(new Set(reports.map(r => r.source_id))),
