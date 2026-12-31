@@ -4,7 +4,7 @@ import { useState } from 'preact/hooks';
 import { getOptional } from '../lib/data';
 import { date, t } from '../lib/i18n';
 import { placeName } from '../lib/series';
-import { Ext, useAsync } from './Layout';
+import { Ext, diseaseName, useAsync } from './Layout';
 import { useApp } from './SourceChip';
 
 export interface LinkedReport { id: string; title: string; url: string; published: string; publishers: string[]; countries: string[]; format: string | null; languages: string[] }
@@ -25,7 +25,7 @@ export function LinkedReports({ disease, places }: { disease: string; places?: s
   if (!show || !f || !rows.length) return null;
   return (
     <section class="card" data-testid="linked-reports">
-      <h2>{t('reports.title')}</h2>
+      <h2>{t('reports.title', { disease: diseaseName(core, disease) })}</h2>
       <p class="sub">{t('reports.note', { days: f.window_days })}</p>
       <ul class="list small">
         {(all ? rows : rows.slice(0, FIRST)).map((r) => (

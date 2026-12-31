@@ -2087,7 +2087,7 @@
  "theme.light": "Claire",
  "theme.dark": "Sombre",
  "method.nndss_state_year_end": "Pour chaque zone déclarante des États-Unis et chaque année, le cumul à la dernière semaine de l’année a été repris des tableaux hebdomadaires tels que publiés cette semaine-là. Les chiffres sont provisoires ; les corrections ultérieures ne sont pas incluses. Les zones qui ne sont pas un État dans le fichier de limites sont listées mais non dessinées.",
- "reports.title": "Rapports d’autres organisations",
+ "reports.title": "Rapports d’autres organisations : {disease}",
  "reports.note": "Titres tels que publiés, des {days} derniers jours. Ce site n’a pas vérifié ces rapports et n’en tire aucun chiffre.",
  "reports.all": "Afficher les {n} rapports",
  "reports.fewer": "Afficher moins",

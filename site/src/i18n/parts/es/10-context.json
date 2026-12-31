@@ -43,7 +43,7 @@
   "theme.light": "Clara",
   "theme.dark": "Oscura",
   "method.nndss_state_year_end": "Para cada área declarante de EE. UU. y cada año, se tomó el recuento acumulado de la última semana de ese año de las tablas semanales tal como se publicaron esa semana. Los recuentos son provisionales; no incluyen correcciones posteriores. Las áreas que no son un estado en el archivo de límites se listan pero no se dibujan.",
-  "reports.title": "Informes de otras organizaciones",
+  "reports.title": "Informes de otras organizaciones: {disease}",
   "reports.note": "Títulos tal como se publicaron, de los últimos {days} días. Este sitio no ha verificado estos informes ni toma cifras de ellos.",
   "reports.all": "Mostrar los {n} informes",
   "reports.fewer": "Mostrar menos",
