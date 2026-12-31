@@ -406,6 +406,18 @@ events:
     # The feed also carries items that are not about one disease; only titles naming a disease in the vocabulary are kept.
     require_disease: true
 
+# Reports listed by title and link beside the notices (pipeline/uo/reports.py). They never create an outbreak or a count.
+# The app name was approved by ReliefWeb for this site on 2026-12-30. It identifies the caller and is not a password.
+linked_reports:
+  id: reliefweb_reports
+  source_id: reliefweb
+  raw_ext: json
+  url: "https://api.reliefweb.int/v2/reports"
+  appname: understandingoutbreaks-outbreakreports-r4t9k2m7
+  window_days: 60
+  page_size: 1000
+  max_pages: 6
+
 # Subnational products (first-level regions). Large downloads, refreshed at most every refresh_days; see
 # pipeline/uo/subnational.py for what is and is not done with them.
 subnational:

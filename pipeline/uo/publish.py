@@ -18,8 +18,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import checks, connectors, signals, timeseries as ts
-from .core import CADENCE_DAYS, DATA_OUT, ROOT, STATE, iso, read_json, record_issue, write_json
+from . import checks, connectors, reports as reports_mod, signals, timeseries as ts
+from .core import CADENCE_DAYS, CONFIG, DATA_OUT, ROOT, STATE, iso, load_yaml, read_json, record_issue, write_json
 
 SCHEMA_VERSION = "1.0.0"
 WINDOW = {"W": 4, "M": 1, "Y": 1}
@@ -51,6 +51,8 @@ class Context:
     now: dt.datetime
     changes: pd.DataFrame
     weekly_regions: dict | None = None
+    linked_reports: dict | None = None   # disease -> reports listed by title and link
+    linked_reports_at: str | None = None
     report_days: dict | None = None   # event id -> publication dates of its notices
 
 
@@ -461,6 +463,7 @@ def publish_all(ctx: Context, log) -> dict:
         rec_cfg = d.get("recent_series")
         recent = recent_reports(df, meta, rec_cfg, lags, ctx.now.date()) if rec_cfg else None
         entry["has_recent"] = bool(recent)
+        entry["has_reports"] = bool((ctx.linked_reports or {}).get(did))
         if recent:
             write_json(out / "recent" / f"{did}.json", {"disease": did, "origin_type": "site-derived", "snapshot_id": ctx.snapshot_id, **recent})
             log(f"  recent {did}: {len(recent['places'])} places, newest {max(p['to'] for p in recent['places'].values())}")
@@ -764,6 +767,11 @@ def publish_all(ctx: Context, log) -> dict:
     # a feed reader fetches them like any other file. Entries are the notices' own titles and links.
     write_feeds(ctx, out)
 
+    # ---- reports from other organizations, listed by title and link
+    linked_ds = load_yaml(CONFIG / "datasets.yaml")["linked_reports"]
+    for did, doc in reports_mod.documents(ctx.linked_reports or {}, linked_ds, ctx.linked_reports_at, ctx.snapshot_id).items():
+        write_json(out / "reports" / f"{did}.json", doc)
+
     # ---- quality, sources, weekly, changelog
     quality = build_quality(ctx, meta, lags, defaults, flag_rates)
     write_json(out / "quality.json", quality)
@@ -827,7 +835,7 @@ def publish_all(ctx: Context, log) -> dict:
                    "countries": int(df["iso3"].nunique()), "diseases_with_timeseries": len(defaults)},
         "endpoints": {"sources": "sources.json", "diseases": "diseases.json", "places": "places.json", "timeseries": "ts/{disease}/{iso3}.json",
                       "lineage": "lineage/{disease}/{iso3}.json", "revisions": "revisions/{disease}/{iso3}.json", "events": "events/index.json",
-                      "event": "events/{event_id}.json", "flags": "flags/{disease}.json", "overview": "overview/{disease}.json", "recent": "recent/{disease}.json",
+                      "event": "events/{event_id}.json", "flags": "flags/{disease}.json", "overview": "overview/{disease}.json", "recent": "recent/{disease}.json", "reports": "reports/{disease}.json",
                       "reconcile": "reconcile/{disease}.json", "quality": "quality.json", "snapshot": "snapshots/{snapshot_id}.json",
                       "weekly": "weekly/latest.json", "catalog": "catalog/dcat.jsonld", "datapackage": "catalog/datapackage.json"}}
     write_json(out / "manifest.json", manifest, compact=False)
@@ -898,14 +906,15 @@ def build_quality(ctx: Context, meta: pd.DataFrame, lags: dict, defaults: dict |
             "link_check": linkcheck.get(ds["deep_link"].split("{")[0].rstrip("?&"), linkcheck.get(ds["source_id"], {"status": "not-checked"})),
             "license": ctx.registry[ds["source_id"]]["license"], "redistribute_raw": ctx.registry[ds["source_id"]]["redistribute_raw"],
             "origin_type": "site-derived"})
-    from .core import CONFIG, load_yaml
-    for ds in load_yaml(CONFIG / "datasets.yaml")["events"]:
+    cfg = load_yaml(CONFIG / "datasets.yaml")
+    linked = [r for rs in (ctx.linked_reports or {}).values() for r in rs]
+    for ds in [*cfg["events"], cfg["linked_reports"]]:
         st = ctx.status.get(ds["id"], {})
-        reps = [r for e in ctx.events for r in e["reports"] if r["dataset_id"] == ds["id"]]
+        reps = [r for e in ctx.events for r in e["reports"] if r["dataset_id"] == ds["id"]] if ds in cfg["events"] else linked
         last = max((r["published"] for r in reps), default=None)
         age = (ctx.now.date() - dt.date.fromisoformat(last)).days if last else None
         cad = ctx.registry[ds["source_id"]]["cadence"]
-        rows.append({"dataset_id": ds["id"], "source_id": ds["source_id"], "disease": None, "kind": "events",
+        rows.append({"dataset_id": ds["id"], "source_id": ds["source_id"], "disease": None, "kind": "events" if ds in cfg["events"] else "reports",
                      "last_success": st.get("last_success"), "last_checked": st.get("last_checked"), "last_changed": st.get("last_changed"),
                      "state": st.get("state", "ok"), "error": st.get("error"), "last_good_snapshot": st.get("last_good_snapshot"),
                      "expected_cadence": cad, "freshness_days": age, "stale": bool(age is not None and age > 45), "stale_after_days": 45,

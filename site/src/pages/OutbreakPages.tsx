@@ -12,6 +12,7 @@ import { date, num, periodLabel, snapLabel, t } from '../lib/i18n';
 import { placeName } from '../lib/series';
 import { CHART, FONT } from '../lib/theme';
 import { ContextLinks } from '../components/ContextLinks';
+import { LinkedReports } from '../components/LinkedReports';
 import { CountBasis, EventCite, EventRow, EventSummary, StatusBadge, CfrNote, Withheld, eventPlaces, ongoingIn, eventProv, eventStatement } from '../components/Events';
 import { FeedLink, FeedSection } from '../components/FeedLink';
 import { ErrorBox, Ext, HowToRead, Loading, diseaseName, useAsync } from '../components/Layout';
@@ -451,6 +452,7 @@ export function Outbreak({ id }: { id: string }) {
           )}
           {analyst && <section class="card"><h2>{t('rank.title')}</h2><p class="small">{t('rank.formula')}</p><dl class="small" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '2px 12px' }}>{Object.entries(e.rank.components).map(([k, v]) => <><dt>{t('rank.' + k)}</dt><dd>{(v as number).toFixed(3)}</dd></>)}<dt><b>{t('rank.score')}</b></dt><dd><b>{e.rank.score.toFixed(3)}</b></dd></dl><p class="small muted">{e.quality_flags.map((q: string) => t('qf.' + q)).join(' · ')}</p></section>}
           <FeedSection disease={e.disease} places={(e.countries as string[]).slice(0, 4)} />
+          {!past && <LinkedReports disease={e.disease} places={e.countries} />}
           <ContextLinks disease={e.disease} iso3={e.countries[0]} />
         </div>
       </div>

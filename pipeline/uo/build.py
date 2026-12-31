@@ -17,10 +17,11 @@ import shutil
 import os
 import sys
 import traceback
+from pathlib import Path
 
 import pandas as pd
 
-from . import checks, connectors, events as ev, publish, reference, reviews as reviews_mod, signals, subnational, timeseries as ts
+from . import checks, connectors, events as ev, publish, reference, reports as reports_mod, reviews as reviews_mod, signals, subnational, timeseries as ts
 from .core import (http_get, CADENCE_DAYS, CONFIG, DATA_OUT, R2_OUT, STATE, Fetch, PipelineError, SchemaChange, iso, load_datasets,
                    load_diseases, load_registry, load_site, load_yaml, read_json, record_issue, utcnow, write_json)
 
@@ -243,6 +244,8 @@ def run(offline: bool = False, now: dt.datetime | None = None) -> dict:
     ev_out = build_events(registry, diseases_doc, places, gazetteer, offline, now, status, all_fetches, log)
     ev_changed = ev_out["changed"]
 
+    linked, linked_at = build_linked_reports(registry, diseases_doc, places, offline, now, status, all_fetches, log)
+
     # ---- subnational products (their own cadence; a failure keeps the last published files)
     sub = subnational.run(registry, offline, now, _load_fetches, _save_fetches, log)
 
@@ -273,7 +276,7 @@ def run(offline: bool = False, now: dt.datetime | None = None) -> dict:
                           fetches=all_fetches, ref_fetches={**{k: f.public() for k, f in ref_fetches.items()}, **({} if not sub else {v['dataset_id']: v for prods in sub.values() for prod in prods for v in prod['fetches'].values()}),
                                        **{v['dataset_id']: v for by in weekly_regions.values() for prod in by.values() for v in prod['fetches'].values()}},
                           status=status, events=ev_out["events"], event_history=ev_out["history"],
-                          unmapped=ev_out["unmapped"], subnational=sub, weekly_regions=weekly_regions, now=now, changes=changes if is_new_snapshot else changes.iloc[0:0])
+                          unmapped=ev_out["unmapped"], subnational=sub, weekly_regions=weekly_regions, linked_reports=linked, linked_reports_at=linked_at, now=now, changes=changes if is_new_snapshot else changes.iloc[0:0])
     summary = publish.publish_all(ctx, log)
     _restore_public_raw(snapshot_id)
     # Notice ids this run already knows about. The hourly check (uo.notice_check) compares the live feeds with this
@@ -439,6 +442,43 @@ def build_events(registry, diseases_doc, places, gazetteer, offline, now, status
     known_ids = sorted({r["report_id"] for rs in last_good.values() for r in rs} | {i for ids in seen.values() for i in ids})
     return {"events": events, "id_map": id_map, "history": history, "unmapped": unmapped, "changed": changed,
             "known_ids": known_ids}
+
+
+def build_linked_reports(registry, diseases_doc, places, offline, now, status, all_fetches, log) -> tuple[dict, str | None]:
+    """Reports listed by title and link (uo.reports). A failure keeps the last good list, with the day it was read."""
+    ds = load_yaml(CONFIG / "datasets.yaml")["linked_reports"]
+    dsid = ds["id"]
+    st = status.setdefault(dsid, {})
+    try:
+        fetches = _load_fetches(dsid) if offline else None
+        if offline and fetches is None:
+            return {}, None
+        if fetches is None:
+            log("fetching", dsid)
+            fetches = reports_mod.fetch(ds, registry, now.date())
+            found = [r for f in fetches for r in reports_mod.parse(Path(f.raw_path).read_bytes())]
+            if not found:
+                raise PipelineError("validation failed: no reports in the window")
+            _save_fetches(dsid, fetches)
+            st["last_checked"] = iso(now)
+            keep = {Path(f.raw_path).name for f in fetches}   # the answer differs every day and is not archived: keep only the newest
+            for old in (STATE / "raw" / dsid).iterdir():
+                if old.name not in keep:
+                    old.unlink()
+        st.update(last_success=iso(now), state="ok", error=None, fetch_ids=[f.fetch_id for f in fetches])
+    except Exception as e:
+        log(f"  {dsid}: FAILED {type(e).__name__}: {e}")
+        if not isinstance(e, PipelineError):
+            traceback.print_exc()
+        _issue_for_failure(dsid, registry[ds["source_id"]], e, status)
+        st.update(state="quarantined", error=f"{type(e).__name__}: {e}", last_failure=iso(now))
+        fetches = _load_fetches(dsid) or []
+    for f in fetches:
+        all_fetches[f.fetch_id] = f.public()
+    found = [r for f in fetches for r in reports_mod.parse(Path(f.raw_path).read_bytes())]
+    grouped = reports_mod.by_disease(found, ev.DiseaseNormalizer(diseases_doc), set(places), now.date())
+    log(f"  {dsid}: {len(found)} reports, {sum(map(len, grouped.values()))} name a disease: " + ", ".join(f"{k} {len(v)}" for k, v in sorted(grouped.items())))
+    return grouped, st.get("last_checked")
 
 
 def main(argv=None) -> int:
